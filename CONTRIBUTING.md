@@ -81,7 +81,7 @@ Want to contribute code? Awesome! Here's how:
 
 ### Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 22.18+ and npm
 - Git
 - Supabase account (for database)
 - Code editor (VS Code recommended)

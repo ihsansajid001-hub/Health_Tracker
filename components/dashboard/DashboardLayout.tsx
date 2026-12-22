@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, Moon as SleepIcon, Dumbbell, Apple, Brain,
-  Droplet, BarChart3, Settings, LogOut, Menu, X, Home,
+  Droplet, BarChart3, Settings, LogOut, Menu, X, Home, Users,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { remindIfDue } from '@/lib/reminders';
 
 const NAV = [
   { name: 'Dashboard',  href: '/dashboard',            icon: LayoutDashboard },
@@ -17,6 +18,7 @@ const NAV = [
   { name: 'Mind',       href: '/dashboard/mind',        icon: Brain },
   { name: 'Hydration',  href: '/dashboard/hydration',   icon: Droplet },
   { name: 'Analytics',  href: '/dashboard/analytics',   icon: BarChart3 },
+  { name: 'Community',  href: '/dashboard/community',   icon: Users },
   { name: 'Settings',   href: '/dashboard/settings',    icon: Settings },
   { name: 'Home',       href: '/',                      icon: Home },
 ];
@@ -35,6 +37,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           email: user.email,
         }));
     });
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(remindIfDue, 30_000);
+    return () => clearInterval(timer);
   }, []);
 
   return (

@@ -133,7 +133,7 @@ const meditationCourses: MeditationCourse[] = [
         'Dealing with Insomnia', 'Sleep Anxiety', 'Deep Rest',
         'Sleep Visualization', 'Night Sounds', 'Sleep Mantras', 'Perfect Sleep'
       ][i]}`,
-      duration: 15 + Math.floor(Math.random() * 10),
+      duration: 15 + (i * 3) % 10,
       description: `Sleep-focused meditation for day ${i + 1} of your journey.`,
       isCompleted: false,
       isUnlocked: i === 0
@@ -160,7 +160,7 @@ const meditationCourses: MeditationCourse[] = [
     lessons: Array.from({ length: 21 }, (_, i) => ({
       id: `focus-day${i + 1}`,
       title: `Day ${i + 1}: Focus Training`,
-      duration: 20 + Math.floor(Math.random() * 15),
+      duration: 20 + (i * 4) % 15,
       description: `Advanced focus meditation for day ${i + 1}.`,
       isCompleted: false,
       isUnlocked: i === 0
@@ -187,7 +187,7 @@ const meditationCourses: MeditationCourse[] = [
     lessons: Array.from({ length: 10 }, (_, i) => ({
       id: `anxiety-day${i + 1}`,
       title: `Day ${i + 1}: Anxiety Relief`,
-      duration: 18 + Math.floor(Math.random() * 12),
+      duration: 18 + (i * 5) % 12,
       description: `Anxiety-focused meditation for day ${i + 1}.`,
       isCompleted: false,
       isUnlocked: i === 0

@@ -26,15 +26,17 @@ interface FoodItem {
 interface FoodSearchProps {
   onSelectFood: (food: FoodItem, servingGrams: number) => void;
   userAllergies?: string[];
+  initialFood?: FoodItem | null; // opens straight on this food, used after a barcode scan
 }
 
-export default function FoodSearch({ onSelectFood, userAllergies = [] }: FoodSearchProps) {
+export default function FoodSearch({ onSelectFood, userAllergies = [], initialFood = null }: FoodSearchProps) {
   const [query, setQuery] = useState('');
   const [foods, setFoods] = useState<FoodItem[]>([]);
   const [loading, setLoading] = useState(false);
-  const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
-  const [servingGrams, setServingGrams] = useState(100);
-  const [showNutrition, setShowNutrition] = useState(false);
+  const [selectedFood, setSelectedFood] = useState<FoodItem | null>(initialFood);
+  const [servingGrams, setServingGrams] = useState(initialFood?.servingSize ?? 100);
+  const [showNutrition, setShowNutrition] = useState(initialFood !== null);
+  const [error, setError] = useState('');
   const searchTimeoutRef = useRef<NodeJS.Timeout>();
 
   useEffect(() => {
@@ -49,12 +51,15 @@ export default function FoodSearch({ onSelectFood, userAllergies = [] }: FoodSea
 
   const searchFoods = async (q: string) => {
     setLoading(true);
+    setError('');
     try {
       const res = await fetch(`/api/nutrition/search?q=${encodeURIComponent(q)}&pageSize=10`);
       const data = await res.json();
-      setFoods(res.ok ? data.products : []);
+      if (!res.ok) throw new Error(data.error);
+      setFoods(data.products);
     } catch {
       setFoods([]);
+      setError('The food database did not answer. Please try again, or add your own meal instead.');
     } finally {
       setLoading(false);
     }
@@ -115,6 +120,12 @@ export default function FoodSearch({ onSelectFood, userAllergies = [] }: FoodSea
               <p className="text-red-700 text-sm mt-0.5">Contains: {foundAllergens.join(', ')}</p>
             </div>
           </div>
+        )}
+
+        {userAllergies.length > 0 && foundAllergens.length === 0 && (
+          <p className="p-3 bg-amber-50 border border-amber-100 rounded-xl text-xs font-semibold text-amber-700">
+            No match with your allergies was found, but this database can be incomplete. Always check the label.
+          </p>
         )}
 
         {/* Food card */}
@@ -186,7 +197,7 @@ export default function FoodSearch({ onSelectFood, userAllergies = [] }: FoodSea
 
         <button
           onClick={handleAddFood}
-          disabled={foundAllergens.length > 0}
+          disabled={foundAllergens.length > 0 || servingGrams < 1}
           className={`w-full py-3.5 rounded-2xl font-black text-sm transition-all shadow-lg ${
             foundAllergens.length > 0
               ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
@@ -262,7 +273,9 @@ export default function FoodSearch({ onSelectFood, userAllergies = [] }: FoodSea
         </div>
       )}
 
-      {query.length >= 2 && !loading && foods.length === 0 && (
+      {error && <p role="alert" className="p-3 bg-red-50 border border-red-100 rounded-xl text-sm font-semibold text-red-600">{error}</p>}
+
+      {query.length >= 2 && !loading && !error && foods.length === 0 && (
         <div className="text-center py-10">
           <Package className="w-10 h-10 text-gray-300 mx-auto mb-3" />
           <p className="text-sm font-semibold text-gray-500">No results for "{query}"</p>

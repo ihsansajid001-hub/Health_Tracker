@@ -1,0 +1,193 @@
+# LifeScore plan
+
+This file holds the plan for the app: the idea, every feature, what is built, the safety rules and the setup steps.
+It replaces about 20 older guides. Their full text is still in the git history.
+
+## The idea
+
+Six popular apps each do one thing well. LifeScore puts their best features in one place and adds one score.
+
+| Area | Inspired by |
+| --- | --- |
+| Sleep | ShutEye |
+| Fitness | Home Workout |
+| Nutrition | MyFitnessPal |
+| Mind | BetterMe |
+| Hydration | Water Tracker |
+| Life Score | Our own idea: one number out of 100 for all of it |
+
+Everything runs on free services: Supabase, Open Food Facts, Groq and features built into the browser.
+
+## Features
+
+`[x]` works, `[~]` partly works, `[ ]` is not built.
+
+### Sleep
+- [x] Log bedtime, wake time and quality
+- [x] Sleep score, averages and patterns
+- [~] Sleep cycle page, sleep sounds, smart alarm and snoring detection: the screens exist, but they have not been checked in detail
+- [ ] Bedtime reminders
+- [ ] Alerts for signs of sleep apnea, insomnia or too little sleep
+
+### Fitness
+- [x] Workout log with weekly minutes
+- [x] Exercise library with instructions
+- [x] Unsuitable exercises blocked for listed health conditions
+- [x] Rest timer
+- [~] Programs (30-day beginner, 21-day abs, 28-day HIIT): the screens exist, but they have not been checked in detail
+- [~] Overtraining check: the rules are in `lib/safety/overtrainingDetection.ts`, but no page uses them yet
+- [ ] Voice coach and rep counter
+
+### Nutrition
+- [x] Food search and barcode number lookup
+- [~] Camera barcode scanning: only in browsers with built-in support, mainly Chrome on Android
+- [x] Add your own meal or recipe totals
+- [x] Calories, protein, carbs and fat against your goals
+- [x] Weekly meal planner
+- [~] Fasting timer: the screen exists, but it has not been checked in detail
+- [x] Allergen warnings
+- [~] Sugar, sodium, protein and caffeine limits: the rules are in `lib/safety/nutritionLimits.ts`, but no page uses them yet
+- [ ] Recipe import from a link
+- [ ] Shopping list from the meal plan
+- [ ] Support for people with a history of eating disorders, such as hiding calories and weight
+
+### Mind
+- [x] Mood, stress, energy and anxiety log
+- [x] Journal with writing prompts
+- [~] Breathing exercises, meditations, courses and CBT exercises: the screens exist, but they have not been checked in detail
+- [ ] A daily plan for morning, afternoon and evening
+- [ ] Sleep stories
+
+### Hydration
+- [x] Quick add and personal goal
+- [x] Trends, streaks and milestones
+- [x] Reminders while the app is open
+- [ ] Reminders when the app is closed (needs a service worker)
+- [ ] Goals that change with the weather or activity
+- [ ] Warning at 4 litres and stop at 5 litres a day
+
+### Life Score and reports
+- [x] Life Score, trends, balance chart and streaks
+- [x] Weekly report, by AI or by rules
+- [ ] PDF export
+
+### Community
+- [x] Posts and likes
+- [x] Challenges that follow your own logs
+- [ ] Reporting and blocking. **Build this before inviting people you don't know.**
+- [ ] Comments, friends, groups and leaderboards
+
+### Account
+- [x] Email login, Google login, username and password reset
+- [x] Three-step setup after sign-up
+- [x] Settings for profile, goals, health conditions and allergies
+- [~] A longer 13-step setup exists at `/onboarding/complete`, but nothing links to it
+- [ ] Download or delete your data
+- [ ] Imperial units
+
+### Later ideas
+- Steps, heart rate, blood pressure, body measurements and cycle tracking
+- Apple Health, Google Fit and wearables
+- Medication reminders and health records
+- Badges, levels and rewards
+- Offline use, more languages and larger text
+- Paid plans. The `/plans` page shows Pro and Team prices, but there are no payments and those features are not separate.
+
+## What to build next
+
+1. Warn at 4 litres of water and stop at 5 litres.
+2. Show the overtraining and nutrition limits on their pages.
+3. Add reporting and blocking to the community.
+4. Let people download and delete their data.
+5. Check the sleep, meditation and workout program screens one by one.
+
+## How goals are calculated
+
+- **BMR** (energy used at rest, Mifflin-St Jeor): `10 × kg + 6.25 × cm − 5 × age`, then `+5` for men or `−161` for women.
+- **Daily calories:** BMR × 1.2 (sedentary), 1.375 (light), 1.55 (moderate), 1.725 (active) or 1.9 (very active).
+- **Goal:** 500 less to lose fat, 300 more to gain muscle. Never below BMR.
+- **Water:** about 33 to 35 ml per kg.
+- **Protein:** about 1.6 g per kg.
+- **BMI** is a rough screening number. It is wrong for many athletes, older people and pregnant people, so never make it the main result.
+
+## Safety rules
+
+These came from the research in the old guides. They have not been reviewed by a doctor. Check them against current medical advice before relying on them.
+
+### The app must
+- Say it is a wellness app, not a medical device. Never claim to diagnose, treat or cure.
+- Show the disclaimer before first use.
+- Keep crisis help easy to reach. In the US: call or text 988, or text HOME to 741741.
+- Tell people to stop and get help for chest pain, fainting, trouble breathing or severe pain.
+- Use kind language. Never write "burn off", "cheat meal" or "bad food".
+
+### Daily limits
+
+| What | Limit |
+| --- | --- |
+| Calories | At least 1,200 (women) or 1,500 (men), and never more than 1,000 below daily need |
+| Weight loss | 0.5 to 1 kg a week |
+| Water | Warn at 4 L, stop at 5 L, alert above 1 L an hour |
+| Added sugar | 25 g (women), 36 g (men) |
+| Sodium | 2,300 mg, or 1,500 mg with high blood pressure |
+| Protein | Warn at 2.5 g per kg, alert at 3.5 g per kg, 0.8 g per kg with kidney disease |
+| Caffeine | 400 mg, or 200 mg when pregnant |
+| Headphones | 60% volume for 60 minutes |
+| Exercise | 1 to 2 rest days a week, alert after 6 days in a row |
+
+### Health conditions
+
+| Condition | Avoid | Better |
+| --- | --- | --- |
+| High blood pressure | Heavy lifting, holding your breath, HIIT | Walking, swimming, cycling |
+| Heart disease | Anything before a doctor agrees | Light, supervised exercise |
+| Diabetes | Exercise when glucose is below 100 or above 250 mg/dL | Check before, during and after. Carry 15 g of fast carbs |
+| Asthma | Cold, dry air | Inhaler 10 to 15 minutes before, long warm-up |
+| Pregnancy | Lying flat after 16 weeks, contact sports, falls, heat | Walking, swimming, prenatal yoga. Never suggest weight loss |
+| Breastfeeding | Below 1,800 kcal a day | 450 to 500 kcal more, 700 to 1,000 ml more water |
+| Back injury | Sit-ups, crunches, twists, toe touches | Bird dog, glute bridge, walking |
+| Knee injury | Deep squats, twisting, jumping, running | Shallow squats, swimming, cycling |
+| Shoulder injury | Overhead press, upright rows, deep dips | Light rotations, face pulls |
+| Neck injury | Neck circles, headstands, hands-behind-head sit-ups | Slow turns, chin tucks |
+| Osteoporosis | Bending forward, twisting, jumping | Walking, balance work, back extensions |
+
+### Food allergies
+- The nine main allergens are milk, eggs, wheat, soy, tree nuts, peanuts, sesame, fish and shellfish.
+- Block or clearly warn when a food lists one the user is allergic to.
+- Always say the food database can be incomplete and the label must be checked.
+
+### Fasting
+- It works about as well as normal calorie control, not better.
+- Not for people who are pregnant, breastfeeding, under 18 or have had an eating disorder.
+- People with diabetes should ask their doctor first.
+
+## Setup details
+
+The basic steps are in the [README](README.md).
+
+### Database
+- **New project:** run `supabase/complete_schema.sql` in the Supabase SQL Editor.
+- **Older project:** if the database already has the other tables, run only `supabase/add_community_and_planner.sql`.
+
+### Google login
+1. In [Google Cloud Console](https://console.cloud.google.com/), create an OAuth client ID for a web app.
+2. Add this redirect address: `https://YOUR-PROJECT.supabase.co/auth/v1/callback`.
+3. In Supabase, open Authentication, then Providers, then Google. Turn it on and paste the client ID and secret.
+4. In Authentication, then URL Configuration, allow `http://localhost:3000/auth/callback` and the same path on your live site.
+
+### Put it online with Vercel
+1. Import the GitHub repository in [Vercel](https://vercel.com).
+2. Add the values from `.env.local` as environment variables.
+3. Deploy, then add the new address to the Supabase list in step 4 above.
+4. Sign up on the live site, log something in each area and check it on a phone.
+
+### Common problems
+
+| Problem | What to check |
+| --- | --- |
+| "Failed to fetch" | The Supabase address in `.env.local`, and that the project isn't paused |
+| Nothing saves | That the database file was run |
+| Can't log in after sign-up | The confirmation email, or turn confirmation off in Supabase while testing |
+| "Provider is not enabled" | Google is not turned on in Supabase |
+| Scores show a dash | Normal until something is logged |
+| Reports are not written by AI | `GROQ_API_KEY` is missing or over its limit, so the simple rules are used |

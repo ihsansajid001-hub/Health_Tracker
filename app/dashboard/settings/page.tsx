@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
-import { Settings, User, Shield, Save, CheckCircle } from 'lucide-react';
+import { Settings, User, Shield, HeartPulse, Save, CheckCircle } from 'lucide-react';
+import HealthConditions from '@/components/safety/HealthConditions';
 import { supabase } from '@/lib/supabase/client';
 import { calculateBMI, calculateBMR, calculateMaintenanceCalories } from '@/lib/utils/calculations';
 
@@ -10,6 +11,7 @@ interface UserProfile { username: string; full_name: string; age: number; gender
 
 const settingsTabs = [
   { id: 'profile', label: 'Profile', icon: User },
+  { id: 'health', label: 'Health & allergies', icon: HeartPulse },
   { id: 'privacy', label: 'Privacy', icon: Shield },
 ];
 
@@ -38,9 +40,11 @@ export default function SettingsPage() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+      // Health conditions are saved by their own tab, so this older copy must not overwrite them.
+      const { medical_conditions: _, ...fields } = profile as UserProfile & { medical_conditions?: string[] };
       const bmr = calculateBMR(profile);
       const tdee = calculateMaintenanceCalories(bmr, profile.activity_level);
-      const { error } = await supabase.from('user_profiles').update({ ...profile, bmi: calculateBMI(profile.weight, profile.height), bmr, tdee, updated_at: new Date().toISOString() }).eq('user_id', user.id);
+      const { error } = await supabase.from('user_profiles').update({ ...fields, bmi: calculateBMI(profile.weight, profile.height), bmr, tdee, updated_at: new Date().toISOString() }).eq('user_id', user.id);
       if (error) throw error;
       setMessage('Profile updated successfully!');
       setTimeout(() => setMessage(''), 3000);
@@ -151,6 +155,8 @@ export default function SettingsPage() {
                 </div>
               </form>
             )}
+
+            {activeTab === 'health' && <HealthConditions />}
 
             {activeTab === 'privacy' && (
               <div>

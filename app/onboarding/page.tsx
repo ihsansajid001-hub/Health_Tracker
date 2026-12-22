@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { OnboardingData } from '@/types';
@@ -125,12 +126,12 @@ function OnboardingContent() {
         <div className="w-full max-w-md py-8">
 
           {/* Logo */}
-          <a href="/" className="flex items-center gap-2 mb-12 group w-fit">
+          <Link href="/" className="flex items-center gap-2 mb-12 group w-fit">
             <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center group-hover:scale-105 transition-transform">
               <span className="text-white font-black text-sm">L</span>
             </div>
             <span className="text-xl font-black text-gray-900 tracking-tight">LifeScore</span>
-          </a>
+          </Link>
 
           {usernameTaken && (
             <input aria-label="New username" placeholder="New username" maxLength={30} value={username}

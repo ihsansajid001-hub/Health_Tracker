@@ -6,10 +6,9 @@ import { Camera, X, Loader2, AlertTriangle, ScanLine } from 'lucide-react';
 interface BarcodeScannerProps {
   onScanSuccess: (product: any) => void;
   onClose: () => void;
-  userAllergies?: string[];
 }
 
-export default function BarcodeScanner({ onScanSuccess, onClose, userAllergies = [] }: BarcodeScannerProps) {
+export default function BarcodeScanner({ onScanSuccess, onClose }: BarcodeScannerProps) {
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [manualBarcode, setManualBarcode] = useState('');
@@ -60,9 +59,22 @@ export default function BarcodeScanner({ onScanSuccess, onClose, userAllergies =
     if (manualBarcode.trim()) lookupBarcode(manualBarcode.trim());
   };
 
-  const handleCaptureFrame = () => {
-    stopCamera();
-    setError('Barcode scanning requires a specialized library. Please enter the barcode manually below.');
+  // Reading barcodes from the camera is built into some browsers, mainly Chrome on Android.
+  const handleCaptureFrame = async () => {
+    const Detector = (window as any).BarcodeDetector;
+    if (!Detector) {
+      stopCamera();
+      setError('This browser cannot read barcodes from the camera. Please type the number below.');
+      return;
+    }
+    try {
+      const [code] = await new Detector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] }).detect(videoRef.current);
+      if (!code) { setError('No barcode found. Hold it steady and try again.'); return; }
+      stopCamera();
+      await lookupBarcode(code.rawValue);
+    } catch {
+      setError('Could not read the barcode. Please type the number below.');
+    }
   };
 
   return (

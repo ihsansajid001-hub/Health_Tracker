@@ -5,6 +5,7 @@ import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import { Droplet, Plus, Clock, Trash2, Coffee, Waves, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { formatDate, calculateWaterIntake } from '@/lib/utils/calculations';
+import WaterReminders from '@/components/hydration/WaterReminders';
 import GoalStats from '@/components/dashboard/GoalStats';
 import type { GoalDay } from '@/services/healthSummary';
 
@@ -237,6 +238,8 @@ export default function HydrationPage() {
             />
           </div>
         </div>
+
+        <WaterReminders />
 
         {/* Full-width History */}
         <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">

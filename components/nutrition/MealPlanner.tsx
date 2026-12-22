@@ -1,23 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Plus, Edit, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { supabase } from '@/lib/supabase/client';
+import { formatDate } from '@/lib/utils/calculations';
 
 interface MealPlan {
   id: string;
   date: string;
-  mealType: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+  meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack';
   name: string;
   calories: number;
   protein: number;
   carbs: number;
   fat: number;
-  ingredients?: string[];
-  prepTime?: number;
-  notes?: string;
+  notes: string | null;
 }
 
-interface Props { onMealSelect?: (meal: MealPlan) => void; }
+interface Props { onLogMeal: (meal: MealPlan) => void; }
 
 const MEAL_COLORS: Record<string, { bg: string; text: string; dot: string }> = {
   breakfast: { bg: 'bg-amber-50',  text: 'text-amber-700',  dot: 'bg-amber-400' },
@@ -28,52 +28,72 @@ const MEAL_COLORS: Record<string, { bg: string; text: string; dot: string }> = {
 
 const MEAL_EMOJI: Record<string, string> = { breakfast: '🍳', lunch: '🥗', dinner: '🍽️', snack: '🍎' };
 
-export default function MealPlanner({ onMealSelect }: Props) {
+export default function MealPlanner({ onLogMeal }: Props) {
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [mealPlans, setMealPlans] = useState<MealPlan[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [selectedDate, setSelectedDate] = useState('');
-  const [selectedMealType, setSelectedMealType] = useState<MealPlan['mealType']>('breakfast');
+  const [selectedMealType, setSelectedMealType] = useState<MealPlan['meal_type']>('breakfast');
   const [editingMeal, setEditingMeal] = useState<MealPlan | null>(null);
-  const [form, setForm] = useState<Partial<MealPlan>>({ name: '', calories: 0, protein: 0, carbs: 0, fat: 0, prepTime: 15, notes: '' });
+  const [form, setForm] = useState<Partial<MealPlan>>({ name: '', calories: 0, protein: 0, carbs: 0, fat: 0, notes: '' });
 
-  useEffect(() => { loadMealPlans(); }, [currentWeek]);
-
-  const loadMealPlans = () => {
-    setMealPlans([
-      { id: '1', date: '2024-03-20', mealType: 'breakfast', name: 'Overnight Oats with Berries', calories: 320, protein: 12, carbs: 45, fat: 8, prepTime: 5 },
-      { id: '2', date: '2024-03-20', mealType: 'lunch',     name: 'Quinoa Buddha Bowl',          calories: 450, protein: 18, carbs: 52, fat: 16, prepTime: 25 },
-      { id: '3', date: '2024-03-21', mealType: 'breakfast', name: 'Protein Smoothie Bowl',        calories: 380, protein: 25, carbs: 35, fat: 12, prepTime: 10 },
-    ]);
-  };
+  const [error, setError] = useState('');
 
   const getWeekDates = () => {
     const start = new Date(currentWeek);
     start.setDate(currentWeek.getDate() - currentWeek.getDay());
     return Array.from({ length: 7 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d; });
   };
+  const weekDates = getWeekDates();
+  const firstDay = formatDate(weekDates[0]);
+  const lastDay = formatDate(weekDates[6]);
 
-  const fmtDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const loadMealPlans = useCallback(async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data, error: loadError } = await supabase.from('meal_plans').select('*')
+      .eq('user_id', user.id).gte('date', firstDay).lte('date', lastDay).order('created_at', { ascending: true });
+    if (loadError) setError('Could not load your meal plan. Please refresh the page.');
+    else setMealPlans(data);
+  }, [firstDay, lastDay]);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- state is only set after the data arrives
+  useEffect(() => { loadMealPlans(); }, [loadMealPlans]);
+
   const getMealsForDate = (date: string) => mealPlans.filter(m => m.date === date);
   const getDailyTotals = (meals: MealPlan[]) => meals.reduce((t, m) => ({ calories: t.calories + m.calories, protein: t.protein + m.protein, carbs: t.carbs + m.carbs, fat: t.fat + m.fat }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
 
-  const openAdd = (date: string) => { setSelectedDate(date); setEditingMeal(null); setForm({ name: '', calories: 0, protein: 0, carbs: 0, fat: 0, prepTime: 15, notes: '' }); setShowModal(true); };
-  const openEdit = (meal: MealPlan) => { setEditingMeal(meal); setForm(meal); setSelectedDate(meal.date); setSelectedMealType(meal.mealType); setShowModal(true); };
+  const openAdd = (date: string) => { setSelectedDate(date); setEditingMeal(null); setForm({ name: '', calories: 0, protein: 0, carbs: 0, fat: 0, notes: '' }); setShowModal(true); };
+  const openEdit = (meal: MealPlan) => { setEditingMeal(meal); setForm(meal); setSelectedDate(meal.date); setSelectedMealType(meal.meal_type); setShowModal(true); };
   const closeModal = () => { setShowModal(false); setEditingMeal(null); };
 
-  const handleSave = () => {
-    if (!form.name || !selectedDate) return;
-    const meal: MealPlan = { id: editingMeal?.id || Date.now().toString(), date: selectedDate, mealType: selectedMealType, name: form.name, calories: form.calories || 0, protein: form.protein || 0, carbs: form.carbs || 0, fat: form.fat || 0, prepTime: form.prepTime || 15, notes: form.notes || '' };
-    setMealPlans(prev => editingMeal ? prev.map(m => m.id === editingMeal.id ? meal : m) : [...prev, meal]);
+  const handleSave = async () => {
+    const name = form.name?.trim();
+    if (!name || !selectedDate) return;
+    setError('');
+    const { data: { user } } = await supabase.auth.getUser();
+    const meal = {
+      date: selectedDate, meal_type: selectedMealType, name, calories: form.calories || 0,
+      protein: form.protein || 0, carbs: form.carbs || 0, fat: form.fat || 0, notes: form.notes || null,
+    };
+    const { error: saveError } = !user ? { error: true }
+      : editingMeal
+        ? await supabase.from('meal_plans').update(meal).eq('id', editingMeal.id)
+        : await supabase.from('meal_plans').insert({ user_id: user.id, ...meal });
+    if (saveError) { setError('Your meal was not saved. Please try again.'); return; }
     closeModal();
+    await loadMealPlans();
   };
 
-  const handleDelete = (id: string) => setMealPlans(prev => prev.filter(m => m.id !== id));
-
-  const weekDates = getWeekDates();
+  const handleDelete = async (id: string) => {
+    const { error: deleteError } = await supabase.from('meal_plans').delete().eq('id', id);
+    if (deleteError) setError('The meal was not deleted. Please try again.');
+    else setMealPlans(prev => prev.filter(m => m.id !== id));
+  };
 
   return (
     <div className="space-y-6">
+      {error && <p role="alert" className="p-4 bg-red-50 border border-red-100 rounded-2xl text-sm font-semibold text-red-600">{error}</p>}
       {/* Week nav */}
       <div className="flex items-center justify-between bg-white rounded-2xl shadow-sm border border-gray-100 px-5 py-4">
         <button onClick={() => { const d = new Date(currentWeek); d.setDate(d.getDate() - 7); setCurrentWeek(d); }} className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-xl flex items-center justify-center transition-colors">
@@ -90,10 +110,10 @@ export default function MealPlanner({ onMealSelect }: Props) {
       {/* Calendar grid */}
       <div className="grid grid-cols-1 lg:grid-cols-7 gap-3">
         {weekDates.map((date, idx) => {
-          const dateStr = fmtDate(date);
+          const dateStr = formatDate(date);
           const dayMeals = getMealsForDate(dateStr);
           const totals = getDailyTotals(dayMeals);
-          const isToday = dateStr === fmtDate(new Date());
+          const isToday = dateStr === formatDate(new Date());
 
           return (
             <div key={idx} className={`bg-white rounded-2xl border-2 overflow-hidden transition-all ${isToday ? 'border-orange-400 shadow-md shadow-orange-100' : 'border-gray-100'}`}>
@@ -118,25 +138,23 @@ export default function MealPlanner({ onMealSelect }: Props) {
                   <p className="text-[10px] text-gray-300 text-center pt-4 font-semibold">No meals</p>
                 ) : (
                   dayMeals.map(meal => {
-                    const c = MEAL_COLORS[meal.mealType];
+                    const c = MEAL_COLORS[meal.meal_type];
                     return (
-                      <div key={meal.id} className={`p-2 rounded-xl ${c.bg} cursor-pointer group`} onClick={() => onMealSelect?.(meal)}>
+                      <div key={meal.id} className={`p-2 rounded-xl ${c.bg}`}>
                         <div className="flex items-start justify-between gap-1">
                           <p className={`text-[10px] font-black ${c.text} truncate flex-1`}>{meal.name}</p>
-                          <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-                            <button onClick={(e) => { e.stopPropagation(); openEdit(meal); }} className="w-4 h-4 bg-white rounded flex items-center justify-center">
+                          <div className="flex gap-0.5 flex-shrink-0">
+                            <button aria-label="Edit meal" onClick={() => openEdit(meal)} className="w-4 h-4 bg-white rounded flex items-center justify-center">
                               <Edit size={9} className="text-gray-500" />
                             </button>
-                            <button onClick={(e) => { e.stopPropagation(); handleDelete(meal.id); }} className="w-4 h-4 bg-white rounded flex items-center justify-center">
+                            <button aria-label="Delete meal" onClick={() => handleDelete(meal.id)} className="w-4 h-4 bg-white rounded flex items-center justify-center">
                               <Trash2 size={9} className="text-red-500" />
                             </button>
                           </div>
                         </div>
                         <p className={`text-[10px] font-semibold ${c.text} opacity-70`}>{meal.calories} kcal</p>
-                        {meal.prepTime && (
-                          <div className={`flex items-center gap-0.5 text-[9px] ${c.text} opacity-60 mt-0.5`}>
-                            <Clock size={8} />{meal.prepTime}min
-                          </div>
+                        {isToday && (
+                          <button onClick={() => onLogMeal(meal)} className={`mt-1 text-[10px] font-black underline ${c.text}`}>I ate this</button>
                         )}
                       </div>
                     );
@@ -170,16 +188,12 @@ export default function MealPlanner({ onMealSelect }: Props) {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-500 mb-1.5">Meal Type</label>
-                  <select value={selectedMealType} onChange={e => setSelectedMealType(e.target.value as MealPlan['mealType'])} className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400 bg-gray-50">
+                  <select value={selectedMealType} onChange={e => setSelectedMealType(e.target.value as MealPlan['meal_type'])} className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400 bg-gray-50">
                     <option value="breakfast">🍳 Breakfast</option>
                     <option value="lunch">🥗 Lunch</option>
                     <option value="dinner">🍽️ Dinner</option>
                     <option value="snack">🍎 Snack</option>
                   </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-500 mb-1.5">Prep Time (min)</label>
-                  <input type="number" value={form.prepTime || ''} onChange={e => setForm(p => ({ ...p, prepTime: parseInt(e.target.value) || 0 }))} className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400 bg-gray-50" />
                 </div>
               </div>
 

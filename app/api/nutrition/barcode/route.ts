@@ -6,9 +6,9 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const barcode = searchParams.get('barcode');
 
-    if (!barcode) {
+    if (!barcode || !/^\d{6,14}$/.test(barcode)) {
       return NextResponse.json(
-        { error: 'Barcode parameter is required' },
+        { error: 'A barcode has 6 to 14 digits' },
         { status: 400 }
       );
     }
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Check if product has basic nutrition data
-    if (!product.nutriments.energy_kcal_100g) {
+    if (product.nutriments?.['energy-kcal_100g'] == null) {
       return NextResponse.json(
         { error: 'Product found but nutrition data is incomplete' },
         { status:422 }

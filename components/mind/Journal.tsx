@@ -195,7 +195,7 @@ export default function Journal() {
     setCurrentEntry({ ...currentEntry, goals: newGoals });
   };
 
-  const usePrompt = (prompt: string) => {
+  const insertPrompt = (prompt: string) => {
     setCurrentEntry({
       ...currentEntry,
       content: currentEntry.content + (currentEntry.content ? '\n\n' : '') + prompt + '\n\n'
@@ -323,7 +323,7 @@ export default function Journal() {
                 {category.prompts.slice(0, 2).map((prompt, index) => (
                   <button
                     key={index}
-                    onClick={() => usePrompt(prompt)}
+                    onClick={() => insertPrompt(prompt)}
                     className="block w-full text-left text-sm text-gray-600 dark:text-gray-400 hover:text-orange-500 dark:hover:text-orange-400 p-2 rounded hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                   >
                     {prompt}

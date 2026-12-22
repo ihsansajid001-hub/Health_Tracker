@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import FoodSearch from '@/components/nutrition/FoodSearch';
 import BarcodeScanner from '@/components/nutrition/BarcodeScanner';
-import RecipeImporter from '@/components/nutrition/RecipeImporter';
+import CustomFood, { type CustomFoodEntry } from '@/components/nutrition/CustomFood';
 import MealPlanner from '@/components/nutrition/MealPlanner';
 import FastingTimer from '@/components/nutrition/FastingTimer';
 import CaloriesDonut from '@/components/nutrition/CaloriesDonut';
@@ -22,7 +22,7 @@ interface FoodEntry {
   protein: number;
   carbs: number;
   fat: number;
-  serving_grams: number;
+  serving_grams: number | null;
   meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack';
 }
 
@@ -40,7 +40,8 @@ export default function NutritionPage() {
   const [success, setSuccess] = useState(false);
   const [view, setView] = useState<'log' | 'search' | 'planner' | 'fasting'>('log');
   const [showScanner, setShowScanner] = useState(false);
-  const [showRecipeImporter, setShowRecipeImporter] = useState(false);
+  const [showCustomFood, setShowCustomFood] = useState(false);
+  const [scannedFood, setScannedFood] = useState<any>(null);
   const [userAllergies, setUserAllergies] = useState<string[]>([]);
   const [todaysFoods, setTodaysFoods] = useState<FoodEntry[]>([]);
   const [selectedMealType, setSelectedMealType] = useState<FoodEntry['meal_type']>('breakfast');
@@ -85,25 +86,37 @@ export default function NutritionPage() {
     } catch {}
   };
 
-  const handleFoodSelect = async (food: any, servingGrams: number) => {
+  const handleFoodSelect = (food: any, servingGrams: number) => {
+    const factor = servingGrams / 100;
+    return logFood({
+      name: food.name,
+      calories: Math.round(food.nutrition.calories * factor),
+      protein: Math.round(food.nutrition.protein * factor * 10) / 10,
+      carbs: Math.round(food.nutrition.carbs * factor * 10) / 10,
+      fat: Math.round(food.nutrition.fat * factor * 10) / 10,
+      serving_grams: servingGrams,
+      meal_type: selectedMealType,
+    });
+  };
+
+  // A scanned product opens in the search view, so allergens are checked and the amount can be set.
+  const handleScan = (food: any) => {
+    setShowScanner(false);
+    setScannedFood(food);
+    setView('search');
+  };
+
+  const logFood = async (entry: FoodEntry) => {
     setLoading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
-      const factor = servingGrams / 100;
-      const entry: FoodEntry = {
-        name: food.name,
-        calories: Math.round(food.nutrition.calories * factor),
-        protein: Math.round(food.nutrition.protein * factor * 10) / 10,
-        carbs: Math.round(food.nutrition.carbs * factor * 10) / 10,
-        fat: Math.round(food.nutrition.fat * factor * 10) / 10,
-        serving_grams: servingGrams,
-        meal_type: selectedMealType,
-      };
       const { error } = await supabase.from('food_entries').insert({ user_id: user.id, date: formatDate(new Date()), ...entry });
       if (error) throw error;
       setTodaysFoods(prev => [...prev, entry]);
       setView('log');
+      setScannedFood(null);
+      setShowCustomFood(false);
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     } catch {
@@ -134,7 +147,7 @@ export default function NutritionPage() {
               <h1 className="text-2xl font-black text-gray-900">Search Foods</h1>
               <p className="text-sm text-gray-500 mt-0.5">Find and log what you ate</p>
             </div>
-            <button onClick={() => setView('log')} className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm transition-colors">
+            <button onClick={() => { setScannedFood(null); setView('log'); }} className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm transition-colors">
               ← Back
             </button>
           </div>
@@ -167,11 +180,11 @@ export default function NutritionPage() {
           </div>
 
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-            <FoodSearch onSelectFood={handleFoodSelect} userAllergies={userAllergies} />
+            <FoodSearch key={scannedFood?.id} initialFood={scannedFood} onSelectFood={handleFoodSelect} userAllergies={userAllergies} />
           </div>
 
           {showScanner && (
-            <BarcodeScanner onScanSuccess={(p) => handleFoodSelect(p, 100)} onClose={() => setShowScanner(false)} userAllergies={userAllergies} />
+            <BarcodeScanner onScanSuccess={handleScan} onClose={() => setShowScanner(false)} />
           )}
         </div>
       </DashboardLayout>
@@ -189,7 +202,7 @@ export default function NutritionPage() {
               ← Back
             </button>
           </div>
-          <MealPlanner onMealSelect={(meal) => console.log('Selected meal:', meal)} />
+          <MealPlanner onLogMeal={meal => logFood({ name: meal.name, calories: meal.calories, protein: meal.protein, carbs: meal.carbs, fat: meal.fat, serving_grams: null, meal_type: meal.meal_type })} />
         </div>
       </DashboardLayout>
     );
@@ -235,7 +248,7 @@ export default function NutritionPage() {
           {[
             { label: 'Search Foods', icon: Search, color: 'bg-[#F97316] hover:bg-orange-600 text-white', action: () => setView('search') },
             { label: 'Scan Barcode', icon: Camera, color: 'bg-[#84CC16] hover:bg-lime-600 text-white', action: () => setShowScanner(true) },
-            { label: 'Import Recipe', icon: ChefHat, color: 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200', action: () => setShowRecipeImporter(true) },
+            { label: 'Add Your Own', icon: ChefHat, color: 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200', action: () => setShowCustomFood(true) },
             { label: 'Meal Planner', icon: Calendar, color: 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200', action: () => setView('planner') },
             { label: 'Fasting Timer', icon: Clock, color: 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200', action: () => setView('fasting') },
           ].map(({ label, icon: Icon, color, action }) => (
@@ -378,10 +391,10 @@ export default function NutritionPage() {
       </div>
 
       {showScanner && (
-        <BarcodeScanner onScanSuccess={(p) => handleFoodSelect(p, 100)} onClose={() => setShowScanner(false)} userAllergies={userAllergies} />
+        <BarcodeScanner onScanSuccess={handleScan} onClose={() => setShowScanner(false)} />
       )}
-      {showRecipeImporter && (
-        <RecipeImporter onRecipeImported={(r) => { console.log('Recipe imported:', r); setShowRecipeImporter(false); }} onClose={() => setShowRecipeImporter(false)} />
+      {showCustomFood && (
+        <CustomFood mealType={selectedMealType} onAdd={(f: CustomFoodEntry) => logFood({ ...f, serving_grams: null, meal_type: selectedMealType })} onClose={() => setShowCustomFood(false)} />
       )}
     </DashboardLayout>
   );

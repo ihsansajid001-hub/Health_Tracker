@@ -9,6 +9,9 @@ Built with Next.js 16, TypeScript, Tailwind CSS and Supabase (PostgreSQL).
 - **Log your day:** sleep, workouts, food, mood, journal entries and water.
 - **See one score:** each area gets a score for the last 7 days, and together they make your Life Score.
 - **Follow your progress:** streaks, trends for up to 90 days and a balance chart.
+- **Plan and look up food:** search Open Food Facts, plan the week's meals and get allergen warnings.
+- **Exercise with care:** exercises that don't suit your listed health conditions are blocked.
+- **Join the community:** share posts and take on challenges that follow your own logs.
 - **Get a weekly report:** written by AI when a Groq key is set, or by simple rules when it is not.
 
 The app never guesses. If you did not log something, it shows a dash instead of a number.
@@ -31,7 +34,7 @@ Areas with no logs are left out, and the other weights are scaled up to fill the
 
 - Every request to the app's API must carry the user's login token.
 - The API reads the database as that user, never with an admin key.
-- Row level security in PostgreSQL limits each user to their own rows.
+- Row level security in PostgreSQL limits each user to their own rows. Community posts and likes are the exception: any logged-in user can read them.
 - Creating an AI report sends scores, the streak, average sleep and workout minutes to Groq. Names, notes and journal entries are never sent.
 
 ## Run it yourself
@@ -43,13 +46,16 @@ You need Node.js 22.18 or newer and a free [Supabase](https://supabase.com) proj
 3. Copy `.env.local.example` to `.env.local` and fill in your Supabase URL and anon key. `GROQ_API_KEY` is optional.
 4. Start the app with `npm run dev`, then open http://localhost:3000.
 
+Google login, going online and common problems are covered in [PLAN.md](PLAN.md#setup-details).
+
 ## Tests
 
 ```bash
 npm test
+npm run lint
 ```
 
-The tests cover the scoring rules, streaks, missing data and date handling.
+The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup and exercise safety.
 
 ## Project layout
 
@@ -57,15 +63,16 @@ The tests cover the scoring rules, streaks, missing data and date handling.
 app/          Pages and API routes
 components/   Interface pieces, grouped by feature
 lib/          Supabase client, login helpers, shared hooks
-services/     Scoring rules and the weekly report
+services/     Scoring rules, challenges and the weekly report
 supabase/     Database schema
-tests/        Scoring tests
+tests/        Automated tests
 ```
 
 ## Not finished yet
 
-- The community pages show example posts only.
-- Reminders and notifications are not built.
+- Community posts can't be reported yet, so don't open it to strangers.
+- Water reminders only appear while the app is open.
+- The full feature list, with what is and isn't built, is in [PLAN.md](PLAN.md).
 
 LifeScore is not medical advice.
 

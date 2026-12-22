@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     
     // Format products for easier use
     const formattedProducts = results.products
-      .filter(product => product.product_name && product.nutriments.energy_kcal_100g)
+      .filter(product => product.product_name && product.nutriments?.['energy-kcal_100g'] != null)
       .map(product => OpenFoodFactsAPI.formatProduct(product));
 
     return NextResponse.json({

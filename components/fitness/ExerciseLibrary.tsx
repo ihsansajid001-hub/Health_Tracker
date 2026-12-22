@@ -64,7 +64,11 @@ export default function ExerciseLibrary({ userConditions = [], onStartExercise }
             conditions: userConditions as any[], allergies: [], medications: [],
             age: 30, weight: 70, height: 170, gender: 'male',
           });
-          const blocked = !safety.isSafe;
+          // The exercise data also lists who should skip each move.
+          const listed = ex.contraindications.some(c => userConditions.includes(c === 'lower_back_pain' ? 'herniated_disc' : c));
+          const blocked = !safety.isSafe || listed;
+          // When blocked, show the reason for the block rather than general advice.
+          const advice = blocked ? safety.blockers.find(b => b.startsWith('⛔')) : [...safety.blockers, ...safety.warnings][0];
           const ds = DIFFICULTY_STYLES[ex.difficulty] ?? DIFFICULTY_STYLES.beginner;
 
           return (
@@ -129,16 +133,14 @@ export default function ExerciseLibrary({ userConditions = [], onStartExercise }
                     <ShieldAlert size={14} className="text-red-500 flex-shrink-0 mt-0.5" />
                     <div>
                       <p className="text-[11px] font-black text-red-600 mb-0.5">Not safe for you</p>
-                      {safety.blockers.slice(0, 1).map((b, i) => (
-                        <p key={i} className="text-[10px] text-red-500">{b}</p>
-                      ))}
+                      <p className="text-[10px] text-red-500">{advice ?? 'Not advised with a health condition you listed.'}</p>
                     </div>
                   </div>
                 )}
-                {!blocked && safety.warnings.length > 0 && (
+                {!blocked && advice && (
                   <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-100 rounded-xl">
                     <AlertTriangle size={14} className="text-amber-500 flex-shrink-0 mt-0.5" />
-                    <p className="text-[10px] text-amber-600 font-semibold">{safety.warnings[0]}</p>
+                    <p className="text-[10px] text-amber-600 font-semibold">{advice}</p>
                   </div>
                 )}
 

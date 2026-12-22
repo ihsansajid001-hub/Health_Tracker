@@ -8,7 +8,7 @@ interface FoodEntry {
   protein: number;
   carbs: number;
   fat: number;
-  serving_grams: number;
+  serving_grams: number | null;
   meal_type: string;
 }
 

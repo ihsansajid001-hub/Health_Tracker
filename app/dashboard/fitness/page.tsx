@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { supabase } from '@/lib/supabase/client';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import ExerciseLibrary from '@/components/fitness/ExerciseLibrary';
 import WorkoutPrograms from '@/components/fitness/WorkoutPrograms';
@@ -15,6 +17,19 @@ type Tab = 'activity' | 'library' | 'programs' | 'timer';
 export default function FitnessPage() {
   const [tab, setTab] = useState<Tab>('activity');
   const [exercise, setExercise] = useState<string | null>(null);
+  const [conditions, setConditions] = useState<string[] | null>(null);
+  const [conditionsFailed, setConditionsFailed] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data, error } = await supabase.from('user_profiles').select('medical_conditions').eq('user_id', user.id).maybeSingle();
+      if (error) setConditionsFailed(true);
+      else setConditions(data?.medical_conditions ?? []);
+    })();
+  }, []);
+
   const TABS: { id: Tab; label: string; icon: any }[] = [
     { id: 'activity', label: 'Activity',         icon: TrendingUp },
     { id: 'library',  label: 'Exercise Library', icon: BookOpen },
@@ -60,7 +75,15 @@ export default function FitnessPage() {
         {tab === 'library' && (
           <div className="space-y-4">
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <ExerciseLibrary userConditions={[]} onStartExercise={name => setExercise(name)} />
+              <p className={`mb-4 text-xs font-semibold ${conditionsFailed ? 'text-red-600' : 'text-gray-500'}`}>
+                {conditionsFailed
+                  ? 'We could not load your health conditions, so exercises are not checked for you right now.'
+                  : conditions?.length
+                    ? 'Exercises are checked against your health conditions. '
+                    : 'Have an injury or health condition? Add it and unsuitable exercises are blocked. '}
+                <Link href="/dashboard/settings" className="text-orange-600 underline">Open settings</Link>
+              </p>
+              <ExerciseLibrary userConditions={conditions ?? []} onStartExercise={name => setExercise(name)} />
             </div>
             {exercise && (
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">

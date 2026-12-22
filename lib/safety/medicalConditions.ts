@@ -3,6 +3,7 @@
 
 export type MedicalCondition = 
   | 'hypertension'
+  | 'diabetes'
   | 'diabetes_type1'
   | 'diabetes_type2'
   | 'heart_disease'
@@ -78,7 +79,7 @@ export function checkExerciseSafety(
   }
 
   // DIABETES checks
-  if (userProfile.conditions.includes('diabetes_type1') || userProfile.conditions.includes('diabetes_type2')) {
+  if (userProfile.conditions.includes('diabetes') || userProfile.conditions.includes('diabetes_type1') || userProfile.conditions.includes('diabetes_type2')) {
     blockers.push('🩸 CRITICAL: Check blood glucose before exercise');
     blockers.push('DO NOT exercise if blood glucose < 100 or > 250 mg/dL');
     warnings.push('⚠️ Carry 15g fast-acting carbs during exercise');
@@ -87,18 +88,18 @@ export function checkExerciseSafety(
   }
 
   // PREGNANCY checks
-  if (userProfile.isPregnant) {
+  if (userProfile.isPregnant || userProfile.conditions.includes('pregnancy')) {
     const unsafeExercises = [
-      'supine', 'lying', 'bench press', 'crunch', 'sit-up',
+      'supine', 'lying', 'bench press', 'crunch', 'sit-up', 'leg raise', 'twist',
       'contact sport', 'boxing', 'martial arts',
-      'jumping', 'plyometric', 'burpee',
+      'jump', 'burpee', 'high knee', 'running', 'plyometric', 'mountain climber',
       'hot yoga', 'bikram'
     ];
     
     if (unsafeExercises.some(ex => exerciseName.toLowerCase().includes(ex))) {
-      if (userProfile.trimester && userProfile.trimester >= 2) {
-        blockers.push('⛔ BLOCKED: Supine exercises (lying on back) dangerous after 16 weeks');
-        blockers.push('Can cause Supine Hypotensive Syndrome - reduces fetal oxygen');
+      // Without a known trimester, take the careful option.
+      if (userProfile.trimester !== 1) {
+        blockers.push('⛔ BLOCKED: Not advised in pregnancy (lying flat, high impact or strain on the abdomen)');
         isSafe = false;
       }
     }
@@ -114,7 +115,8 @@ export function checkExerciseSafety(
     const dangerousExercises = [
       'sit-up', 'crunch', 'toe touch', 'forward bend',
       'russian twist', 'bicycle crunch', 'deadlift',
-      'good morning', 'bent-over row'
+      'good morning', 'bent-over row', 'leg raise',
+      'jump', 'burpee', 'high knee', 'running', 'plyometric'
     ];
     
     if (dangerousExercises.some(ex => exerciseName.toLowerCase().includes(ex))) {
@@ -129,8 +131,8 @@ export function checkExerciseSafety(
   // KNEE INJURY checks
   if (userProfile.conditions.includes('knee_injury')) {
     const dangerousExercises = [
-      'deep squat', 'pistol squat', 'deep lunge',
-      'jumping', 'box jump', 'jump rope', 'running'
+      'squat', 'lunge',
+      'jump', 'burpee', 'high knee', 'running', 'plyometric'
     ];
     
     if (dangerousExercises.some(ex => exerciseName.toLowerCase().includes(ex))) {
@@ -145,7 +147,7 @@ export function checkExerciseSafety(
   if (userProfile.conditions.includes('shoulder_injury')) {
     const dangerousExercises = [
       'overhead press', 'military press', 'shoulder press',
-      'upright row', 'behind-the-neck', 'deep dip'
+      'upright row', 'behind-the-neck', 'dip', 'decline push-up'
     ];
     
     if (dangerousExercises.some(ex => exerciseName.toLowerCase().includes(ex))) {
@@ -156,11 +158,24 @@ export function checkExerciseSafety(
     recommendations.push('✅ Recommended: Landmine press, rotator cuff exercises, face pulls');
   }
 
+  // NECK INJURY checks
+  if (userProfile.conditions.includes('neck_injury')) {
+    const dangerousExercises = ['neck circle', 'neck bridge', 'shoulder stand', 'plow', 'headstand', 'sit-up', 'crunch'];
+
+    if (dangerousExercises.some(ex => exerciseName.toLowerCase().includes(ex))) {
+      blockers.push('⛔ BLOCKED: Pulling on or loading the neck can make the injury worse');
+      isSafe = false;
+    }
+
+    recommendations.push('✅ Recommended: Slow neck turns, chin tucks, shoulder rolls');
+  }
+
   // OSTEOPOROSIS checks
   if (userProfile.conditions.includes('osteoporosis')) {
     const dangerousExercises = [
       'sit-up', 'crunch', 'toe touch', 'forward bend',
-      'twist', 'russian twist', 'jumping', 'running'
+      'twist', 'leg raise', 'full squat',
+      'jump', 'burpee', 'high knee', 'running', 'plyometric'
     ];
     
     if (dangerousExercises.some(ex => exerciseName.toLowerCase().includes(ex))) {
