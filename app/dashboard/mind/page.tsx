@@ -14,6 +14,8 @@ import {
   ChevronRight, AlertCircle, Calendar, Clock, ArrowLeft,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { formatDate } from '@/lib/utils/calculations';
+import { addDays } from '@/services/healthSummary';
 import {
   BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell,
 } from 'recharts';
@@ -123,7 +125,7 @@ function EmotionalStateChart({
   period,
   onPeriodChange,
 }: {
-  data: { day: string; value: number }[];
+  data: { day: string; value: number | null }[];
   period: 'Week' | 'Month' | 'Year';
   onPeriodChange: (p: 'Week' | 'Month' | 'Year') => void;
 }) {
@@ -135,7 +137,7 @@ function EmotionalStateChart({
         <div>
           <p className="font-bold text-gray-900">Emotional State</p>
           <p className="text-xs text-gray-400 mt-0.5 max-w-[220px]">
-            Based on data collected during sessions with a therapist, self-tests and feedback
+            From your mood check-ins
           </p>
         </div>
         <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
@@ -156,7 +158,7 @@ function EmotionalStateChart({
       </div>
 
       <ResponsiveContainer width="100%" height={160}>
-        <BarChart data={data} barSize={18} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+        <BarChart data={data} maxBarSize={18} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
           <XAxis
             dataKey="day"
             tick={{ fontSize: 10, fill: '#9ca3af' }}
@@ -183,7 +185,7 @@ function EmotionalStateChart({
             {data.map((entry, index) => (
               <Cell
                 key={index}
-                fill={entry.value >= 70 ? '#93c5fd' : entry.value >= 50 ? '#bfdbfe' : '#dbeafe'}
+                fill={(entry.value ?? 0) >= 70 ? '#F97316' : (entry.value ?? 0) >= 50 ? '#FB923C' : '#FDBA74'}
                 fillOpacity={0.85}
               />
             ))}
@@ -214,168 +216,25 @@ function UrgentSupportCard() {
         </p>
       </div>
 
-      <button className="relative z-10 w-full py-2.5 rounded-xl bg-white/70 backdrop-blur-sm text-blue-800 text-sm font-semibold hover:bg-white/90 transition-all border border-white/60 shadow-sm">
-        Get help now
-      </button>
-    </div>
-  );
-}
-
-/** Upcoming calendar + appointments */
-function UpcomingPanel({ username }: { username: string }) {
-  const today = new Date().getDate();
-  const weekDates = getWeekDates();
-
-  const appointments = [
-    { name: 'Dr. McCoy', role: 'Psychotherapist', time: '12:00', date: 'Today', avatar: '👨‍⚕️' },
-    { name: 'Darlene Robertson', role: 'Family therapist', time: '18:30', date: '24 Aug', avatar: '👩‍⚕️' },
-    { name: 'Dr. McCoy', role: 'Psychotherapist', time: '12:00', date: '28 Aug', avatar: '👨‍⚕️' },
-    { name: 'Darlene Robertson', role: 'Family therapist', time: '18:30', date: '30 Aug', avatar: '👩‍⚕️' },
-  ];
-
-  return (
-    <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col gap-4">
-      <p className="font-bold text-gray-900">Upcoming</p>
-
-      {/* Mini calendar */}
-      <div>
-        <div className="grid grid-cols-7 gap-1 mb-1">
-          {DAYS.map((d) => (
-            <div key={d} className="text-center text-[10px] font-semibold text-gray-400">{d}</div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-1">
-          {weekDates.map((date, i) => (
-            <div
-              key={i}
-              className={`text-center text-xs font-bold py-1 rounded-lg transition-all ${
-                date === today
-                  ? 'bg-orange-500 text-white'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              {date}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Appointments */}
-      <div className="space-y-3">
-        {appointments.map((apt, i) => (
-          <div key={i} className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-orange-50 flex items-center justify-center text-lg flex-shrink-0">
-              {apt.avatar}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-gray-900 truncate">{apt.name}</p>
-              <p className="text-[10px] text-gray-400">{apt.role}</p>
-            </div>
-            <div className="text-right flex-shrink-0">
-              <p className="text-xs font-bold text-gray-700">{apt.time}</p>
-              <p className="text-[10px] text-gray-400">{apt.date}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <button className="w-full py-2.5 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-700 transition-colors">
-        Schedule a new consultation
-      </button>
-    </div>
-  );
-}
-
-/** Records of recent sessions */
-function RecentSessionsPanel() {
-  const sessions = [
-    { title: 'Protecting personal space', therapist: 'Dr. McCoy', duration: '45min' },
-    { title: 'Respectful relationship s3', therapist: 'Darlene Robertson', duration: '1h 7min' },
-    { title: 'Respectful relationship s2', therapist: 'Darlene Robertson', duration: '58min' },
-  ];
-
-  return (
-    <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col gap-4">
-      <div>
-        <p className="font-bold text-gray-900">Records of recent sessions</p>
-        <p className="text-xs text-gray-400 mt-0.5">
-          View or download recordings of your sessions for review and analysis
-        </p>
-      </div>
-
-      <div className="space-y-3">
-        {sessions.map((s, i) => (
-          <div key={i} className="flex items-center gap-3">
-            <button className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center flex-shrink-0 hover:bg-orange-600 transition-colors shadow-sm">
-              <Play size={12} className="text-white ml-0.5" />
-            </button>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-gray-900 truncate">{s.title}</p>
-              <p className="text-[10px] text-gray-400">{s.therapist} · {s.duration}</p>
-            </div>
-          </div>
-        ))}
+      <div className="relative z-10 space-y-2">
+        <a href="tel:988" className="block w-full py-2.5 rounded-xl bg-blue-900 text-white text-center text-sm font-semibold hover:bg-blue-800 transition-colors">Call 988 (US)</a>
+        <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" className="block w-full py-2.5 rounded-xl bg-white/80 text-blue-900 text-center text-sm font-semibold hover:bg-white transition-colors">Find help in your country</a>
       </div>
     </div>
   );
 }
 
 /** Exercise row */
-function ExerciseRow({
-  icon,
-  name,
-  progress,
-  duration,
-  tag,
-  attachments,
-  messages,
-  onClick,
-}: {
-  icon: string;
-  name: string;
-  progress: number;
-  duration: string;
-  tag: string;
-  attachments?: number;
-  messages?: number;
-  onClick: () => void;
-}) {
+function ExerciseRow({ icon, name, tag, onClick }: { icon: string; name: string; tag: string; onClick: () => void }) {
   return (
-    <div
-      className="flex items-center gap-4 py-3 px-1 cursor-pointer hover:bg-gray-50 rounded-xl transition-colors group"
-      onClick={onClick}
-    >
-      <div className="w-9 h-9 rounded-xl bg-orange-50 flex items-center justify-center text-lg flex-shrink-0">
-        {icon}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-3 mb-1">
-          <p className="text-sm font-semibold text-gray-900 truncate">{name}</p>
-          <span className="text-xs font-bold text-orange-500">{progress}%</span>
-          <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden max-w-[80px]">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-blue-400 to-orange-500"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <span className="text-xs text-gray-400">{duration}</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-400">{tag}</span>
-          {messages !== undefined && (
-            <span className="flex items-center gap-1 text-xs text-gray-400">
-              <MessageSquare size={10} /> {messages}
-            </span>
-          )}
-          {attachments !== undefined && (
-            <span className="flex items-center gap-1 text-xs text-gray-400">
-              <Paperclip size={10} /> {attachments}
-            </span>
-          )}
-        </div>
-      </div>
+    <button onClick={onClick} className="w-full flex items-center gap-4 py-3 px-1 text-left hover:bg-gray-50 rounded-xl transition-colors group">
+      <span className="w-9 h-9 rounded-xl bg-orange-50 flex items-center justify-center text-lg flex-shrink-0">{icon}</span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-sm font-semibold text-gray-900 truncate">{name}</span>
+        <span className="block text-xs text-gray-500">{tag}</span>
+      </span>
       <ChevronRight size={14} className="text-gray-300 group-hover:text-gray-500 transition-colors flex-shrink-0" />
-    </div>
+    </button>
   );
 }
 
@@ -406,32 +265,41 @@ export default function MindPage() {
         .select('date, mood_score, energy_level, stress_level')
         .eq('user_id', user.id)
         .order('date', { ascending: false })
-        .limit(30)
+        .limit(366)
         .then(({ data }) => {
           if (data) setMoodEntries(data);
         });
     });
   }, []);
 
-  // Build chart data from mood entries (last 7 days)
+  // One bar per day, or per month for the year view. Days without an entry stay empty.
   const chartData = (() => {
-    const today = new Date();
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(today);
-      d.setDate(today.getDate() - (6 - i));
-      const dateStr = d.toISOString().split('T')[0];
-      const entry = moodEntries.find((e) => e.date === dateStr);
-      const dayLabel = d.toLocaleDateString('en', { day: 'numeric', month: 'short' });
-      // Normalize mood_score (1-6 scale) to 0-100
-      const value = entry ? Math.round((entry.mood_score / 6) * 100) : Math.floor(30 + Math.random() * 50);
-      return { day: dayLabel, value };
+    const today = formatDate(new Date());
+    const percent = (entries: MoodEntry[]) =>
+      entries.length ? Math.round((entries.reduce((s, e) => s + e.mood_score, 0) / entries.length / 6) * 100) : null;
+    if (moodPeriod === 'Year') {
+      const [year, month] = today.split('-').map(Number);
+      return Array.from({ length: 12 }, (_, i) => {
+        const first = new Date(year, month - 12 + i, 1);
+        const key = formatDate(first).slice(0, 7);
+        return { day: first.toLocaleDateString('en', { month: 'short' }), value: percent(moodEntries.filter(e => e.date.startsWith(key))) };
+      });
+    }
+    const days = moodPeriod === 'Week' ? 7 : 30;
+    return Array.from({ length: days }, (_, i) => {
+      const date = addDays(today, i - days + 1);
+      return {
+        day: new Date(`${date}T00:00:00`).toLocaleDateString('en', { day: 'numeric', month: 'short' }),
+        value: percent(moodEntries.filter(e => e.date === date)),
+      };
     });
   })();
 
   // Stats derived from mood entries
-  const avgMood = moodEntries.length
-    ? Math.round((moodEntries.slice(0, 7).reduce((s, e) => s + e.mood_score, 0) / Math.min(moodEntries.length, 7)) * 10) / 10
-    : 0;
+  const recent = moodEntries.slice(0, 7);
+  const mean = (values: number[]) => (values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : null);
+  const avgMood = mean(recent.map(e => e.mood_score));
+  const avgStress = mean(recent.flatMap(e => (e.stress_level === undefined ? [] : [e.stress_level])));
 
   // If a detail view is active, render it full-screen within the layout
   if (detailView) {
@@ -482,36 +350,16 @@ export default function MindPage() {
         </div>
 
         {/* ── Main grid: left content + right sidebar ── */}
-        <div className="grid grid-cols-1 xl:grid-cols-[1fr_280px] gap-5">
+        <div className="grid grid-cols-1 gap-5">
 
           {/* ── LEFT COLUMN ── */}
           <div className="space-y-5">
 
             {/* ── Top stats row ── */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <StatCard
-                title="Progress Tracking"
-                value={14}
-                badge="+15%"
-                badgeUp
-                subtitle="Therapy goals achieved over the last 3 months"
-                progress={68}
-              />
-              <StatCard
-                title="Educational Sources"
-                value={22}
-                badge="-30%"
-                badgeUp={false}
-                items={['Breathing and meditation techniques', 'Identifying sources of stress']}
-              />
-              <StatCard
-                title="Therapeutic Sessions"
-                value={6}
-                badge="+5%"
-                badgeUp
-                subtitle="Sessions were held this month"
-                progress={45}
-              />
+              <StatCard title="Average mood" value={avgMood ? `${avgMood} / 6` : '–'} subtitle="Your last 7 check-ins" progress={avgMood ? (avgMood / 6) * 100 : 0} />
+              <StatCard title="Average stress" value={avgStress ? `${avgStress} / 5` : '–'} subtitle="Lower is calmer" progress={avgStress ? (avgStress / 5) * 100 : 0} />
+              <StatCard title="Check-ins" value={moodEntries.filter(e => e.date >= addDays(formatDate(new Date()), -29)).length} subtitle="In the last 30 days" />
             </div>
 
             {/* ── Emotional State + Urgent Support ── */}
@@ -537,38 +385,25 @@ export default function MindPage() {
                 <ExerciseRow
                   icon="📓"
                   name="Gratitude journal"
-                  progress={98}
-                  duration="6h 32min"
                   tag="Positive thinking"
-                  messages={16}
-                  attachments={3}
                   onClick={() => setDetailView('journal')}
                 />
                 <ExerciseRow
                   icon="🧘"
                   name="The power of awareness"
-                  progress={55}
-                  duration="11h 40min"
                   tag="Mindfulness"
-                  attachments={1}
                   onClick={() => setDetailView('meditations')}
                 />
                 <ExerciseRow
                   icon="💨"
                   name="Breathing techniques"
-                  progress={72}
-                  duration="3h 15min"
                   tag="Stress relief"
-                  attachments={2}
                   onClick={() => setDetailView('breathing')}
                 />
                 <ExerciseRow
                   icon="🧠"
                   name="CBT thought record"
-                  progress={40}
-                  duration="2h 10min"
                   tag="Thought challenging"
-                  messages={4}
                   onClick={() => setDetailView('cbt')}
                 />
               </div>
@@ -596,11 +431,6 @@ export default function MindPage() {
             </div>
           </div>
 
-          {/* ── RIGHT SIDEBAR ── */}
-          <div className="space-y-4">
-            <UpcomingPanel username={username} />
-            <RecentSessionsPanel />
-          </div>
         </div>
       </div>
     </DashboardLayout>

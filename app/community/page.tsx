@@ -39,14 +39,7 @@ const tabs = [
   { id: 'challenges',  label: 'Challenges',     icon: Target },
 ];
 
-const stats = [
-  { label: 'Active Members',       value: '1,247' },
-  { label: 'Posts Today',          value: '89' },
-  { label: 'Achievements Unlocked', value: '342' },
-];
-
 const trending = ['#30DayChallenge', '#MindfulMoments', '#HealthyMeals', '#WorkoutMotivation', '#SleepBetter'];
-const trendingCounts = [47, 32, 28, 41, 19];
 
 export default function CommunityPage() {
   const [activeTab, setActiveTab]   = useState('feed');
@@ -81,19 +74,11 @@ export default function CommunityPage() {
             <br /><span className="text-orange-500">Community</span>
           </h1>
           <p className="text-lg text-gray-400 max-w-sm md:mb-2">
-            Connect with thousands of people on their wellness journey. Share progress, join challenges, and get inspired.
+            A place to share progress, join challenges, and get inspired.
           </p>
         </div>
 
-        {/* Community stats row */}
-        <div className="flex flex-wrap gap-8 mt-10 pt-10 border-t border-gray-100">
-          {stats.map((s, i) => (
-            <div key={i}>
-              <div className="text-3xl font-black text-gray-900 tabular-nums">{s.value}</div>
-              <div className="text-xs font-black uppercase tracking-widest text-gray-300 mt-0.5">{s.label}</div>
-            </div>
-          ))}
-        </div>
+        <p className="mt-10 p-4 bg-orange-50 border border-orange-200 rounded-2xl text-sm font-semibold text-gray-700">Preview: the community isn&apos;t live yet. The people, posts and scores below are examples.</p>
       </section>
 
       {/* ── Main content ── */}
@@ -219,27 +204,13 @@ export default function CommunityPage() {
             {/* ── Sidebar ── */}
             <div className="space-y-4">
 
-              {/* Stats */}
-              <div className="card p-6">
-                <p className="section-tag mb-4">// Stats</p>
-                <div className="space-y-4">
-                  {stats.map((s, i) => (
-                    <div key={i} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-                      <span className="text-sm text-gray-500">{s.label}</span>
-                      <span className="font-black text-gray-900 tabular-nums">{s.value}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
               {/* Trending */}
               <div className="card p-6">
-                <p className="section-tag mb-4">// Trending</p>
+                <p className="section-tag mb-4">// Topics</p>
                 <div className="space-y-3">
                   {trending.map((tag, i) => (
                     <div key={i} className="flex items-center justify-between">
                       <span className="text-sm font-black text-orange-500">{tag}</span>
-                      <span className="text-xs font-bold text-gray-300">{trendingCounts[i]} posts</span>
                     </div>
                   ))}
                 </div>
@@ -250,7 +221,7 @@ export default function CommunityPage() {
                 <div className="absolute top-0 right-0 w-24 h-24 bg-orange-500/20 rounded-full blur-2xl translate-x-1/2 -translate-y-1/2 pointer-events-none" />
                 <div className="relative z-10">
                   <h3 className="text-xl font-black mb-2 tracking-tight">Join the Community</h3>
-                  <p className="text-white/50 text-sm mb-5">Create a free account to post, like, and join challenges.</p>
+                  <p className="text-white/50 text-sm mb-5">Create a free account and start tracking today.</p>
                   <Link href="/signup" className="block w-full py-3 bg-orange-500 hover:bg-orange-600 text-white font-black rounded-full text-center text-sm transition-colors">
                     Get Started Free →
                   </Link>

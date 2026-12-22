@@ -58,7 +58,7 @@ peacehub-lifestyle/
 ├── types/
 │   └── index.ts                  # TypeScript types
 ├── supabase/
-│   └── schema.sql                # Database schema
+│   └── complete_schema.sql                # Database schema
 ├── public/                       # Static assets
 ├── .env.local.example            # Environment template
 ├── package.json
@@ -110,7 +110,7 @@ peacehub-lifestyle/
 
 ### Database
 
-**`supabase/schema.sql`**
+**`supabase/complete_schema.sql`**
 - Complete database schema
 - Row Level Security (RLS) policies
 - Indexes for performance

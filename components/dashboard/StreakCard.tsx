@@ -1,14 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { Flame, Trophy } from 'lucide-react';
+import { useHealthSummary } from '@/lib/useHealthSummary';
 
 export default function StreakCard() {
-  const [streak, setStreak] = useState({ current: 0, longest: 0 });
-
-  useEffect(() => {
-    fetch('/api/streak').then(r => r.ok ? r.json() : null).then(d => d && setStreak(d)).catch(() => {});
-  }, []);
+  const { summary } = useHealthSummary();
+  const streak = summary?.streak ?? { current: 0, longest: 0 };
 
   return (
     <div className="relative bg-gray-900 rounded-3xl p-7 text-white h-full flex flex-col overflow-hidden">

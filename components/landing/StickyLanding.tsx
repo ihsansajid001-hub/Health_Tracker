@@ -6,8 +6,6 @@ import MentalHealthCard from './MentalHealthCard';
 import Features from './Features';
 import DashboardPreview from './DashboardPreview';
 import HowItWorks from './HowItWorks';
-import Testimonials from './Testimonials';
-import Community from './Community';
 import CTA from './CTA';
 import Footer from './Footer';
 
@@ -17,8 +15,6 @@ const STACK_SECTIONS = [
   { id: 'features',     Component: Features },
   { id: 'services',     Component: DashboardPreview },
   { id: 'process',      Component: HowItWorks },
-  { id: 'testimonials', Component: Testimonials },
-  { id: 'community',    Component: Community },
   { id: 'cta',          Component: CTA },
 ];
 

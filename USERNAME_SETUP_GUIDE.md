@@ -20,7 +20,7 @@ Your LifeScore app now includes a complete username system:
 Run the main schema file:
 ```sql
 -- Run this in Supabase SQL Editor
--- File: supabase/schema.sql
+-- File: supabase/complete_schema.sql
 ```
 
 #### For Existing Databases
@@ -126,7 +126,7 @@ The wizard automatically calculates:
 2. `app/onboarding/page.tsx` - Save username to profile
 3. `components/landing/Hero.tsx` - Display username for logged-in users
 4. `components/landing/Navbar.tsx` - Show username in navigation
-5. `supabase/schema.sql` - Added username column
+5. `supabase/complete_schema.sql` - Added username column
 
 ### New Files
 1. `supabase/add_username_migration.sql` - Migration for existing databases

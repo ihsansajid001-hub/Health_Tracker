@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { OnboardingData } from '@/types';
-import { calculateBMI, calculateBMR, calculateMaintenanceCalories } from '@/lib/utils/calculations';
+import { calculateBMI, calculateBMR, calculateMaintenanceCalories, calculateWaterIntake } from '@/lib/utils/calculations';
 import { supabase } from '@/lib/supabase/client';
 
 const inputClass = "w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 text-gray-900 text-sm font-medium transition-all";
@@ -16,6 +16,7 @@ function OnboardingContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [username, setUsername] = useState('');
+  const [usernameTaken, setUsernameTaken] = useState(false);
   const [data, setData] = useState<OnboardingData>({
     age: 25,
     gender: 'male',
@@ -54,9 +55,18 @@ function OnboardingContent() {
       const bmi = calculateBMI(data.weight, data.height);
       const bmr = calculateBMR(data);
       const maintenanceCalories = calculateMaintenanceCalories(bmr, data.activity_level);
-      const profileData = { user_id: user.id, username: username || user.user_metadata?.username || user.email?.split('@')[0], ...data, bmi, bmr, maintenance_calories: maintenanceCalories };
+      // Eat below maintenance to lose fat, but never below what the body burns at rest.
+      const goalChange = data.primary_goal === 'fat_loss' ? -500 : data.primary_goal === 'muscle_gain' ? 300 : 0;
+      const calorieGoal = Math.max(maintenanceCalories + goalChange, bmr);
+      const profileData = { user_id: user.id, username: username || user.user_metadata?.username || user.email?.split('@')[0], ...data, bmi, bmr, tdee: maintenanceCalories, daily_calorie_goal: calorieGoal, daily_water_goal: calculateWaterIntake(data.weight, data.activity_level), onboarding_completed: true };
       const { error: dbError } = await supabase.from('user_profiles').insert(profileData).select().single();
       if (dbError) {
+        if (dbError.code === '23505' && dbError.message.includes('username')) {
+          setError('That username is taken. Please choose another one.');
+          setUsernameTaken(true);
+          setLoading(false);
+          return;
+        }
         if (dbError.code === '23505') { window.location.href = '/dashboard'; return; }
         setError(`Database error: ${dbError.message}`);
         setLoading(false);
@@ -122,6 +132,10 @@ function OnboardingContent() {
             <span className="text-xl font-black text-gray-900 tracking-tight">LifeScore</span>
           </a>
 
+          {usernameTaken && (
+            <input aria-label="New username" placeholder="New username" maxLength={30} value={username}
+              onChange={e => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} className={`${inputClass} mb-4`} />
+          )}
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl">
               <p className="text-sm text-red-600">{error}</p>

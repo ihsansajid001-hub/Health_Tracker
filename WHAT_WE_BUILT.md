@@ -106,7 +106,7 @@ peacehub-lifestyle/
 │   └── services/aiInsightsService.ts
 │
 ├── 🗄️ Database (1 file)
-│   └── supabase/schema.sql
+│   └── supabase/complete_schema.sql
 │
 ├── 🛠️ Utilities (4 files)
 │   ├── lib/utils/calculations.ts

@@ -1,74 +1,54 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import TrendChart from '@/components/charts/TrendChart';
 import RadarChart from '@/components/charts/RadarChart';
 import { BarChart3, TrendingUp, Calendar, Target, Award, Clock } from 'lucide-react';
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { useHealthSummary } from '@/lib/useHealthSummary';
+import { fetchWithAuth } from '@/lib/utils/auth';
+import { formatDate } from '@/lib/utils/calculations';
+import { CATEGORY_LABELS, Category } from '@/services/healthSummary';
+import type { WeeklyReport } from '@/services/aiInsightsService';
 
-interface ScoreData { date: string; score: number; breakdown: { sleep: number; fitness: number; nutrition: number; hydration: number; mental: number }; }
-interface AnalyticsData { trend: string; data: ScoreData[]; summary: { currentScore: number; averageScore: number; bestScore: number; daysTracked: number }; }
-interface WeeklyStats { sleep: { average: number }; fitness: { workouts: number; totalMinutes: number }; nutrition: { mealsLogged: number; avgCalories: number }; hydration: { goalsMet: number; totalDays: number }; mental: { avgMood: number; entriesLogged: number }; }
+const LABELS = Object.entries(CATEGORY_LABELS) as [Category, string][];
 
 export default function AnalyticsPage() {
-  const [analyticsData, setAnalyticsData] = useState<AnalyticsData | null>(null);
-  const [weeklyStats, setWeeklyStats] = useState<WeeklyStats | null>(null);
   const [timeRange, setTimeRange] = useState(30);
-  const [loading, setLoading] = useState(true);
-  const supabase = createClientComponentClient();
+  const { summary, trend, loading, error } = useHealthSummary(timeRange);
+  const [report, setReport] = useState<WeeklyReport | null>(null);
+  const [reportStatus, setReportStatus] = useState<{ busy: boolean; error: string }>({ busy: false, error: '' });
 
-  useEffect(() => { fetchAnalyticsData(); fetchWeeklyStats(); }, [timeRange]);
-
-  const fetchAnalyticsData = async () => {
+  const createReport = async () => {
+    setReportStatus({ busy: true, error: '' });
     try {
-      const res = await fetch(`/api/score/trend?days=${timeRange}`);
-      if (res.ok) setAnalyticsData(await res.json());
-    } catch {}
+      const res = await fetchWithAuth(`/api/report?date=${formatDate(new Date())}`, { method: 'POST' });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error);
+      setReport(body);
+      setReportStatus({ busy: false, error: '' });
+    } catch (e) {
+      setReportStatus({ busy: false, error: e instanceof Error && e.message ? e.message : 'Could not create your report' });
+    }
   };
 
-  const fetchWeeklyStats = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const sevenDaysAgo = new Date(); sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-      const dateStr = sevenDaysAgo.toISOString().split('T')[0];
-      const [sleepData, workoutData, nutritionData, moodData, hydrationData] = await Promise.all([
-        supabase.from('sleep_logs').select('hours, quality').eq('user_id', user.id).gte('date', dateStr),
-        supabase.from('workout_logs').select('duration_minutes').eq('user_id', user.id).gte('date', dateStr),
-        supabase.from('daily_nutrition_summary').select('total_calories, meals_logged').eq('user_id', user.id).gte('date', dateStr),
-        supabase.from('mood_entries').select('mood_score').eq('user_id', user.id).gte('timestamp', sevenDaysAgo.toISOString()),
-        supabase.from('hydration_logs').select('water_ml, target_ml').eq('user_id', user.id).gte('date', dateStr),
-      ]);
-      setWeeklyStats({
-        sleep: { average: sleepData.data?.length ? sleepData.data.reduce((s, l) => s + l.hours, 0) / sleepData.data.length : 0 },
-        fitness: { workouts: workoutData.data?.length || 0, totalMinutes: workoutData.data?.reduce((s, l) => s + l.duration_minutes, 0) || 0 },
-        nutrition: { mealsLogged: nutritionData.data?.reduce((s, l) => s + l.meals_logged, 0) || 0, avgCalories: nutritionData.data?.length ? nutritionData.data.reduce((s, l) => s + l.total_calories, 0) / nutritionData.data.length : 0 },
-        hydration: { goalsMet: hydrationData.data?.filter(l => l.water_ml >= l.target_ml).length || 0, totalDays: hydrationData.data?.length || 0 },
-        mental: { avgMood: moodData.data?.length ? moodData.data.reduce((s, e) => s + e.mood_score, 0) / moodData.data.length : 0, entriesLogged: moodData.data?.length || 0 },
-      });
-    } catch {} finally { setLoading(false); }
-  };
-
-  const getRadarData = () => {
-    if (!analyticsData?.data.length) return [];
-    const recent = analyticsData.data.slice(-7);
-    const avg = (key: keyof ScoreData['breakdown']) => recent.reduce((s, d) => s + d.breakdown[key], 0) / recent.length;
-    return [
-      { category: 'Sleep', value: Math.round(avg('sleep')), max: 25 },
-      { category: 'Fitness', value: Math.round(avg('fitness')), max: 25 },
-      { category: 'Nutrition', value: Math.round(avg('nutrition')), max: 25 },
-      { category: 'Hydration', value: Math.round(avg('hydration')), max: 15 },
-      { category: 'Mental', value: Math.round(avg('mental')), max: 10 },
-    ];
-  };
+  const scored = trend.flatMap(d => (d.overall === null ? [] : [d.overall]));
+  const radar = summary ? LABELS.flatMap(([key, label]) => (summary.scores[key] === null ? [] : [{ category: label, value: summary.scores[key]!, max: 100 }])) : [];
 
   const summaryCards = [
-    { label: 'Current Score', value: analyticsData?.summary.currentScore ?? 0, icon: Target, color: 'text-orange-500', bg: 'bg-orange-50 dark:bg-blue-900/20', badge: analyticsData?.trend },
-    { label: 'Average Score', value: analyticsData?.summary.averageScore ?? 0, icon: TrendingUp, color: 'text-orange-500', bg: 'bg-orange-50 dark:bg-orange-900/20' },
-    { label: 'Best Score', value: analyticsData?.summary.bestScore ?? 0, icon: Award, color: 'text-amber-600', bg: 'bg-amber-50 dark:bg-amber-900/20' },
-    { label: 'Days Tracked', value: analyticsData?.summary.daysTracked ?? 0, icon: Calendar, color: 'text-orange-500', bg: 'bg-orange-50 dark:bg-orange-900/20' },
+    { label: 'Current score', value: summary?.scores.overall ?? '–', icon: Target },
+    { label: 'Average score', value: scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : '–', icon: TrendingUp },
+    { label: 'Best score', value: scored.length ? Math.max(...scored) : '–', icon: Award },
+    { label: 'Current streak', value: summary ? `${summary.streak.current}d` : '–', icon: Calendar },
   ];
+
+  if (error) {
+    return (
+      <DashboardLayout>
+        <p role="alert" className="bg-white rounded-3xl p-10 text-center font-bold text-gray-900">{error}</p>
+      </DashboardLayout>
+    );
+  }
 
   if (loading) {
     return (
@@ -88,7 +68,7 @@ export default function AnalyticsPage() {
         {/* Page header */}
         <div className="bg-orange-500 rounded-3xl p-8 text-white relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-orange-400 rounded-full blur-3xl opacity-40 translate-x-1/3 -translate-y-1/3 pointer-events-none" />
-          <div className="relative z-10 flex items-center justify-between">
+          <div className="relative z-10 flex flex-wrap gap-4 items-center justify-between">
             <div className="flex items-center gap-5">
               <div className="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center">
                 <BarChart3 size={28} className="text-white" />
@@ -115,18 +95,11 @@ export default function AnalyticsPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {summaryCards.map((s, i) => (
             <div key={i} className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-5">
-              <div className={`w-10 h-10 ${s.bg} rounded-xl flex items-center justify-center mb-4`}>
-                <s.icon size={18} className={s.color} />
+              <div className={`w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center mb-4`}>
+                <s.icon size={18} className="text-orange-500" />
               </div>
               <div className="text-3xl font-black text-gray-900 dark:text-white mb-1">{s.value}</div>
               <div className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wide">{s.label}</div>
-              {s.badge && (
-                <span className={`mt-2 inline-block text-xs font-bold px-2 py-0.5 rounded-full capitalize ${
-                  s.badge === 'improving' ? 'bg-orange-100 text-orange-600 dark:bg-green-900/30 dark:text-orange-400' :
-                  s.badge === 'declining' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' :
-                  'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
-                }`}>{s.badge}</span>
-              )}
             </div>
           ))}
         </div>
@@ -136,39 +109,63 @@ export default function AnalyticsPage() {
           <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
             <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-1">// Trend</p>
             <h3 className="text-xl font-black text-gray-900 dark:text-white mb-6">Life Score Trend</h3>
-            {analyticsData?.data && <TrendChart data={analyticsData.data.map(d => ({ date: d.date, value: d.score }))} color="#f97316" />}
+            <TrendChart data={scored.length ? trend.map(d => ({ date: d.date, value: d.overall })) : []} color="#f97316" />
           </div>
           <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
             <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-1">// Radar</p>
             <h3 className="text-xl font-black text-gray-900 dark:text-white mb-6">Wellness Balance</h3>
-            <RadarChart data={getRadarData()} />
+            {radar.length >= 3 ? <RadarChart data={radar} /> : (
+              <p className="h-72 flex items-center justify-center text-center text-gray-500">Log at least 3 different areas to see your balance.</p>
+            )}
           </div>
         </div>
 
         {/* Weekly highlights */}
-        {weeklyStats && (
+        {summary && (
           <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
-            <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-1">// This Week</p>
-            <h3 className="text-xl font-black text-gray-900 dark:text-white mb-6">Weekly Highlights</h3>
+            <h3 className="text-xl font-black text-gray-900 dark:text-white mb-6">Last 7 days</h3>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-5">
               {[
-                { icon: Clock, label: 'Avg Sleep', value: `${weeklyStats.sleep.average.toFixed(1)}h`, color: 'text-orange-500', bg: 'bg-orange-50 dark:bg-blue-900/20' },
-                { icon: Target, label: 'Workouts', value: weeklyStats.fitness.workouts, color: 'text-red-600', bg: 'bg-red-50 dark:bg-red-900/20' },
-                { icon: Award, label: 'Meals Logged', value: weeklyStats.nutrition.mealsLogged, color: 'text-orange-500', bg: 'bg-orange-50 dark:bg-orange-900/20' },
-                { icon: TrendingUp, label: 'Hydration Goals', value: `${weeklyStats.hydration.totalDays > 0 ? Math.round((weeklyStats.hydration.goalsMet / weeklyStats.hydration.totalDays) * 100) : 0}%`, color: 'text-orange-500', bg: 'bg-orange-50 dark:bg-orange-900/20' },
-                { icon: BarChart3, label: 'Avg Mood', value: weeklyStats.mental.avgMood.toFixed(1), color: 'text-orange-500', bg: 'bg-orange-50 dark:bg-orange-900/20' },
-              ].map((s, i) => (
-                <div key={i} className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-2xl">
-                  <div className={`w-12 h-12 ${s.bg} rounded-xl flex items-center justify-center mx-auto mb-3`}>
-                    <s.icon size={20} className={s.color} />
-                  </div>
+                { icon: Clock, label: 'Average sleep', value: summary.sleep.avgHours === null ? '–' : `${summary.sleep.avgHours.toFixed(1)}h` },
+                { icon: Target, label: 'Workouts', value: summary.fitness.workouts },
+                { icon: Award, label: 'Meals logged', value: summary.nutrition.mealsThisWeek },
+                { icon: TrendingUp, label: 'Water goals met', value: summary.hydration.daysLogged ? `${summary.hydration.daysGoalMet} of ${summary.hydration.daysLogged}` : '–' },
+                { icon: BarChart3, label: 'Average mood', value: summary.mind.avgMood === null ? '–' : `${summary.mind.avgMood.toFixed(1)}/6` },
+              ].map(s => (
+                <div key={s.label} className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-2xl">
+                  <s.icon size={20} className="text-orange-500 mx-auto mb-3" />
                   <div className="text-2xl font-black text-gray-900 dark:text-white">{s.value}</div>
-                  <div className="text-xs font-bold text-gray-400 dark:text-gray-500 mt-1">{s.label}</div>
+                  <div className="text-xs font-bold text-gray-500 mt-1">{s.label}</div>
                 </div>
               ))}
             </div>
           </div>
         )}
+
+        {/* Weekly report */}
+        <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 className="text-xl font-black text-gray-900 dark:text-white">Weekly report</h3>
+              <p className="text-sm text-gray-500 mt-1 max-w-xl">If AI is set up, creating a report sends your scores, streak, average sleep and workout minutes to Groq. Your name, notes and journal are never sent.</p>
+            </div>
+            <button onClick={createReport} disabled={reportStatus.busy} className="px-5 py-3 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-black rounded-2xl transition-colors">
+              {reportStatus.busy ? 'Creating…' : 'Create report'}
+            </button>
+          </div>
+          {reportStatus.error && <p role="alert" className="mt-4 text-sm font-semibold text-red-600">{reportStatus.error}</p>}
+          {report && (
+            <div className="mt-6 grid md:grid-cols-2 gap-6">
+              {[{ title: 'What happened', items: report.insights }, { title: 'Try next', items: report.recommendations }].map(section => (
+                <div key={section.title}>
+                  <h4 className="font-black text-gray-900 dark:text-white mb-2">{section.title}</h4>
+                  <ul className="list-disc pl-5 space-y-1.5 text-sm text-gray-700 dark:text-gray-300">{section.items.map(item => <li key={item}>{item}</li>)}</ul>
+                </div>
+              ))}
+              <p className="md:col-span-2 text-xs text-gray-500">{report.source === 'ai' ? 'Written by AI from your scores. It can be wrong and is not medical advice.' : 'Written by simple rules from your logs, not AI.'}</p>
+            </div>
+          )}
+        </div>
       </div>
     </DashboardLayout>
   );

@@ -1,209 +1,90 @@
-import { LifeScore, WeeklyReport } from '@/types';
+import { CATEGORY_LABELS, Category, HealthSummary } from './healthSummary';
 
-interface WeeklyData {
-  lifeScore: LifeScore;
-  previousScore?: number;
-  streakDays: number;
-  missedDays: number;
+export interface WeeklyReport {
+  source: 'ai' | 'rules';
+  insights: string[];
+  recommendations: string[];
 }
 
-export class AIInsightsService {
-  private static GROQ_API_KEY = process.env.GROQ_API_KEY;
-  private static GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const TIPS: Record<Category, string> = {
+  sleep: 'Pick one bedtime and keep it for the next 5 nights.',
+  fitness: 'Plan three 30-minute sessions and put them in your calendar.',
+  nutrition: 'Log all three meals tomorrow, starting with breakfast.',
+  mind: 'Write three lines in your journal before bed tonight.',
+  hydration: 'Drink a glass of water with every meal.',
+};
 
-  // Generate AI-powered weekly insights using Groq
-  static async generateWeeklyInsights(data: WeeklyData): Promise<{
-    insights: string[];
-    recommendations: string[];
-  }> {
-    if (!this.GROQ_API_KEY) {
-      // Fallback to rule-based if no API key
-      return this.generateRuleBasedInsights(data);
-    }
-
+/** Uses Groq when a key is set, and plain rules when there is no key or the call fails. */
+export async function createWeeklyReport(summary: HealthSummary): Promise<WeeklyReport> {
+  const key = process.env.GROQ_API_KEY;
+  if (key) {
     try {
-      const prompt = this.buildPrompt(data);
-      
-      const response = await fetch(this.GROQ_API_URL, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.GROQ_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
-          messages: [
-            {
-              role: 'system',
-              content: 'You are a wellness coach providing lifestyle optimization insights. Focus on actionable advice for sleep, fitness, nutrition, mental health, and hydration. Never provide medical diagnosis or treatment. Keep responses concise and motivating.'
-            },
-            {
-              role: 'user',
-              content: prompt
-            }
-          ],
-          temperature: 0.7,
-          max_tokens: 500,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Groq API request failed');
-      }
-
-      const result = await response.json();
-      const content = result.choices[0]?.message?.content || '';
-      
-      return this.parseAIResponse(content);
+      return await askGroq(key, summary);
     } catch (error) {
-      console.error('AI Insights Error:', error);
-      return this.generateRuleBasedInsights(data);
+      console.error('AI report failed, using rules instead:', error);
     }
   }
+  return ruleBasedReport(summary);
+}
 
-  // Build prompt for AI
-  private static buildPrompt(data: WeeklyData): string {
-    const { lifeScore, previousScore, streakDays, missedDays } = data;
-    const change = previousScore ? lifeScore.overall - previousScore : 0;
+function rankedScores(summary: HealthSummary) {
+  return (Object.keys(CATEGORY_LABELS) as Category[])
+    .filter(c => summary.scores[c] !== null)
+    .map(c => ({ category: c, score: summary.scores[c]! }))
+    .sort((a, b) => a.score - b.score);
+}
 
-    return `
-Analyze this user's weekly wellness data and provide insights:
-
-Overall Life Score: ${lifeScore.overall}/100 ${change !== 0 ? `(${change > 0 ? '+' : ''}${change} from last week)` : ''}
-
-Category Scores:
-- Sleep: ${lifeScore.sleep}/100
-- Fitness: ${lifeScore.fitness}/100
-- Nutrition: ${lifeScore.nutrition}/100
-- Mind: ${lifeScore.mind}/100
-- Hydration: ${lifeScore.hydration}/100
-- Consistency: ${(lifeScore as any).consistency ?? 'N/A'}/100
-
-Tracking Stats:
-- Current streak: ${streakDays} days
-- Missed days: ${missedDays}
-
-Provide:
-1. Three key insights about their performance (be specific and data-driven)
-2. Three actionable recommendations for improvement
-
-Format as:
-INSIGHTS:
-- [insight 1]
-- [insight 2]
-- [insight 3]
-
-RECOMMENDATIONS:
-- [recommendation 1]
-- [recommendation 2]
-- [recommendation 3]
-
-Keep it motivating and actionable. Focus on the weakest areas but celebrate strengths.
-`;
+export function ruleBasedReport(summary: HealthSummary): WeeklyReport {
+  const ranked = rankedScores(summary);
+  const insights = summary.insights.map(i => i.message);
+  if (summary.previousOverall !== null && summary.scores.overall !== null) {
+    const change = summary.scores.overall - summary.previousOverall;
+    insights.unshift(change === 0
+      ? `Your Life Score held steady at ${summary.scores.overall}.`
+      : `Your Life Score went ${change > 0 ? 'up' : 'down'} ${Math.abs(change)} points to ${summary.scores.overall}.`);
   }
+  const weakest = ranked.filter(r => r.score < 80).slice(0, 3);
+  return {
+    source: 'rules',
+    insights: insights.slice(0, 3),
+    recommendations: weakest.length ? weakest.map(r => TIPS[r.category]) : ['Keep doing what you are doing this week.'],
+  };
+}
 
-  // Parse AI response
-  private static parseAIResponse(content: string): {
-    insights: string[];
-    recommendations: string[];
-  } {
-    const insights: string[] = [];
-    const recommendations: string[] = [];
+async function askGroq(key: string, summary: HealthSummary): Promise<WeeklyReport> {
+  // Scores and totals only: no name, email, notes or journal text.
+  const facts = {
+    overall: summary.scores.overall,
+    overallLastWeek: summary.previousOverall,
+    scores: Object.fromEntries(rankedScores(summary).map(r => [r.category, r.score])),
+    streakDays: summary.streak.current,
+    averageSleepHours: summary.sleep.avgHours,
+    workoutMinutes: summary.fitness.minutes,
+  };
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(15_000),
+    body: JSON.stringify({
+      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+      temperature: 0.4,
+      max_tokens: 500,
+      response_format: { type: 'json_object' },
+      messages: [
+        {
+          role: 'system',
+          content: 'You are a wellness coach. Use only the numbers given and never invent data. Missing categories were not tracked. '
+            + 'Never diagnose or give medical treatment. Reply as JSON: {"insights": [3 short strings], "recommendations": [3 short, practical strings]}.',
+        },
+        { role: 'user', content: `Scores are out of 100 for the last 7 days: ${JSON.stringify(facts)}` },
+      ],
+    }),
+  });
+  if (!response.ok) throw new Error(`Groq replied with ${response.status}`);
 
-    const insightsMatch = content.match(/INSIGHTS:([\s\S]*?)(?=RECOMMENDATIONS:|$)/i);
-    const recommendationsMatch = content.match(/RECOMMENDATIONS:([\s\S]*?)$/i);
-
-    if (insightsMatch) {
-      const insightLines = insightsMatch[1].trim().split('\n');
-      insightLines.forEach(line => {
-        const cleaned = line.replace(/^[-*]\s*/, '').trim();
-        if (cleaned) insights.push(cleaned);
-      });
-    }
-
-    if (recommendationsMatch) {
-      const recLines = recommendationsMatch[1].trim().split('\n');
-      recLines.forEach(line => {
-        const cleaned = line.replace(/^[-*]\s*/, '').trim();
-        if (cleaned) recommendations.push(cleaned);
-      });
-    }
-
-    // Ensure we have at least 3 of each
-    while (insights.length < 3) insights.push('Keep tracking your daily habits consistently.');
-    while (recommendations.length < 3) recommendations.push('Focus on improving your lowest scoring area.');
-
-    return {
-      insights: insights.slice(0, 3),
-      recommendations: recommendations.slice(0, 3),
-    };
-  }
-
-  // Rule-based fallback insights
-  private static generateRuleBasedInsights(data: WeeklyData): {
-    insights: string[];
-    recommendations: string[];
-  } {
-    const { lifeScore, previousScore, streakDays } = data;
-    const insights: string[] = [];
-    const recommendations: string[] = [];
-
-    // Analyze scores
-    const scores = [
-      { name: 'Sleep', value: lifeScore.sleep },
-      { name: 'Fitness', value: lifeScore.fitness },
-      { name: 'Nutrition', value: lifeScore.nutrition },
-      { name: 'Mind', value: lifeScore.mind },
-      { name: 'Hydration', value: lifeScore.hydration },
-    ];
-
-    const sorted = scores.sort((a, b) => b.value - a.value);
-    const strongest = sorted[0];
-    const weakest = sorted[sorted.length - 1];
-
-    // Generate insights
-    if (previousScore) {
-      const change = lifeScore.overall - previousScore;
-      if (change > 5) {
-        insights.push(`Great progress! Your Life Score improved by ${change} points this week.`);
-      } else if (change < -5) {
-        insights.push(`Your score dropped by ${Math.abs(change)} points. Let's identify what changed.`);
-      } else {
-        insights.push(`Your score remained stable at ${lifeScore.overall}. Consistency is key!`);
-      }
-    }
-
-    insights.push(`Your strongest area is ${strongest.name} with a score of ${strongest.value}/100.`);
-    insights.push(`${weakest.name} needs attention with a score of ${weakest.value}/100.`);
-
-    // Generate recommendations
-    if (weakest.value < 50) {
-      recommendations.push(`Focus on improving your ${weakest.name.toLowerCase()} - it's your biggest opportunity for growth.`);
-    }
-
-    if ((lifeScore as any).consistency !== undefined && (lifeScore as any).consistency < 70) {
-      recommendations.push('Try to track your habits daily for better insights and consistency.');
-    }
-
-    if (lifeScore.sleep < 70) {
-      recommendations.push('Aim for 7-9 hours of quality sleep each night. Consider a consistent bedtime routine.');
-    }
-
-    if (lifeScore.hydration < 70) {
-      recommendations.push('Increase your water intake. Try setting hourly reminders to drink water.');
-    }
-
-    if (lifeScore.fitness < 60) {
-      recommendations.push('Aim for at least 3-4 workouts per week. Start small and build consistency.');
-    }
-
-    if (streakDays >= 7) {
-      recommendations.push(`Amazing ${streakDays}-day streak! Keep the momentum going.`);
-    }
-
-    return {
-      insights: insights.slice(0, 3),
-      recommendations: recommendations.slice(0, 3),
-    };
-  }
+  const reply = JSON.parse((await response.json()).choices[0].message.content);
+  const lines = (value: unknown) => (Array.isArray(value) ? value.filter(v => typeof v === 'string' && v.trim()).slice(0, 3) : []);
+  const report: WeeklyReport = { source: 'ai', insights: lines(reply.insights), recommendations: lines(reply.recommendations) };
+  if (!report.insights.length || !report.recommendations.length) throw new Error('Groq sent an incomplete report');
+  return report;
 }

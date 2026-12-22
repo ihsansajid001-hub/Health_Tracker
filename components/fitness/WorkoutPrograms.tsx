@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Play, Clock, Target, Trophy, CheckCircle, ChevronRight, Dumbbell, Calendar, Zap } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { formatDate } from '@/lib/utils/calculations';
 
 interface WorkoutProgram {
   id: string;
@@ -132,7 +133,7 @@ export default function WorkoutPrograms() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const p: UserProgress = { program_id: prog.id, current_week: 1, current_day: 1, completed_workouts: 0, start_date: new Date().toISOString().split('T')[0] };
+      const p: UserProgress = { program_id: prog.id, current_week: 1, current_day: 1, completed_workouts: 0, start_date: formatDate(new Date()) };
       localStorage.setItem(`wp_${user.id}`, JSON.stringify(p));
       setProgress(p); setSelected(prog); setView('current');
     } catch {} finally { setLoading(false); }
@@ -144,13 +145,14 @@ export default function WorkoutPrograms() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const np = { ...progress, completed_workouts: progress.completed_workouts + 1, last_workout_date: new Date().toISOString().split('T')[0] };
+      const np = { ...progress, completed_workouts: progress.completed_workouts + 1, last_workout_date: formatDate(new Date()) };
       if (progress.current_day < selected.workouts_per_week) np.current_day = progress.current_day + 1;
       else if (progress.current_week < selected.duration_weeks) { np.current_week = progress.current_week + 1; np.current_day = 1; }
+      const { error } = await supabase.from('workout_logs').insert({ user_id: user.id, date: np.last_workout_date, workout_type: 'program', program_name: selected.name, workout_name: currentWorkout?.name, duration_minutes: currentWorkout?.estimated_duration ?? 0, exercises_completed: currentWorkout?.exercises.length ?? 0 });
+      if (error) throw error;
       localStorage.setItem(`wp_${user.id}`, JSON.stringify(np));
-      await supabase.from('workout_logs').insert({ user_id: user.id, date: np.last_workout_date, workout_type: 'program', program_name: selected.name, workout_name: currentWorkout?.name, duration_minutes: currentWorkout?.estimated_duration ?? 0, exercises_completed: currentWorkout?.exercises.length ?? 0 });
       setProgress(np); setCurrentWorkout(null); setView('current');
-    } catch {} finally { setLoading(false); }
+    } catch { alert('Your workout was not saved. Please try again.'); } finally { setLoading(false); }
   };
 
   const pct = () => {

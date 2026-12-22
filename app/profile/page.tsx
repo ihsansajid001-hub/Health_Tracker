@@ -143,7 +143,7 @@ export default function ProfilePage() {
           {[
             { label: 'BMI',            value: profile?.bmi,                  unit: '',    bg: 'bg-orange-50',  text: 'text-orange-600' },
             { label: 'BMR',            value: profile?.bmr,                  unit: ' cal', bg: 'bg-gray-50',   text: 'text-gray-700' },
-            { label: 'Daily Calories', value: profile?.maintenance_calories, unit: '',    bg: 'bg-orange-50',  text: 'text-orange-600' },
+            { label: 'Daily Calories', value: profile?.daily_calorie_goal ?? profile?.tdee, unit: '',    bg: 'bg-orange-50',  text: 'text-orange-600' },
           ].map((m, i) => (
             <div key={i} className={`${m.bg} rounded-2xl p-5 border border-gray-100`}>
               <p className="text-xs font-black uppercase tracking-widest text-gray-400 mb-2">{m.label}</p>

@@ -3,10 +3,9 @@
 interface Props {
   eaten: number;
   goal: number;
-  burned: number;
 }
 
-export default function CaloriesDonut({ eaten, goal, burned }: Props) {
+export default function CaloriesDonut({ eaten, goal }: Props) {
   const left = Math.max(0, goal - eaten);
   const pct = Math.min(1, eaten / goal);
 
@@ -22,16 +21,11 @@ export default function CaloriesDonut({ eaten, goal, burned }: Props) {
   return (
     <div className="flex flex-col items-center">
       {/* Top stats */}
-      <div className="flex justify-between w-full mb-4">
+      <div className="flex justify-center w-full mb-4">
         <div className="text-center">
           <p className="text-xl font-black text-gray-900">{eaten.toLocaleString()}</p>
           <p className="text-xs text-gray-400 font-semibold mt-0.5">kcal</p>
           <p className="text-[10px] text-gray-400">Eaten calories</p>
-        </div>
-        <div className="text-center">
-          <p className="text-xl font-black text-gray-900">{burned.toLocaleString()}</p>
-          <p className="text-xs text-gray-400 font-semibold mt-0.5">kcal</p>
-          <p className="text-[10px] text-gray-400">Burned calories</p>
         </div>
       </div>
 

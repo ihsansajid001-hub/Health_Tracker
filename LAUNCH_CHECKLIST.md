@@ -10,7 +10,7 @@
 - [ ] Generate random JWT_SECRET
 
 ### 2. Database Setup
-- [ ] Run `supabase/schema.sql` in Supabase SQL Editor
+- [ ] Run `supabase/complete_schema.sql` in Supabase SQL Editor
 - [ ] Verify all tables are created
 - [ ] Check RLS policies are enabled
 

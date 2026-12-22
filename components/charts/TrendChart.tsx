@@ -1,11 +1,11 @@
 'use client';
 
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 
 interface TrendData {
   date: string;
-  value: number;
+  value: number | null;
 }
 
 interface Props {
@@ -28,7 +28,7 @@ export default function TrendChart({ data, color = '#0ea5e9' }: Props) {
         <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" className="dark:stroke-gray-700" />
         <XAxis
           dataKey="date"
-          tickFormatter={(value) => format(new Date(value), 'MMM dd')}
+          tickFormatter={(value) => format(parseISO(value), 'MMM dd')}
           tick={{ fill: '#6b7280', fontSize: 12 }}
         />
         <YAxis domain={[0, 100]} tick={{ fill: '#6b7280' }} />
@@ -38,12 +38,13 @@ export default function TrendChart({ data, color = '#0ea5e9' }: Props) {
             border: '1px solid #e5e7eb',
             borderRadius: '8px',
           }}
-          labelFormatter={(value) => format(new Date(value), 'MMM dd, yyyy')}
+          labelFormatter={(value) => format(parseISO(value), 'MMM dd, yyyy')}
           formatter={(value: number) => [`${value}`, 'Score']}
         />
         <Line
           type="monotone"
           dataKey="value"
+          connectNulls
           stroke={color}
           strokeWidth={3}
           dot={{ fill: color, r: 4 }}

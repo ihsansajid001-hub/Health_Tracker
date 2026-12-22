@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, Moon as SleepIcon, Dumbbell, Apple, Brain,
-  Droplet, BarChart3, Settings, LogOut, Menu, X, Home, Search, Bell,
+  Droplet, BarChart3, Settings, LogOut, Menu, X, Home,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 
@@ -116,23 +116,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </svg>
             </Link>
 
-            {/* Search */}
-            <div className="flex-1 max-w-xs hidden md:block">
-              <div className="relative">
-                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search..."
-                  className="w-full pl-9 pr-4 py-2.5 bg-white rounded-2xl text-sm text-gray-700 placeholder-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#F97316] font-medium"
-                />
-              </div>
-            </div>
-
-            {/* Notification */}
-            <button className="relative w-10 h-10 bg-white rounded-2xl flex items-center justify-center shadow-sm hover:shadow-md transition-shadow text-gray-600">
-              <Bell size={18} />
-              <span className="absolute top-2 right-2 w-4 h-4 bg-orange-500 rounded-full text-[9px] font-black text-black flex items-center justify-center">2</span>
-            </button>
           </div>
         </header>
 

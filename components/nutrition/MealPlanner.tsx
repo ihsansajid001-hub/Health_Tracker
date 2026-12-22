@@ -53,7 +53,7 @@ export default function MealPlanner({ onMealSelect }: Props) {
     return Array.from({ length: 7 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d; });
   };
 
-  const fmtDate = (d: Date) => d.toISOString().split('T')[0];
+  const fmtDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const getMealsForDate = (date: string) => mealPlans.filter(m => m.date === date);
   const getDailyTotals = (meals: MealPlan[]) => meals.reduce((t, m) => ({ calories: t.calories + m.calories, protein: t.protein + m.protein, carbs: t.carbs + m.carbs, fat: t.fat + m.fat }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
 

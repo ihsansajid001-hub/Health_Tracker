@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Calendar, TrendingUp, Heart, Brain, Zap, Smile } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { formatDate } from '@/lib/utils/calculations';
 
 interface MoodEntry {
   id?: string;
@@ -41,7 +42,7 @@ const EMOTIONS = [
 
 export default function MoodTracker() {
   const [currentEntry, setCurrentEntry] = useState<MoodEntry>({
-    date: new Date().toISOString().split('T')[0],
+    date: formatDate(new Date()),
     mood_score: 3,
     energy_level: 3,
     stress_level: 3,
@@ -83,7 +84,7 @@ export default function MoodTracker() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const today = new Date().toISOString().split('T')[0];
+      const today = formatDate(new Date());
       const { data, error } = await supabase
         .from('mood_logs')
         .select('*')
@@ -147,6 +148,7 @@ export default function MoodTracker() {
       await loadRecentEntries();
     } catch (error) {
       console.error('Error saving mood entry:', error);
+      alert('Your mood was not saved. Please try again.');
       alert('Failed to save mood entry. Please try again.');
     } finally {
       setLoading(false);

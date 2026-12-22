@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Calendar, Edit3, Save, Plus, BookOpen, Heart, Star, Target } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { formatDate } from '@/lib/utils/calculations';
 
 interface JournalEntry {
   id?: string;
@@ -61,7 +62,7 @@ const JOURNAL_PROMPTS = [
 export default function Journal() {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [currentEntry, setCurrentEntry] = useState<JournalEntry>({
-    date: new Date().toISOString().split('T')[0],
+    date: formatDate(new Date()),
     title: '',
     content: '',
     gratitude_items: ['', '', ''],
@@ -101,7 +102,7 @@ export default function Journal() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const today = new Date().toISOString().split('T')[0];
+      const today = formatDate(new Date());
       const { data, error } = await supabase
         .from('journal_entries')
         .select('*')
@@ -161,6 +162,7 @@ export default function Journal() {
       await loadEntries();
     } catch (error) {
       console.error('Error saving journal entry:', error);
+      alert('Your journal entry was not saved. Please try again.');
       alert('Failed to save journal entry. Please try again.');
     } finally {
       setLoading(false);

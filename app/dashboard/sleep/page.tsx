@@ -2,42 +2,33 @@
 
 import { useState, useEffect } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
+import GoalStats from '@/components/dashboard/GoalStats';
 import SleepSoundPlayer from '@/components/sleep/SleepSoundPlayer';
 import SmartAlarm from '@/components/sleep/SmartAlarm';
 import SleepAnalytics from '@/components/sleep/SleepAnalytics';
 import SleepCycleTracker from '@/components/sleep/SleepCycleTracker';
 import SnoringDetection from '@/components/sleep/SnoringDetection';
-import { Moon, Plus, ChevronRight, ChevronDown, Trophy, Clock, Trash2, X, TrendingUp, Award, Sunrise, Sunset, Music, BarChart3, AlarmClock, Mic } from 'lucide-react';
+import { Moon, Plus, ChevronDown, Clock, Trash2, X, Sunrise, Sunset, Music, BarChart3, AlarmClock, Mic } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils/calculations';
 
 interface SleepEntry {
   id: string;
-  bedtime: string;
-  wake_time: string;
-  total_hours: number;
-  sleep_quality: number;
   date: string;
+  bedtime: string | null;
+  wake_time: string | null;
+  hours: number;
+  quality: number;
 }
 
-const WEEKLY_DATA = [
-  { day: 'Mon', value: 75, hours: 6.5 },
-  { day: 'Tue', value: 88, hours: 7.5 },
-  { day: 'Wed', value: 62, hours: 5.5 },
-  { day: 'Thu', value: 88, hours: 7.5 },
-  { day: 'Fri', value: 100, hours: 8.5 },
-  { day: 'Sat', value: 50, hours: 4.5 },
-  { day: 'Sun', value: 75, hours: 6.5 },
-];
+const TARGET_HOURS = 7;
+const GRADIENT = 'linear-gradient(135deg, #F97316, #FB923C)';
 
-const ACHIEVEMENTS = [
-  { level: 1, title: 'Early Riser', desc: 'Log sleep for 3 days', unlocked: true },
-  { level: 2, title: 'Consistent Sleeper', desc: 'Hit goal 5 days in a row', unlocked: true },
-  { level: 3, title: 'Sleep Hero', desc: 'Hit goal 10 days in a row', unlocked: true },
-  { level: 4, title: 'Rest Champion', desc: 'Hit goal 20 days in a row', unlocked: false },
-  { level: 5, title: 'Sleep Master', desc: 'Hit goal 30 days in a row', unlocked: false },
-  { level: 6, title: 'Legend', desc: 'Hit goal 60 days in a row', unlocked: false },
-];
+/** Hours between two HH:MM times, crossing midnight when needed. */
+function hoursBetween(bedtime: string, wakeTime: string) {
+  const minutes = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  return Math.round(((minutes(wakeTime) - minutes(bedtime) + 1440) % 1440) / 6) / 10;
+}
 
 function CircularProgress({ percentage, current, target }: { percentage: number; current: number; target: number }) {
   const size = 280;
@@ -106,72 +97,80 @@ function CollapsibleCard({
 }
 
 export default function SleepPage() {
-  const [targetHours] = useState(8);
-  const [currentHours, setCurrentHours] = useState(6.5);
   const [showAddModal, setShowAddModal] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [statsView, setStatsView] = useState<'weekly' | 'monthly'>('weekly');
-  const [history, setHistory] = useState<SleepEntry[]>([
-    { id: '1', bedtime: '11:00 PM', wake_time: '6:30 AM', total_hours: 7.5, sleep_quality: 8, date: 'Today' },
-    { id: '2', bedtime: '10:30 PM', wake_time: '6:00 AM', total_hours: 7.5, sleep_quality: 9, date: 'Yesterday' },
-    { id: '3', bedtime: '12:00 AM', wake_time: '6:30 AM', total_hours: 6.5, sleep_quality: 6, date: '2 days ago' },
-  ]);
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [history, setHistory] = useState<SleepEntry[]>([]);
 
   const [formData, setFormData] = useState({
     date: formatDate(new Date()),
     bedtime: '23:00',
     wake_time: '07:00',
-    total_hours: 8,
-    sleep_quality: 7,
+    hours: 8,
+    quality: 7,
     notes: '',
   });
 
-  const percentage = Math.min((currentHours / targetHours) * 100, 100);
-  const remaining = Math.max(targetHours - currentHours, 0);
+  const latest = history[0];
+  const lastHours = latest?.hours ?? 0;
+  const percentage = Math.min((lastHours / TARGET_HOURS) * 100, 100);
 
-  const addSleep = async () => {
-    const { bedtime, wake_time, total_hours, sleep_quality, date, notes } = formData;
-    const now = new Date();
-    const newEntry: SleepEntry = {
-      id: Date.now().toString(),
-      bedtime: formatTime(bedtime),
-      wake_time: formatTime(wake_time),
-      total_hours,
-      sleep_quality,
-      date: 'Today',
-    };
-    setHistory(prev => [newEntry, ...prev]);
-    setCurrentHours(total_hours);
-    setShowAddModal(false);
-    setLoading(true);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      await supabase.from('sleep_logs').upsert({
-        user_id: user.id,
-        date,
-        bedtime,
-        wake_time,
-        total_hours,
-        sleep_quality,
-        notes,
-      });
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 2500);
-    } catch {}
-    finally { setLoading(false); }
+  useEffect(() => { loadHistory(); }, []);
+
+  const loadHistory = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data, error } = await supabase
+      .from('sleep_logs')
+      .select('id, date, bedtime, wake_time, hours, quality')
+      .eq('user_id', user.id)
+      .order('date', { ascending: false })
+      .limit(90);
+    if (error) setStatus({ ok: false, text: 'Could not load your sleep history' });
+    else setHistory(data.map(row => ({ ...row, hours: Number(row.hours) })));
   };
 
-  const removeEntry = (id: string) => {
-    const entry = history.find(h => h.id === id);
-    if (entry) {
-      setCurrentHours(prev => Math.max(0, prev - entry.total_hours));
-      setHistory(prev => prev.filter(h => h.id !== id));
+  const updateTimes = (times: { bedtime?: string; wake_time?: string }) => {
+    const next = { ...formData, ...times };
+    setFormData(next.bedtime && next.wake_time ? { ...next, hours: hoursBetween(next.bedtime, next.wake_time) } : next);
+  };
+
+  const addSleep = async () => {
+    setLoading(true);
+    setStatus(null);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not logged in');
+      const { error } = await supabase.from('sleep_logs').upsert(
+        {
+          ...formData,
+          user_id: user.id,
+          bedtime: formData.bedtime || null,
+          wake_time: formData.wake_time || null,
+          notes: formData.notes || null,
+        },
+        { onConflict: 'user_id,date' },
+      );
+      if (error) throw error;
+      setShowAddModal(false);
+      setStatus({ ok: true, text: 'Saved' });
+      await loadHistory();
+    } catch {
+      setStatus({ ok: false, text: 'Not saved. Please try again.' });
+    } finally {
+      setLoading(false);
     }
   };
 
-  function formatTime(time24: string) {
+  const removeEntry = async (id: string) => {
+    const { error } = await supabase.from('sleep_logs').delete().eq('id', id);
+    if (error) setStatus({ ok: false, text: 'Could not delete that night' });
+    else setHistory(prev => prev.filter(h => h.id !== id));
+  };
+
+  function formatTime(time24: string | null) {
+    if (!time24) return '–';
     const [h, m] = time24.split(':').map(Number);
     const period = h >= 12 ? 'PM' : 'AM';
     const hour = h % 12 || 12;
@@ -192,9 +191,9 @@ export default function SleepPage() {
             <p className="text-sm text-gray-400 mt-0.5">Track your nightly rest and improve sleep quality</p>
           </div>
           <div className="flex items-center gap-3">
-            {success && (
-              <span className="text-xs bg-orange-50 text-orange-500 border border-orange-200 px-3 py-1.5 rounded-full font-bold">
-                Saved
+            {status && !showAddModal && (
+              <span role="status" className={`text-xs border px-3 py-1.5 rounded-full font-bold ${status.ok ? 'bg-orange-50 text-orange-600 border-orange-200' : 'bg-red-50 text-red-600 border-red-200'}`}>
+                {status.text}
               </span>
             )}
             <button
@@ -223,7 +222,7 @@ export default function SleepPage() {
 
             <div className="relative z-10 flex items-center justify-between px-6 pt-6 pb-0">
               <div>
-                <p className="text-white/60 text-[10px] font-black uppercase tracking-widest">Tonight</p>
+                <p className="text-white/60 text-[10px] font-black uppercase tracking-widest">{latest ? new Date(`${latest.date}T00:00:00`).toLocaleDateString('en', { weekday: 'long', month: 'short', day: 'numeric' }) : 'No nights logged'}</p>
                 <h2 className="text-white text-lg font-black">Sleep Duration</h2>
               </div>
               <div className="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center">
@@ -232,14 +231,14 @@ export default function SleepPage() {
             </div>
 
             <div className="relative z-10 flex justify-center items-center flex-1 py-4">
-              <CircularProgress percentage={percentage} current={currentHours} target={targetHours} />
+              <CircularProgress percentage={percentage} current={lastHours} target={TARGET_HOURS} />
             </div>
 
             <div className="relative z-10 grid grid-cols-3 gap-2 px-5 pb-4">
               {[
-                { label: 'Slept', value: `${currentHours}h` },
-                { label: 'Remaining', value: `${remaining.toFixed(1)}h` },
-                { label: 'Progress', value: `${Math.round(percentage)}%` },
+                { label: 'Slept', value: latest ? `${latest.hours}h` : '–' },
+                { label: 'Quality', value: latest ? `${latest.quality}/10` : '–' },
+                { label: 'Of goal', value: latest ? `${Math.round(percentage)}%` : '–' },
               ].map(s => (
                 <div key={s.label} className="bg-white/15 backdrop-blur-sm rounded-2xl p-3 text-center">
                   <p className="text-white font-black text-sm leading-none">{s.value}</p>
@@ -254,7 +253,7 @@ export default function SleepPage() {
                 {[5, 6, 7, 8].map(h => (
                   <button
                     key={h}
-                    onClick={() => setCurrentHours(h)}
+                    onClick={() => { setFormData({ ...formData, date: formatDate(new Date()), bedtime: '', wake_time: '', hours: h }); setShowAddModal(true); }}
                     className="py-2.5 rounded-xl text-xs font-black text-white transition-all hover:scale-105 active:scale-95"
                     style={{ background: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.3)' }}
                   >
@@ -268,106 +267,13 @@ export default function SleepPage() {
           {/* RIGHT: Stats + Achievements */}
           <div className="lg:col-span-2 flex flex-col gap-5">
 
-            {/* Stats card */}
-            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 flex-1">
-              <div className="flex items-center justify-between mb-5">
-                <div className="flex items-center gap-2">
-                  <TrendingUp size={16} className="text-orange-500" />
-                  <h3 className="font-black text-gray-900">Sleep Duration</h3>
-                </div>
-                <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
-                  {(['weekly', 'monthly'] as const).map(v => (
-                    <button
-                      key={v}
-                      onClick={() => setStatsView(v)}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold capitalize transition-all ${
-                        statsView === v ? 'text-white shadow-sm' : 'text-gray-400'
-                      }`}
-                      style={statsView === v ? { background: 'linear-gradient(135deg, #F97316, #FB923C)' } : {}}
-                    >
-                      {v}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-end gap-3 mb-4" style={{ height: '160px' }}>
-                {WEEKLY_DATA.map((d, i) => (
-                  <div key={d.day} className="flex-1 flex flex-col items-center gap-2">
-                    <div className="w-full relative flex items-end justify-center" style={{ height: '128px' }}>
-                      {i === 4 && (
-                        <div
-                          className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-1 rounded-lg text-white text-[10px] font-black whitespace-nowrap"
-                          style={{ background: 'linear-gradient(135deg, #F97316, #FB923C)' }}
-                        >
-                          {d.hours}h
-                        </div>
-                      )}
-                      <div
-                        className="w-full rounded-xl transition-all duration-700"
-                        style={{
-                          height: `${d.value}%`,
-                          background: i === 4
-                            ? 'linear-gradient(180deg, #FB923C 0%, #F97316 100%)'
-                            : 'linear-gradient(180deg, #FFF7ED 0%, #FFEDD5 100%)',
-                          minHeight: '8px',
-                        }}
-                      />
-                    </div>
-                    <span className={`text-xs font-bold ${i === 4 ? 'text-orange-500' : 'text-gray-400'}`}>{d.day}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  { label: 'Avg Sleep', value: '7.1 hrs', color: 'text-orange-400' },
-                  { label: 'Best Night', value: '9.0 hrs', color: 'text-yellow-500' },
-                  { label: 'Goal Hit', value: '5 / 7 days', color: 'text-orange-500' },
-                ].map(s => (
-                  <div key={s.label} className="bg-orange-50 rounded-2xl p-4">
-                    <p className="text-xs text-gray-400 font-semibold mb-1">{s.label}</p>
-                    <p className="text-base font-black text-orange-600">{s.value}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Achievements card */}
-            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
-              <div className="flex items-center justify-between mb-5">
-                <div className="flex items-center gap-2">
-                  <Award size={16} className="text-orange-500" />
-                  <h3 className="font-black text-gray-900">Achievements</h3>
-                </div>
-                <div
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black text-white"
-                  style={{ background: 'linear-gradient(135deg, #F97316, #FB923C)' }}
-                >
-                  <Trophy size={12} />
-                  Level 3
-                </div>
-              </div>
-              <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-                {ACHIEVEMENTS.map(a => (
-                  <div
-                    key={a.level}
-                    className={`rounded-2xl p-3 text-center transition-all ${a.unlocked ? '' : 'opacity-40'}`}
-                    style={{ background: a.unlocked ? 'linear-gradient(135deg, #FFF7ED, #FFF7ED)' : '#F9FAFB' }}
-                    title={a.desc}
-                  >
-                    <div
-                      className="w-10 h-10 rounded-full mx-auto mb-2 flex items-center justify-center"
-                      style={{ background: a.unlocked ? 'linear-gradient(135deg, #F97316, #FB923C)' : '#D1D5DB' }}
-                    >
-                      <Trophy size={16} className="text-white" />
-                    </div>
-                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-wide">Lv {a.level}</p>
-                    <p className="text-[10px] font-bold text-gray-700 mt-0.5 leading-tight">{a.title}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <GoalStats
+              title="Sleep Duration"
+              rows={history.map(n => ({ date: n.date, value: n.hours, goal: TARGET_HOURS }))}
+              format={h => `${Math.round(h * 10) / 10}h`}
+              gradient={GRADIENT}
+              milestones={['Early Riser', 'Consistent Sleeper', 'Sleep Hero', 'Rest Champion', 'Sleep Master', 'Legend']}
+            />
           </div>
         </div>
 
@@ -377,11 +283,13 @@ export default function SleepPage() {
             <div className="flex items-center gap-2">
               <Clock size={16} className="text-orange-500" />
               <h3 className="font-black text-gray-900">Sleep History</h3>
-              <span className="text-xs bg-orange-50 text-orange-500 font-black px-2 py-0.5 rounded-full">{history.length} entries</span>
+              <span className="text-xs bg-orange-50 text-orange-500 font-black px-2 py-0.5 rounded-full">{history.length} nights</span>
             </div>
-            <button className="flex items-center gap-1 text-xs font-bold text-orange-500 hover:text-orange-600 transition-colors">
-              View All <ChevronRight size={14} />
-            </button>
+            {history.length > 6 && (
+              <button onClick={() => setShowAll(!showAll)} className="text-xs font-bold text-orange-500 hover:text-orange-600 transition-colors">
+                {showAll ? 'Show less' : 'Show all'}
+              </button>
+            )}
           </div>
 
           {history.length === 0 ? (
@@ -398,7 +306,7 @@ export default function SleepPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-gray-50">
-              {history.map(entry => (
+              {(showAll ? history : history.slice(0, 6)).map(entry => (
                 <div key={entry.id} className="flex items-center gap-4 px-6 py-4 hover:bg-gray-50/60 transition-colors group">
                   <div
                     className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0"
@@ -407,26 +315,26 @@ export default function SleepPage() {
                     <Moon size={22} className="text-orange-500" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-black text-gray-900 text-sm">{entry.total_hours}h sleep</p>
+                    <p className="font-black text-gray-900 text-sm">{entry.hours}h <span className="font-semibold text-gray-400">· {new Date(`${entry.date}T00:00:00`).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}</span></p>
                     <div className="flex items-center gap-2 mt-0.5">
                       <div className="flex items-center gap-1">
                         <Sunset size={11} className="text-gray-400" />
-                        <p className="text-xs text-gray-400 font-medium">{entry.bedtime}</p>
+                        <p className="text-xs text-gray-400 font-medium">{formatTime(entry.bedtime)}</p>
                       </div>
                       <span className="text-gray-300">→</span>
                       <div className="flex items-center gap-1">
                         <Sunrise size={11} className="text-gray-400" />
-                        <p className="text-xs text-gray-400 font-medium">{entry.wake_time}</p>
+                        <p className="text-xs text-gray-400 font-medium">{formatTime(entry.wake_time)}</p>
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`text-sm font-black ${qualityColor(entry.sleep_quality)}`}>
-                      {entry.sleep_quality}/10
+                    <span className={`text-sm font-black ${qualityColor(entry.quality)}`}>
+                      {entry.quality}/10
                     </span>
                     <button
                       onClick={() => removeEntry(entry.id)}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-xl hover:bg-red-50 text-gray-300 hover:text-red-400"
+                      className="lg:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity p-1.5 rounded-xl hover:bg-red-50 text-gray-300 hover:text-red-400"
                       aria-label="Remove entry"
                     >
                       <Trash2 size={14} />
@@ -445,21 +353,19 @@ export default function SleepPage() {
           badge="Insights"
           defaultOpen
         >
-          <SleepAnalytics />
+          <SleepAnalytics nights={history} />
         </CollapsibleCard>
 
         {/* Sleep Cycle Tracker */}
-        <CollapsibleCard
-          icon={<Moon size={16} className="text-orange-500" />}
-          title="Sleep Cycle Analysis"
-          badge={`${formData.total_hours}h logged`}
-        >
-          <SleepCycleTracker
-            totalSleepHours={formData.total_hours}
-            sleepQuality={formData.sleep_quality}
-            onCycleComplete={c => console.log('Cycles:', c)}
-          />
-        </CollapsibleCard>
+        {latest && (
+          <CollapsibleCard
+            icon={<Moon size={16} className="text-orange-500" />}
+            title="Sleep Cycle Estimate"
+            badge={`Based on ${latest.hours}h`}
+          >
+            <SleepCycleTracker totalSleepHours={latest.hours} sleepQuality={latest.quality} />
+          </CollapsibleCard>
+        )}
 
         {/* Sleep Sounds */}
         <CollapsibleCard
@@ -509,7 +415,7 @@ export default function SleepPage() {
               <div>
                 <label className="block text-xs font-black text-gray-500 uppercase tracking-widest mb-2">Date</label>
                 <input
-                  type="date"
+                  type="date" max={formatDate(new Date())}
                   value={formData.date}
                   onChange={e => setFormData({ ...formData, date: e.target.value })}
                   className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-400"
@@ -522,7 +428,7 @@ export default function SleepPage() {
                   <input
                     type="time"
                     value={formData.bedtime}
-                    onChange={e => setFormData({ ...formData, bedtime: e.target.value })}
+                    onChange={e => updateTimes({ bedtime: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                 </div>
@@ -531,7 +437,7 @@ export default function SleepPage() {
                   <input
                     type="time"
                     value={formData.wake_time}
-                    onChange={e => setFormData({ ...formData, wake_time: e.target.value })}
+                    onChange={e => updateTimes({ wake_time: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-orange-400"
                   />
                 </div>
@@ -539,25 +445,25 @@ export default function SleepPage() {
 
               <div>
                 <label className="block text-xs font-black text-gray-500 uppercase tracking-widest mb-2">
-                  Hours Slept: <span className="text-orange-500">{formData.total_hours}h</span>
+                  Hours Slept: <span className="text-orange-500">{formData.hours}h</span>
                 </label>
                 <input
-                  type="range" min="0" max="12" step="0.5"
-                  value={formData.total_hours}
-                  onChange={e => setFormData({ ...formData, total_hours: parseFloat(e.target.value) })}
+                  type="range" min="0" max="16" step="0.1" aria-label="Hours slept"
+                  value={formData.hours}
+                  onChange={e => setFormData({ ...formData, hours: parseFloat(e.target.value) })}
                   className="w-full accent-orange-500"
                 />
-                <div className="flex justify-between text-xs text-gray-400 mt-1"><span>0h</span><span>12h</span></div>
+                <div className="flex justify-between text-xs text-gray-400 mt-1"><span>0h</span><span>16h</span></div>
               </div>
 
               <div>
                 <label className="block text-xs font-black text-gray-500 uppercase tracking-widest mb-2">
-                  Sleep Quality: <span className="text-orange-500">{formData.sleep_quality}/10</span>
+                  Sleep Quality: <span className="text-orange-500">{formData.quality}/10</span>
                 </label>
                 <input
-                  type="range" min="1" max="10"
-                  value={formData.sleep_quality}
-                  onChange={e => setFormData({ ...formData, sleep_quality: parseInt(e.target.value) })}
+                  type="range" min="1" max="10" aria-label="Sleep quality"
+                  value={formData.quality}
+                  onChange={e => setFormData({ ...formData, quality: parseInt(e.target.value) })}
                   className="w-full accent-orange-500"
                 />
                 <div className="flex justify-between text-xs text-gray-400 mt-1"><span>Poor</span><span>Excellent</span></div>
@@ -573,6 +479,8 @@ export default function SleepPage() {
                   className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-semibold text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-400 resize-none"
                 />
               </div>
+
+              {status && !status.ok && <p role="alert" className="text-sm font-semibold text-red-600">{status.text}</p>}
 
               <button
                 onClick={addSleep}

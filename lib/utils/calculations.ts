@@ -8,7 +8,7 @@ export function calculateBMI(weight: number, height: number): number {
 }
 
 // Calculate BMR (Basal Metabolic Rate) using Mifflin-St Jeor Equation
-export function calculateBMR(data: OnboardingData): number {
+export function calculateBMR(data: Pick<OnboardingData, 'gender' | 'weight' | 'height' | 'age'>): number {
   const { weight, height, age, gender } = data;
   
   let bmr: number;
@@ -60,9 +60,10 @@ export function calculateProteinTarget(weight: number, goal: string): number {
   return Math.round(weight * multiplier);
 }
 
-// Format date to YYYY-MM-DD
+// Format date to YYYY-MM-DD in the user's own time zone
 export function formatDate(date: Date): string {
-  return date.toISOString().split('T')[0];
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 // Get date range for week

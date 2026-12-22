@@ -110,7 +110,7 @@ pwd  # Should show your project directory
 **Solutions:**
 1. Verify you're logged in
 2. Check RLS policies in Supabase
-3. Re-run the schema.sql file
+3. Re-run the complete_schema.sql file
 4. Check user_id matches auth.uid()
 
 ---
@@ -271,7 +271,7 @@ pwd  # Should show your project directory
 **Problem:** RLS not working
 
 **Solutions:**
-1. **This is critical!** Re-run schema.sql
+1. **This is critical!** Re-run complete_schema.sql
 2. Verify RLS policies are enabled
 3. Check policies in Supabase:
    - Go to Authentication > Policies

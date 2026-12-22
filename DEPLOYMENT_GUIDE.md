@@ -22,7 +22,7 @@
 6. Set up database:
    - Click "SQL Editor" in sidebar
    - Click "New query"
-   - Copy entire content from `supabase/schema.sql`
+   - Copy entire content from `supabase/complete_schema.sql`
    - Paste and click "Run"
    - Should see "Success. No rows returned"
 

@@ -30,7 +30,7 @@ export default function RadarChart({ data }: Props) {
 
   return (
     <ResponsiveContainer width="100%" height={300}>
-      <RechartsRadar data={chartData}>
+      <RechartsRadar outerRadius="65%" data={chartData}>
         <PolarGrid stroke="#e5e7eb" className="dark:stroke-gray-700" />
         <PolarAngleAxis
           dataKey="category"

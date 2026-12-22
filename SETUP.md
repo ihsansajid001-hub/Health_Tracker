@@ -43,7 +43,7 @@ JWT_SECRET=your_random_secret_key_here
 
 1. Go to your Supabase project
 2. Click on "SQL Editor" in the left sidebar
-3. Copy the entire content from `supabase/schema.sql`
+3. Copy the entire content from `supabase/complete_schema.sql`
 4. Paste it into the SQL Editor
 5. Click "Run" to execute
 

@@ -2,27 +2,23 @@
 
 import { useState, useEffect } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
-import { Settings, User, Bell, Shield, Palette, Save, CheckCircle } from 'lucide-react';
-import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
+import { Settings, User, Shield, Save, CheckCircle } from 'lucide-react';
+import { supabase } from '@/lib/supabase/client';
+import { calculateBMI, calculateBMR, calculateMaintenanceCalories } from '@/lib/utils/calculations';
 
-interface UserProfile { username: string; full_name: string; age: number; gender: string; height: number; weight: number; target_weight: number; activity_level: string; primary_goal: string; units_system: string; daily_calorie_goal: number; daily_water_goal: number; }
-interface NotificationSettings { hydration_reminders: boolean; workout_reminders: boolean; sleep_reminders: boolean; meal_reminders: boolean; mindfulness_reminders: boolean; }
+interface UserProfile { username: string; full_name: string; age: number; gender: 'male' | 'female' | 'other'; height: number; weight: number; target_weight: number; activity_level: string; primary_goal: string; units_system: string; daily_calorie_goal: number; daily_water_goal: number; }
 
 const settingsTabs = [
   { id: 'profile', label: 'Profile', icon: User },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'privacy', label: 'Privacy', icon: Shield },
-  { id: 'appearance', label: 'Appearance', icon: Palette },
 ];
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState('profile');
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [notifications, setNotifications] = useState<NotificationSettings>({ hydration_reminders: true, workout_reminders: true, sleep_reminders: true, meal_reminders: true, mindfulness_reminders: true });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
-  const supabase = createClientComponentClient();
 
   useEffect(() => { fetchUserData(); }, []);
 
@@ -42,14 +38,9 @@ export default function SettingsPage() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const h = profile.height / 100;
-      const bmi = profile.weight / (h * h);
-      const bmr = profile.gender === 'male'
-        ? 88.362 + 13.397 * profile.weight + 4.799 * profile.height - 5.677 * profile.age
-        : 447.593 + 9.247 * profile.weight + 3.098 * profile.height - 4.330 * profile.age;
-      const mult: Record<string, number> = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, very_active: 1.9 };
-      const tdee = bmr * (mult[profile.activity_level] || 1.55);
-      const { error } = await supabase.from('user_profiles').update({ ...profile, bmi: Math.round(bmi * 10) / 10, bmr: Math.round(bmr), tdee: Math.round(tdee), updated_at: new Date().toISOString() }).eq('user_id', user.id);
+      const bmr = calculateBMR(profile);
+      const tdee = calculateMaintenanceCalories(bmr, profile.activity_level);
+      const { error } = await supabase.from('user_profiles').update({ ...profile, bmi: calculateBMI(profile.weight, profile.height), bmr, tdee, updated_at: new Date().toISOString() }).eq('user_id', user.id);
       if (error) throw error;
       setMessage('Profile updated successfully!');
       setTimeout(() => setMessage(''), 3000);
@@ -134,7 +125,7 @@ export default function SettingsPage() {
                   ))}
                   <div>
                     <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Gender</label>
-                    <select value={profile.gender} onChange={e => setProfile({ ...profile, gender: e.target.value })} className={inputClass}>
+                    <select value={profile.gender} onChange={e => setProfile({ ...profile, gender: e.target.value as UserProfile['gender'] })} className={inputClass}>
                       <option value="male">Male</option>
                       <option value="female">Female</option>
                       <option value="other">Other</option>
@@ -161,41 +152,15 @@ export default function SettingsPage() {
               </form>
             )}
 
-            {activeTab === 'notifications' && (
-              <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-4">// Preferences</p>
-                {Object.entries(notifications).map(([key, value]) => (
-                  <div key={key} className="flex items-center justify-between py-4 border-b border-gray-100 dark:border-gray-800 last:border-0">
-                    <div>
-                      <h4 className="text-sm font-bold text-gray-900 dark:text-white capitalize">{key.replace(/_/g, ' ')}</h4>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Receive reminders for {key.replace('_reminders', '').replace(/_/g, ' ')}</p>
-                    </div>
-                    <button onClick={() => setNotifications(n => ({ ...n, [key]: !value }))}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${value ? 'bg-orange-500' : 'bg-gray-200 dark:bg-gray-700'}`}>
-                      <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${value ? 'translate-x-6' : 'translate-x-1'}`} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
             {activeTab === 'privacy' && (
               <div>
                 <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-4">// Privacy</p>
                 <div className="p-5 bg-gray-50 dark:bg-gray-800 rounded-2xl">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">Your data is private and secure. We never share your personal information with third parties. You can export or delete your data at any time.</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">Only your account can read your logs. If AI reports are set up, pressing “Create report” on the Analytics page sends your scores, streak, average sleep and workout minutes to Groq. Your name, notes and journal are never sent.</p>
                 </div>
               </div>
             )}
 
-            {activeTab === 'appearance' && (
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-4">// Appearance</p>
-                <div className="p-5 bg-gray-50 dark:bg-gray-800 rounded-2xl">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Theme and appearance customization options coming soon!</p>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>

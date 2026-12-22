@@ -13,6 +13,7 @@ import MealFoodDiary from '@/components/nutrition/MealFoodDiary';
 import { Search, Camera, ChefHat, Calendar, Clock, Plus, Zap, Flame } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils/calculations';
+import { useHealthSummary } from '@/lib/useHealthSummary';
 
 interface FoodEntry {
   id?: string;
@@ -25,12 +26,16 @@ interface FoodEntry {
   meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack';
 }
 
-const CALORIE_GOAL = 2000;
-const PROTEIN_GOAL = 150;
-const CARBS_GOAL = 250;
-const FAT_GOAL = 65;
-
 export default function NutritionPage() {
+  const { summary } = useHealthSummary();
+  const CALORIE_GOAL = summary?.goals.calories ?? 2000;
+  const PROTEIN_GOAL = summary?.goals.protein ?? 100;
+  // Whatever protein leaves over is split evenly between carbs (4 kcal/g) and fat (9 kcal/g).
+  const remainingCalories = Math.max(CALORIE_GOAL - PROTEIN_GOAL * 4, 0);
+  const CARBS_GOAL = Math.round(remainingCalories / 2 / 4) || 1;
+  const FAT_GOAL = Math.round(remainingCalories / 2 / 9) || 1;
+  const water = summary?.hydration.todayMl ?? 0;
+  const waterGoal = summary?.goals.water ?? 2000;
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [view, setView] = useState<'log' | 'search' | 'planner' | 'fasting'>('log');
@@ -57,7 +62,8 @@ export default function NutritionPage() {
       }),
       { calories: 0, protein: 0, carbs: 0, fat: 0 }
     );
-    setDailyTotals(totals);
+    const round = (n: number) => Math.round(n * 10) / 10;
+    setDailyTotals({ calories: totals.calories, protein: round(totals.protein), carbs: round(totals.carbs), fat: round(totals.fat) });
   }, [todaysFoods]);
 
   const loadUserAllergies = async () => {
@@ -115,7 +121,7 @@ export default function NutritionPage() {
     }, {} as Record<string, FoodEntry[]>);
 
   const caloriesLeft = Math.max(0, CALORIE_GOAL - dailyTotals.calories);
-  const burnedCalories = 510; // placeholder
+  const activeMinutes = summary?.fitness.minutes ?? 0;
 
   // ── Search view ──────────────────────────────────────────────────────────
   if (view === 'search') {
@@ -252,7 +258,7 @@ export default function NutritionPage() {
                 { label: 'Calories Eaten', value: dailyTotals.calories, unit: 'kcal', color: 'text-orange-500', bg: 'bg-orange-50', icon: Flame },
                 { label: 'Calories Left', value: caloriesLeft, unit: 'kcal', color: 'text-orange-500', bg: 'bg-orange-50', icon: Zap },
                 { label: 'Protein', value: dailyTotals.protein, unit: 'g', color: 'text-orange-500', bg: 'bg-orange-50', icon: null },
-                { label: 'Burned', value: burnedCalories, unit: 'kcal', color: 'text-amber-500', bg: 'bg-amber-50', icon: null },
+                { label: 'Active this week', value: activeMinutes, unit: 'min', color: 'text-amber-500', bg: 'bg-amber-50', icon: null },
               ].map((s, i) => (
                 <div key={i} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
                   <p className="text-xs font-semibold text-gray-400 mb-2">{s.label}</p>
@@ -266,7 +272,7 @@ export default function NutritionPage() {
                       className={`h-full rounded-full transition-all duration-700 ${
                         i === 0 ? 'bg-orange-400' : i === 1 ? 'bg-green-400' : i === 2 ? 'bg-blue-400' : 'bg-amber-400'
                       }`}
-                      style={{ width: `${Math.min(100, i === 0 ? (dailyTotals.calories / CALORIE_GOAL) * 100 : i === 1 ? (caloriesLeft / CALORIE_GOAL) * 100 : i === 2 ? (dailyTotals.protein / PROTEIN_GOAL) * 100 : 60)}%` }}
+                      style={{ width: `${Math.min(100, i === 0 ? (dailyTotals.calories / CALORIE_GOAL) * 100 : i === 1 ? (caloriesLeft / CALORIE_GOAL) * 100 : i === 2 ? (dailyTotals.protein / PROTEIN_GOAL) * 100 : (activeMinutes / 150) * 100)}%` }}
                     />
                   </div>
                 </div>
@@ -281,7 +287,7 @@ export default function NutritionPage() {
                   <h2 className="font-black text-gray-900">Calories Intake</h2>
                   <span className="text-xs text-gray-400 font-semibold">Today</span>
                 </div>
-                <CaloriesDonut eaten={dailyTotals.calories} goal={CALORIE_GOAL} burned={burnedCalories} />
+                <CaloriesDonut eaten={dailyTotals.calories} goal={CALORIE_GOAL} />
               </div>
 
               {/* Macros */}
@@ -291,9 +297,9 @@ export default function NutritionPage() {
                   <span className="text-xs text-gray-400 font-semibold">Daily goals</span>
                 </div>
                 <div className="space-y-4">
-                  <MacroBar label="Carbohydrates" value={dailyTotals.carbs} goal={CARBS_GOAL} unit="g" color="bg-orange-400" pct={37} />
-                  <MacroBar label="Proteins" value={dailyTotals.protein} goal={PROTEIN_GOAL} unit="g" color="bg-green-400" pct={93} />
-                  <MacroBar label="Fats" value={dailyTotals.fat} goal={FAT_GOAL} unit="g" color="bg-amber-400" pct={45} />
+                  <MacroBar label="Carbohydrates" value={dailyTotals.carbs} goal={CARBS_GOAL} unit="g" color="bg-orange-400" />
+                  <MacroBar label="Proteins" value={dailyTotals.protein} goal={PROTEIN_GOAL} unit="g" color="bg-green-400" />
+                  <MacroBar label="Fats" value={dailyTotals.fat} goal={FAT_GOAL} unit="g" color="bg-amber-400" />
                 </div>
               </div>
             </div>
@@ -357,14 +363,14 @@ export default function NutritionPage() {
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="font-black text-gray-900 text-sm">Water Intake</h2>
-                <span className="text-xs text-gray-400">Goal: 2L</span>
+                <span className="text-xs text-gray-400">Goal: {(waterGoal / 1000).toFixed(1)}L</span>
               </div>
               <div className="h-3 bg-gray-100 rounded-full overflow-hidden mb-2">
-                <div className="h-full bg-blue-400 rounded-full transition-all duration-700" style={{ width: '65%' }} />
+                <div className="h-full bg-blue-400 rounded-full transition-all duration-700" style={{ width: `${Math.min((water / waterGoal) * 100, 100)}%` }} />
               </div>
               <div className="flex justify-between text-xs font-semibold">
-                <span className="text-orange-500">1.3L consumed</span>
-                <span className="text-gray-400">0.7L left</span>
+                <span className="text-orange-500">{(water / 1000).toFixed(1)}L consumed</span>
+                <span className="text-gray-400">{(Math.max(waterGoal - water, 0) / 1000).toFixed(1)}L left</span>
               </div>
             </div>
           </div>

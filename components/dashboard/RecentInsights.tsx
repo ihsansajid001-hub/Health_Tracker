@@ -1,9 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { Sparkles, AlertCircle, CheckCircle, Info, TrendingUp } from 'lucide-react';
-
-interface Insight { type: string; title: string; message: string; priority: 'high' | 'medium' | 'positive' | 'low'; category: string; }
+import type { Insight } from '@/services/healthSummary';
 
 const cfg = {
   high:     { Icon: AlertCircle,  cls: 'text-red-500',    bg: 'bg-red-50 border-red-100' },
@@ -12,31 +10,14 @@ const cfg = {
   low:      { Icon: TrendingUp,   cls: 'text-gray-500',   bg: 'bg-gray-50 border-gray-100' },
 };
 
-export default function RecentInsights() {
-  const [insights, setInsights] = useState<Insight[]>([]);
-  const [loading, setLoading]   = useState(true);
-
-  useEffect(() => {
-    fetch('/api/insights/recent').then(r => r.ok ? r.json() : null)
-      .then(d => d && setInsights(d.insights || []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) return (
-    <div className="card p-6 animate-pulse">
-      <div className="h-5 bg-gray-100 rounded w-28 mb-4" />
-      <div className="space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-14 bg-gray-100 rounded-2xl" />)}</div>
-    </div>
-  );
-
+export default function RecentInsights({ insights }: { insights: Insight[] }) {
   return (
     <div className="card p-6">
       <div className="flex items-center gap-2 mb-1">
         <Sparkles size={14} className="text-orange-500" />
-        <p className="section-tag">// AI Insights</p>
+        <p className="section-tag">// Last 7 days</p>
       </div>
-      <h3 className="text-xl font-black text-gray-900 mb-5">Recent Insights</h3>
+      <h3 className="text-xl font-black text-gray-900 mb-5">What your logs show</h3>
 
       {insights.length === 0 ? (
         <div className="text-center py-10 text-gray-300">
@@ -45,7 +26,7 @@ export default function RecentInsights() {
         </div>
       ) : (
         <div className="space-y-3">
-          {insights.slice(0, 4).map((ins, i) => {
+          {insights.map((ins, i) => {
             const { Icon, cls, bg } = cfg[ins.priority] || cfg.low;
             return (
               <div key={i} className={`p-4 rounded-2xl border animate-slide-up ${bg}`} style={{ animationDelay: `${i * 60}ms` }}>
@@ -62,11 +43,6 @@ export default function RecentInsights() {
               </div>
             );
           })}
-          {insights.length > 4 && (
-            <button className="w-full text-center text-xs font-black text-orange-500 hover:text-orange-600 py-2 transition-colors uppercase tracking-widest">
-              View all {insights.length} insights →
-            </button>
-          )}
         </div>
       )}
     </div>

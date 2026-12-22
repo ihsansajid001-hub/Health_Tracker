@@ -66,16 +66,6 @@ export default function LoginPage() {
           <p className="text-white/60 text-sm leading-relaxed max-w-xs">
             Track mental health, fitness, nutrition, sleep & hydration — all in one place.
           </p>
-          <div className="mt-6 flex items-center gap-3">
-            <div className="flex -space-x-2">
-              {IMGS.slice(0, 3).map((src, i) => (
-                <div key={i} className="w-8 h-8 rounded-full border-2 border-white overflow-hidden">
-                  <Image src={src} alt="" width={32} height={32} className="object-cover w-full h-full" />
-                </div>
-              ))}
-            </div>
-            <span className="text-sm text-white/70 font-semibold">Loved by 1,000+ users</span>
-          </div>
         </div>
       </div>
 

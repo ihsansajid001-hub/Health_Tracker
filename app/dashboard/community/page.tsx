@@ -53,6 +53,8 @@ export default function CommunityPage() {
           </div>
         </div>
 
+        <p className=" p-4 bg-orange-50 border border-orange-200 rounded-2xl text-sm font-semibold text-gray-700">Preview: the community isn&apos;t live yet. The people, posts and scores below are examples.</p>
+
         {/* Tabs */}
         <div className="flex gap-2 overflow-x-auto pb-1">
           {tabs.map(t => (
@@ -165,28 +167,11 @@ export default function CommunityPage() {
           {/* Sidebar */}
           <div className="space-y-4">
             <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
-              <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-4">// Stats</p>
-              <div className="space-y-4">
-                {[
-                  { label: 'Active Members', value: '1,247' },
-                  { label: 'Posts Today', value: '89' },
-                  { label: 'Achievements Unlocked', value: '342' },
-                ].map((s, i) => (
-                  <div key={i} className="flex items-center justify-between py-2 border-b border-gray-100 dark:border-gray-800 last:border-0">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">{s.label}</span>
-                    <span className="font-black text-gray-900 dark:text-white">{s.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
-              <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-4">// Trending</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-4">// Topics</p>
               <div className="space-y-3">
                 {['#30DayChallenge', '#MindfulMoments', '#HealthyMeals', '#WorkoutMotivation', '#SleepBetter'].map((tag, i) => (
                   <div key={i} className="flex items-center justify-between">
                     <span className="text-sm font-bold text-orange-500 dark:text-pink-400">{tag}</span>
-                    <span className="text-xs text-gray-400">{Math.floor(Math.random() * 50) + 10} posts</span>
                   </div>
                 ))}
               </div>

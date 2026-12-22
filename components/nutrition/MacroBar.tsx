@@ -6,12 +6,10 @@ interface Props {
   goal: number;
   unit: string;
   color: string;
-  pct: number; // display percentage (can be from goal or fixed for demo)
 }
 
-export default function MacroBar({ label, value, goal, unit, color, pct }: Props) {
-  const realPct = Math.min(100, Math.round((value / goal) * 100));
-  const displayPct = value > 0 ? realPct : pct;
+export default function MacroBar({ label, value, goal, unit, color }: Props) {
+  const displayPct = Math.min(100, Math.round((value / goal) * 100));
 
   return (
     <div>

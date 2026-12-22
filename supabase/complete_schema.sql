@@ -23,6 +23,8 @@ CREATE TABLE user_profiles (
   tdee INTEGER,
   daily_calorie_goal INTEGER,
   daily_water_goal INTEGER,
+  sleep_hours_avg DECIMAL(3,1),
+  stress_level INTEGER CHECK (stress_level BETWEEN 1 AND 10),
   units_system VARCHAR(10) DEFAULT 'metric' CHECK (units_system IN ('metric', 'imperial')),
   medical_conditions TEXT[],
   current_medications TEXT,

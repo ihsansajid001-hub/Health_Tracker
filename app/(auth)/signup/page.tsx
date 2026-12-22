@@ -67,18 +67,8 @@ export default function SignupPage() {
             <br />Wellness Journey
           </h2>
           <p className="text-white/60 text-sm leading-relaxed max-w-xs">
-            Join thousands already improving their health with AI-powered insights.
+            See how sleep, food, movement, mood and water add up to one score.
           </p>
-          <div className="mt-6 flex items-center gap-3">
-            <div className="flex -space-x-2">
-              {IMGS.slice(0, 3).map((src, i) => (
-                <div key={i} className="w-8 h-8 rounded-full border-2 border-white overflow-hidden">
-                  <Image src={src} alt="" width={32} height={32} className="object-cover w-full h-full" />
-                </div>
-              ))}
-            </div>
-            <span className="text-sm text-white/70 font-semibold">Join 1,000+ members</span>
-          </div>
         </div>
       </div>
 

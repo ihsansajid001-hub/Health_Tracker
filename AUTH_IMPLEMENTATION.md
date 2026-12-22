@@ -128,7 +128,7 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 ### 2. Database Setup
 Run the SQL schema in Supabase:
 ```bash
-# Copy contents of supabase/schema.sql
+# Copy contents of supabase/complete_schema.sql
 # Paste into Supabase SQL Editor
 # Execute
 ```

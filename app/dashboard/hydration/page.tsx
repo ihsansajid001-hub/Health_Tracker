@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
-import { Droplet, Plus, ChevronRight, Trophy, Clock, Trash2, Coffee, Waves, X, Target, TrendingUp, Award } from 'lucide-react';
+import { Droplet, Plus, Clock, Trash2, Coffee, Waves, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { formatDate, calculateWaterIntake } from '@/lib/utils/calculations';
+import GoalStats from '@/components/dashboard/GoalStats';
+import type { GoalDay } from '@/services/healthSummary';
 
 interface DrinkEntry {
   id: string;
@@ -22,24 +24,7 @@ const DRINK_OPTIONS = [
   { label: 'Juice', amount: 300, icon: 'juice' as const, color: '#FFD93D' },
 ];
 
-const WEEKLY_DATA = [
-  { day: 'Mon', value: 75, ml: 1500 },
-  { day: 'Tue', value: 90, ml: 1800 },
-  { day: 'Wed', value: 60, ml: 1200 },
-  { day: 'Thu', value: 85, ml: 1700 },
-  { day: 'Fri', value: 100, ml: 2000 },
-  { day: 'Sat', value: 45, ml: 900 },
-  { day: 'Sun', value: 70, ml: 1400 },
-];
-
-const ACHIEVEMENTS = [
-  { level: 1, title: 'Hydration Starter', desc: 'Log water for 3 days', unlocked: true },
-  { level: 2, title: 'Consistent Sipper', desc: 'Hit goal 5 days in a row', unlocked: true },
-  { level: 3, title: 'Hydration Hero', desc: 'Hit goal 10 days in a row', unlocked: true },
-  { level: 4, title: 'Water Champion', desc: 'Hit goal 20 days in a row', unlocked: false },
-  { level: 5, title: 'Hydration Master', desc: 'Hit goal 30 days in a row', unlocked: false },
-  { level: 6, title: 'Legend', desc: 'Hit goal 60 days in a row', unlocked: false },
-];
+const GRADIENT = 'linear-gradient(135deg, #1E90FF, #4FACFE)';
 
 function DrinkIcon({ type, size = 20 }: { type: string; size?: number }) {
   if (type === 'tea') return <Coffee size={size} className="text-red-400" />;
@@ -87,64 +72,73 @@ function CircularProgress({ percentage, current, target }: { percentage: number;
 
 export default function HydrationPage() {
   const [targetWater, setTargetWater] = useState(2000);
-  const [currentWater, setCurrentWater] = useState(1650);
+  const [days, setDays] = useState<GoalDay[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
   const [customAmount, setCustomAmount] = useState('');
   const [customType, setCustomType] = useState<'water' | 'tea' | 'juice'>('water');
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [statsView, setStatsView] = useState<'weekly' | 'monthly'>('weekly');
-  const [history, setHistory] = useState<DrinkEntry[]>([
-    { id: '1', type: 'Water', amount: 500, time: '8:00 AM', icon: 'water' },
-    { id: '2', type: 'Tea', amount: 200, time: '10:30 AM', icon: 'tea' },
-    { id: '3', type: 'Water', amount: 750, time: '12:15 PM', icon: 'water' },
-    { id: '4', type: 'Juice', amount: 200, time: '3:00 PM', icon: 'juice' },
-  ]);
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  // The database keeps one total per day. The list of single drinks stays on this device.
+  const [history, setHistory] = useState<DrinkEntry[]>([]);
 
+  const today = formatDate(new Date());
+  const currentWater = days.find(d => d.date === today)?.value ?? 0;
   const percentage = Math.min((currentWater / targetWater) * 100, 100);
   const remaining = Math.max(targetWater - currentWater, 0);
+  const drinksKey = (userId: string) => `drinks_${userId}_${today}`;
 
-  useEffect(() => { fetchProfile(); }, []);
+  useEffect(() => { load(); }, []);
 
-  const fetchProfile = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: profile } = await supabase
-        .from('user_profiles').select('weight, activity_level').eq('user_id', user.id).single();
-      if (profile) setTargetWater(calculateWaterIntake(profile.weight, profile.activity_level));
-    } catch {}
+  const load = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const [profile, logs] = await Promise.all([
+      supabase.from('user_profiles').select('weight, activity_level, daily_water_goal').eq('user_id', user.id).maybeSingle(),
+      supabase.from('hydration_logs').select('date, water_ml, target_ml').eq('user_id', user.id).order('date', { ascending: false }).limit(90),
+    ]);
+    if (profile.data) setTargetWater(profile.data.daily_water_goal || calculateWaterIntake(profile.data.weight, profile.data.activity_level));
+    if (logs.error) {
+      setStatus({ ok: false, text: 'Could not load your water history' });
+      return;
+    }
+    setDays(logs.data.map(l => ({ date: l.date, value: l.water_ml, goal: l.target_ml })));
+    try { setHistory(JSON.parse(localStorage.getItem(drinksKey(user.id)) ?? '[]')); } catch { setHistory([]); }
   };
 
-  const addDrink = async (type: string, amount: number, icon: 'water' | 'tea' | 'juice') => {
-    if (amount <= 0) return;
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-    const newEntry: DrinkEntry = { id: Date.now().toString(), type, amount, time: timeStr, icon };
-    setHistory(prev => [newEntry, ...prev]);
-    const newTotal = currentWater + amount;
-    setCurrentWater(newTotal);
-    setShowAddModal(false);
-    setCustomAmount('');
+  /** Saves today's new total, and only updates the screen once it is stored. */
+  const saveTotal = async (total: number, drinks: DrinkEntry[]) => {
     setLoading(true);
+    setStatus(null);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      await supabase.from('hydration_logs').upsert({
-        user_id: user.id, date: formatDate(now), water_ml: newTotal, target_ml: targetWater,
-      });
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 2500);
-    } catch {}
-    finally { setLoading(false); }
+      if (!user) throw new Error('Not logged in');
+      const { error } = await supabase.from('hydration_logs').upsert(
+        { user_id: user.id, date: today, water_ml: total, target_ml: targetWater },
+        { onConflict: 'user_id,date' },
+      );
+      if (error) throw error;
+      setDays(prev => [{ date: today, value: total, goal: targetWater }, ...prev.filter(d => d.date !== today)]);
+      setHistory(drinks);
+      localStorage.setItem(drinksKey(user.id), JSON.stringify(drinks));
+      setShowAddModal(false);
+      setCustomAmount('');
+      setStatus({ ok: true, text: 'Saved' });
+    } catch {
+      setStatus({ ok: false, text: 'Not saved. Please try again.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addDrink = (type: string, amount: number, icon: DrinkEntry['icon']) => {
+    if (!(amount > 0) || loading) return;
+    const time = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+    saveTotal(currentWater + amount, [{ id: Date.now().toString(), type, amount, time, icon }, ...history]);
   };
 
   const removeEntry = (id: string) => {
     const entry = history.find(h => h.id === id);
-    if (entry) {
-      setCurrentWater(prev => Math.max(0, prev - entry.amount));
-      setHistory(prev => prev.filter(h => h.id !== id));
-    }
+    if (entry && !loading) saveTotal(Math.max(0, currentWater - entry.amount), history.filter(h => h.id !== id));
   };
 
   return (
@@ -158,9 +152,9 @@ export default function HydrationPage() {
             <p className="text-sm text-gray-400 mt-0.5">Track your daily water intake and stay hydrated</p>
           </div>
           <div className="flex items-center gap-3">
-            {success && (
-              <span className="text-xs bg-orange-50 text-orange-500 border border-orange-200 px-3 py-1.5 rounded-full font-bold">
-                Saved
+            {status && (
+              <span role="status" className={`text-xs border px-3 py-1.5 rounded-full font-bold ${status.ok ? 'bg-orange-50 text-orange-600 border-orange-200' : 'bg-red-50 text-red-600 border-red-200'}`}>
+                {status.text}
               </span>
             )}
             <button
@@ -234,106 +228,13 @@ export default function HydrationPage() {
           {/* RIGHT: Stats + Achievements */}
           <div className="lg:col-span-2 flex flex-col gap-5">
 
-            {/* Stats card */}
-            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 flex-1">
-              <div className="flex items-center justify-between mb-5">
-                <div className="flex items-center gap-2">
-                  <TrendingUp size={16} className="text-orange-500" />
-                  <h3 className="font-black text-gray-900">Drink Completion</h3>
-                </div>
-                <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
-                  {(['weekly', 'monthly'] as const).map(v => (
-                    <button
-                      key={v}
-                      onClick={() => setStatsView(v)}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold capitalize transition-all ${
-                        statsView === v ? 'text-white shadow-sm' : 'text-gray-400'
-                      }`}
-                      style={statsView === v ? { background: 'linear-gradient(135deg, #1E90FF, #4FACFE)' } : {}}
-                    >
-                      {v}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-end gap-3 mb-4" style={{ height: '160px' }}>
-                {WEEKLY_DATA.map((d, i) => (
-                  <div key={d.day} className="flex-1 flex flex-col items-center gap-2">
-                    <div className="w-full relative flex items-end justify-center" style={{ height: '128px' }}>
-                      {i === 4 && (
-                        <div
-                          className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-1 rounded-lg text-white text-[10px] font-black whitespace-nowrap"
-                          style={{ background: 'linear-gradient(135deg, #1E90FF, #4FACFE)' }}
-                        >
-                          {d.ml}ml
-                        </div>
-                      )}
-                      <div
-                        className="w-full rounded-xl transition-all duration-700"
-                        style={{
-                          height: `${d.value}%`,
-                          background: i === 4
-                            ? 'linear-gradient(180deg, #4FACFE 0%, #1E90FF 100%)'
-                            : 'linear-gradient(180deg, #BFDBFE 0%, #93C5FD 100%)',
-                          minHeight: '8px',
-                        }}
-                      />
-                    </div>
-                    <span className={`text-xs font-bold ${i === 4 ? 'text-orange-500' : 'text-gray-400'}`}>{d.day}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  { label: 'Avg Daily', value: '1,820 ml', color: 'text-orange-400' },
-                  { label: 'Best Day', value: '2,400 ml', color: 'text-yellow-500' },
-                  { label: 'Goal Hit', value: '5 / 7 days', color: 'text-orange-500' },
-                ].map(s => (
-                  <div key={s.label} className="bg-orange-50 rounded-2xl p-4">
-                    <p className="text-xs text-gray-400 font-semibold mb-1">{s.label}</p>
-                    <p className="text-base font-black text-orange-600">{s.value}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Achievements card */}
-            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
-              <div className="flex items-center justify-between mb-5">
-                <div className="flex items-center gap-2">
-                  <Award size={16} className="text-orange-500" />
-                  <h3 className="font-black text-gray-900">Achievements</h3>
-                </div>
-                <div
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black text-white"
-                  style={{ background: 'linear-gradient(135deg, #1E90FF, #4FACFE)' }}
-                >
-                  <Trophy size={12} />
-                  Level 3
-                </div>
-              </div>
-              <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-                {ACHIEVEMENTS.map(a => (
-                  <div
-                    key={a.level}
-                    className={`rounded-2xl p-3 text-center transition-all ${a.unlocked ? '' : 'opacity-40'}`}
-                    style={{ background: a.unlocked ? 'linear-gradient(135deg, #EFF6FF, #DBEAFE)' : '#F9FAFB' }}
-                    title={a.desc}
-                  >
-                    <div
-                      className="w-10 h-10 rounded-full mx-auto mb-2 flex items-center justify-center"
-                      style={{ background: a.unlocked ? 'linear-gradient(135deg, #1E90FF, #4FACFE)' : '#D1D5DB' }}
-                    >
-                      <Trophy size={16} className="text-white" />
-                    </div>
-                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-wide">Lv {a.level}</p>
-                    <p className="text-[10px] font-bold text-gray-700 mt-0.5 leading-tight">{a.title}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <GoalStats
+              title="Water Intake"
+              rows={days}
+              format={ml => `${Math.round(ml).toLocaleString()} ml`}
+              gradient={GRADIENT}
+              milestones={['Hydration Starter', 'Consistent Sipper', 'Hydration Hero', 'Water Champion', 'Hydration Master', 'Legend']}
+            />
           </div>
         </div>
 
@@ -343,23 +244,20 @@ export default function HydrationPage() {
             <div className="flex items-center gap-2">
               <Clock size={16} className="text-orange-500" />
               <h3 className="font-black text-gray-900">Today's History</h3>
-              <span className="text-xs bg-orange-50 text-orange-500 font-black px-2 py-0.5 rounded-full">{history.length} drinks</span>
+              <span className="text-xs bg-orange-50 text-orange-500 font-black px-2 py-0.5 rounded-full">{history.length} {history.length === 1 ? 'drink' : 'drinks'}</span>
             </div>
-            <button className="flex items-center gap-1 text-xs font-bold text-orange-500 hover:text-orange-600 transition-colors">
-              View All <ChevronRight size={14} />
-            </button>
           </div>
 
           {history.length === 0 ? (
             <div className="py-16 text-center">
               <Droplet className="w-12 h-12 text-gray-200 mx-auto mb-3" />
-              <p className="text-sm text-gray-400 font-semibold">No drinks logged yet today</p>
+              <p className="text-sm text-gray-400 font-semibold">{currentWater > 0 ? 'Drinks added on another device are counted in your total' : 'No drinks logged yet today'}</p>
               <button
                 onClick={() => setShowAddModal(true)}
                 className="mt-4 px-5 py-2 rounded-xl text-sm font-black text-white"
                 style={{ background: 'linear-gradient(135deg, #1E90FF, #4FACFE)' }}
               >
-                Log your first drink
+                {currentWater > 0 ? 'Add a drink' : 'Log your first drink'}
               </button>
             </div>
           ) : (
@@ -389,7 +287,7 @@ export default function HydrationPage() {
                     <span className="text-sm font-black text-orange-500">{entry.amount} ml</span>
                     <button
                       onClick={() => removeEntry(entry.id)}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-xl hover:bg-red-50 text-gray-300 hover:text-red-400"
+                      className="lg:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity p-1.5 rounded-xl hover:bg-red-50 text-gray-300 hover:text-red-400"
                       aria-label="Remove entry"
                     >
                       <Trash2 size={14} />
