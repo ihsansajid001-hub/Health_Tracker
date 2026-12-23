@@ -90,9 +90,9 @@ export default function TermsOfService() {
           <div className="bg-orange-50 border border-orange-100 rounded-2xl p-6">
             <h2 className="text-xl font-black text-gray-900 mb-3">Contact Us</h2>
             <p className="text-gray-600 mb-3">If you have questions about these Terms:</p>
-            <a href="mailto:support@lifescore.app" className="font-bold text-orange-500 hover:text-orange-600 transition-colors">
-              support@lifescore.app
-            </a>
+            <Link href="/contact" className="font-bold text-orange-500 hover:text-orange-600 transition-colors">
+              Go to the contact page
+            </Link>
           </div>
         </div>
 

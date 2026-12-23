@@ -9,6 +9,8 @@ const CONDITIONS = [
   { value: 'diabetes', label: 'Diabetes' },
   { value: 'asthma', label: 'Asthma' },
   { value: 'pregnancy', label: 'Pregnant' },
+  { value: 'breastfeeding', label: 'Breastfeeding' },
+  { value: 'eating_disorder_history', label: 'Eating disorder, now or before' },
   { value: 'herniated_disc', label: 'Back injury' },
   { value: 'neck_injury', label: 'Neck injury' },
   { value: 'shoulder_injury', label: 'Shoulder injury' },

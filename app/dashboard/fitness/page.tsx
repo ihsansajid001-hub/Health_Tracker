@@ -106,7 +106,10 @@ export default function FitnessPage() {
         ══════════════════════════════════════════════════════════════════ */}
         {tab === 'programs' && (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-            <WorkoutPrograms />
+            {conditionsFailed && (
+              <p className="mb-4 text-xs font-semibold text-red-600">We could not load your health conditions, so these workouts are not checked for you right now.</p>
+            )}
+            {(conditions || conditionsFailed) && <WorkoutPrograms userConditions={conditions ?? []} />}
           </div>
         )}
 

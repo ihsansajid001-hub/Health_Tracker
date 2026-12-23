@@ -11,6 +11,8 @@ Built with Next.js 16, TypeScript, Tailwind CSS and Supabase (PostgreSQL).
 - **Follow your progress:** streaks, trends for up to 90 days and a balance chart.
 - **Plan and look up food:** search Open Food Facts, plan the week's meals and get allergen warnings.
 - **Exercise with care:** exercises that don't suit your listed health conditions are blocked.
+- **Follow a plan:** three workout programs and four meditation courses that remember where you are.
+- **Wind down:** sleep sounds made in the browser, with a timer.
 - **Join the community:** share posts and take on challenges that follow your own logs.
 - **Get a weekly report:** written by AI when a Groq key is set, or by simple rules when it is not.
 
@@ -55,7 +57,7 @@ npm test
 npm run lint
 ```
 
-The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup and exercise safety.
+The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup, exercise safety, workout programs, fasting, meditations and sound.
 
 ## Project layout
 
@@ -63,7 +65,7 @@ The tests cover scoring, streaks, missing data, dates, challenges, reminders, fo
 app/          Pages and API routes
 components/   Interface pieces, grouped by feature
 lib/          Supabase client, login helpers, shared hooks
-services/     Scoring rules, challenges and the weekly report
+services/     Scoring rules, challenges, workout programs and the weekly report
 supabase/     Database schema
 tests/        Automated tests
 ```

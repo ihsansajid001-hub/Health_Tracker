@@ -50,7 +50,7 @@ export default function PrivacyPolicy() {
             },
             {
               title: '5. Your Privacy Rights',
-              content: `You have the right to access, correct, delete, and export your personal data. You may also opt out of marketing communications and withdraw consent at any time. To exercise these rights, contact us at support@lifescore.app.`,
+              content: `You have the right to access, correct, delete, and export your personal data. You may also opt out of marketing communications and withdraw consent at any time. To exercise these rights, use the contact page.`,
             },
             {
               title: '6. Cookies',
@@ -74,9 +74,9 @@ export default function PrivacyPolicy() {
           <div className="bg-orange-50 border border-orange-100 rounded-2xl p-6">
             <h2 className="text-xl font-black text-gray-900 mb-3">Contact Us</h2>
             <p className="text-gray-600 mb-3">If you have questions about this Privacy Policy:</p>
-            <a href="mailto:support@lifescore.app" className="font-bold text-orange-500 hover:text-orange-600 transition-colors">
-              support@lifescore.app
-            </a>
+            <Link href="/contact" className="font-bold text-orange-500 hover:text-orange-600 transition-colors">
+              Go to the contact page
+            </Link>
           </div>
         </div>
 

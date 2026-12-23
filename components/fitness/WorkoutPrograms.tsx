@@ -1,291 +1,202 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Play, Clock, Target, Trophy, CheckCircle, ChevronRight, Dumbbell, Calendar, Zap } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Play, Clock, Target, Trophy, CheckCircle, ChevronRight, Dumbbell, Calendar, Zap, ShieldAlert } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils/calculations';
+import { PROGRAMS, isProgramUnsuitable, nextWorkout, totalWorkouts, type WorkoutProgram } from '@/services/workoutPrograms';
 
-interface WorkoutProgram {
-  id: string;
-  name: string;
-  description: string;
-  duration_weeks: number;
-  difficulty: 'beginner' | 'intermediate' | 'advanced';
-  target_muscle_groups: string[];
-  workouts_per_week: number;
-  estimated_time_minutes: number;
-  benefits: string[];
-  equipment_needed: string[];
-  workouts: ProgramWorkout[];
-}
-
-interface ProgramWorkout {
-  day: number;
-  week: number;
-  name: string;
-  exercises: { name: string; sets: number; reps: string; rest_seconds: number; notes?: string }[];
-  estimated_duration: number;
-}
-
-interface UserProgress {
+interface Progress {
   program_id: string;
-  current_week: number;
-  current_day: number;
   completed_workouts: number;
   start_date: string;
   last_workout_date?: string;
 }
 
-const DIFFICULTY_CONFIG = {
-  beginner:     { label: 'Beginner',     pill: 'bg-emerald-50 text-emerald-600 border border-emerald-100', bar: 'bg-emerald-400', w: 'w-1/3' },
-  intermediate: { label: 'Intermediate', pill: 'bg-amber-50 text-amber-600 border border-amber-100',       bar: 'bg-amber-400',   w: 'w-2/3' },
-  advanced:     { label: 'Advanced',     pill: 'bg-red-50 text-red-600 border border-red-100',             bar: 'bg-red-400',     w: 'w-full' },
+const DIFFICULTY = {
+  beginner:     { pill: 'bg-emerald-50 text-emerald-600 border border-emerald-100', bar: 'bg-emerald-400' },
+  intermediate: { pill: 'bg-amber-50 text-amber-600 border border-amber-100',       bar: 'bg-amber-400' },
+  advanced:     { pill: 'bg-red-50 text-red-600 border border-red-100',             bar: 'bg-red-400' },
 };
 
-const PROGRAMS: WorkoutProgram[] = [
-  {
-    id: 'beginner-30-day',
-    name: '30-Day Beginner Challenge',
-    description: 'Build strength and endurance from scratch with progressive bodyweight exercises.',
-    duration_weeks: 4, difficulty: 'beginner',
-    target_muscle_groups: ['Full Body', 'Core', 'Legs', 'Arms'],
-    workouts_per_week: 4, estimated_time_minutes: 20,
-    benefits: ['Build basic strength', 'Improve cardiovascular health', 'Establish exercise routine', 'Learn proper form'],
-    equipment_needed: ['None — Bodyweight only'],
-    workouts: [{
-      day: 1, week: 1, name: 'Full Body Foundation', estimated_duration: 20,
-      exercises: [
-        { name: 'Bodyweight Squats', sets: 2, reps: '8–12', rest_seconds: 60 },
-        { name: 'Push-ups', sets: 2, reps: '5–10', rest_seconds: 60 },
-        { name: 'Plank Hold', sets: 2, reps: '15–30 sec', rest_seconds: 60 },
-        { name: 'Glute Bridges', sets: 2, reps: '8–12', rest_seconds: 60 },
-        { name: 'Wall Sit', sets: 2, reps: '15–30 sec', rest_seconds: 60 },
-      ],
-    }],
-  },
-  {
-    id: 'abs-blast-21',
-    name: '21-Day Abs Blast',
-    description: 'Sculpt your core with targeted abdominal exercises and progressive difficulty.',
-    duration_weeks: 3, difficulty: 'intermediate',
-    target_muscle_groups: ['Abs', 'Core', 'Obliques'],
-    workouts_per_week: 5, estimated_time_minutes: 15,
-    benefits: ['Stronger core', 'Better posture', 'Improved stability', 'Defined abs'],
-    equipment_needed: ['None — Bodyweight only'],
-    workouts: [{
-      day: 1, week: 1, name: 'Core Activation', estimated_duration: 15,
-      exercises: [
-        { name: 'Crunches', sets: 3, reps: '12–15', rest_seconds: 30 },
-        { name: 'Bicycle Crunches', sets: 3, reps: '10 each side', rest_seconds: 30 },
-        { name: 'Plank Hold', sets: 3, reps: '20–30 sec', rest_seconds: 30 },
-        { name: 'Russian Twists', sets: 3, reps: '10 each side', rest_seconds: 30 },
-        { name: 'Dead Bug', sets: 3, reps: '8 each side', rest_seconds: 30 },
-      ],
-    }],
-  },
-  {
-    id: 'hiit-cardio-28',
-    name: '28-Day HIIT Cardio',
-    description: 'High-intensity intervals for maximum calorie burn and cardiovascular fitness.',
-    duration_weeks: 4, difficulty: 'advanced',
-    target_muscle_groups: ['Full Body', 'Cardiovascular'],
-    workouts_per_week: 5, estimated_time_minutes: 25,
-    benefits: ['Burn maximum calories', 'Boost metabolism', 'Improve cardio', 'Time-efficient'],
-    equipment_needed: ['None — Bodyweight only'],
-    workouts: [{
-      day: 1, week: 1, name: 'HIIT Basics', estimated_duration: 25,
-      exercises: [
-        { name: 'Jumping Jacks', sets: 4, reps: '30 sec', rest_seconds: 30 },
-        { name: 'Burpees', sets: 4, reps: '20 sec', rest_seconds: 40 },
-        { name: 'High Knees', sets: 4, reps: '30 sec', rest_seconds: 30 },
-        { name: 'Mountain Climbers', sets: 4, reps: '30 sec', rest_seconds: 30 },
-        { name: 'Jump Squats', sets: 4, reps: '20 sec', rest_seconds: 40 },
-      ],
-    }],
-  },
-];
+const averageMinutes = (program: WorkoutProgram) => {
+  const minutes = Array.from({ length: totalWorkouts(program) }, (_, i) => nextWorkout(program, i)!.minutes);
+  return Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length);
+};
 
-export default function WorkoutPrograms() {
-  const [progress, setProgress] = useState<UserProgress | null>(null);
-  const [selected, setSelected] = useState<WorkoutProgram | null>(null);
-  const [currentWorkout, setCurrentWorkout] = useState<ProgramWorkout | null>(null);
-  const [loading, setLoading] = useState(false);
+export default function WorkoutPrograms({ userConditions = [] }: { userConditions?: string[] }) {
+  const [userId, setUserId] = useState<string | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [view, setView] = useState<'list' | 'current' | 'workout'>('list');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  useEffect(() => { loadProgress(); }, []);
-
-  const loadProgress = async () => {
-    try {
+  // Progress is kept on this device. Finished workouts are also saved to the workout log.
+  useEffect(() => {
+    (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const saved = localStorage.getItem(`wp_${user.id}`);
-      if (saved) {
-        const p = JSON.parse(saved);
-        setProgress(p);
-        const prog = PROGRAMS.find(x => x.id === p.program_id);
-        if (prog) { setSelected(prog); setView('current'); }
-      }
-    } catch {}
+      setUserId(user.id);
+      try {
+        const saved: Progress | null = JSON.parse(localStorage.getItem(`wp_${user.id}`) ?? 'null');
+        if (saved && PROGRAMS.some(p => p.id === saved.program_id)) {
+          setProgress(saved);
+          setView('current');
+        }
+      } catch {}
+    })();
+  }, []);
+
+  const program = PROGRAMS.find(p => p.id === progress?.program_id);
+  const total = program ? totalWorkouts(program) : 0;
+  const done = Math.min(progress?.completed_workouts ?? 0, total);
+  const workout = program ? nextWorkout(program, done, userConditions) : null;
+  const unsuitable = program ? isProgramUnsuitable(program, userConditions) : false;
+  const doneToday = progress?.last_workout_date === formatDate(new Date());
+
+  const save = (next: Progress) => {
+    localStorage.setItem(`wp_${userId}`, JSON.stringify(next));
+    setProgress(next);
   };
 
-  const startProgram = async (prog: WorkoutProgram) => {
-    setLoading(true);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const p: UserProgress = { program_id: prog.id, current_week: 1, current_day: 1, completed_workouts: 0, start_date: formatDate(new Date()) };
-      localStorage.setItem(`wp_${user.id}`, JSON.stringify(p));
-      setProgress(p); setSelected(prog); setView('current');
-    } catch {} finally { setLoading(false); }
+  const startProgram = (next: WorkoutProgram) => {
+    if (program && done > 0 && done < total && !window.confirm(`Switch to ${next.name}? Your place in ${program.name} will be lost.`)) return;
+    save({ program_id: next.id, completed_workouts: 0, start_date: formatDate(new Date()) });
+    setView('current');
   };
 
-  const completeWorkout = async () => {
-    if (!progress || !selected) return;
-    setLoading(true);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const np = { ...progress, completed_workouts: progress.completed_workouts + 1, last_workout_date: formatDate(new Date()) };
-      if (progress.current_day < selected.workouts_per_week) np.current_day = progress.current_day + 1;
-      else if (progress.current_week < selected.duration_weeks) { np.current_week = progress.current_week + 1; np.current_day = 1; }
-      const { error } = await supabase.from('workout_logs').insert({ user_id: user.id, date: np.last_workout_date, workout_type: 'program', program_name: selected.name, workout_name: currentWorkout?.name, duration_minutes: currentWorkout?.estimated_duration ?? 0, exercises_completed: currentWorkout?.exercises.length ?? 0 });
-      if (error) throw error;
-      localStorage.setItem(`wp_${user.id}`, JSON.stringify(np));
-      setProgress(np); setCurrentWorkout(null); setView('current');
-    } catch { alert('Your workout was not saved. Please try again.'); } finally { setLoading(false); }
+  const finishWorkout = async () => {
+    if (!progress || !program || !workout) return;
+    setSaving(true);
+    setError('');
+    const today = formatDate(new Date());
+    const { error: failed } = await supabase.from('workout_logs').insert({
+      user_id: userId, date: today, workout_type: 'program', program_name: program.name,
+      workout_name: workout.name, duration_minutes: workout.minutes, exercises_completed: workout.exercises.length,
+    });
+    setSaving(false);
+    if (failed) {
+      setError('Your workout was not saved. Please try again.');
+      return;
+    }
+    save({ ...progress, completed_workouts: done + 1, last_workout_date: today });
+    setView('current');
   };
-
-  const pct = () => {
-    if (!progress || !selected) return 0;
-    return Math.round((progress.completed_workouts / (selected.duration_weeks * selected.workouts_per_week)) * 100);
-  };
-
-  const todayWorkout = () => selected?.workouts.find(w => w.week === progress?.current_week && w.day === progress?.current_day) ?? null;
 
   // ── Workout detail view ──────────────────────────────────────────────────────
-  if (view === 'workout' && currentWorkout) return (
+  if (view === 'workout' && workout && !unsuitable) return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <button onClick={() => setView('current')} className="flex items-center gap-1.5 text-[12px] font-bold text-gray-500 hover:text-gray-900 transition-colors">
           <ChevronRight size={14} className="rotate-180" /> Back
         </button>
-        <span className="text-[11px] font-black text-gray-400">Week {progress?.current_week} · Day {progress?.current_day}</span>
+        <span className="text-[11px] font-black text-gray-400">Week {workout.week} · Day {workout.day}</span>
       </div>
 
       <div className="bg-gray-50 rounded-2xl border border-gray-100 p-5">
-        <h3 className="text-[16px] font-black text-gray-900 mb-1">{currentWorkout.name}</h3>
-        <div className="flex items-center gap-3 text-[11px] text-gray-500 mb-5">
-          <span className="flex items-center gap-1"><Clock size={11} />{currentWorkout.estimated_duration} min</span>
-          <span className="flex items-center gap-1"><Target size={11} />{currentWorkout.exercises.length} exercises</span>
+        <h3 className="text-[16px] font-black text-gray-900 mb-1">{workout.name}</h3>
+        <div className="flex items-center gap-3 text-[11px] text-gray-500 mb-4">
+          <span className="flex items-center gap-1"><Clock size={11} />about {workout.minutes} min</span>
+          <span className="flex items-center gap-1"><Target size={11} />{workout.exercises.length} exercises</span>
         </div>
+        <p className="text-[12px] text-gray-600 mb-4">Warm up for 3 minutes first: walk on the spot and move your arms and hips.</p>
+        {workout.skipped.length > 0 && (
+          <p className="flex items-start gap-2 text-[12px] font-semibold text-amber-700 bg-amber-50 rounded-xl p-3 mb-4">
+            <ShieldAlert size={15} className="flex-shrink-0 mt-px" /> Left out because of your health conditions: {workout.skipped.join(', ')}.
+          </p>
+        )}
         <div className="space-y-2">
-          {currentWorkout.exercises.map((ex, i) => (
-            <div key={i} className="bg-white rounded-xl border border-gray-100 px-4 py-3">
-              <div className="flex items-center justify-between">
+          {workout.exercises.map((ex, i) => (
+            <div key={ex.name} className="bg-white rounded-xl border border-gray-100 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <span className="w-6 h-6 rounded-lg bg-gray-100 flex items-center justify-center text-[10px] font-black text-gray-500">{i + 1}</span>
                   <span className="text-[13px] font-black text-gray-900">{ex.name}</span>
                 </div>
                 <div className="flex items-center gap-3 text-[11px] text-gray-500">
                   <span><strong className="text-gray-900">{ex.sets}</strong> sets</span>
-                  <span><strong className="text-gray-900">{ex.reps}</strong> reps</span>
-                  <span><strong className="text-gray-900">{ex.rest_seconds}s</strong> rest</span>
+                  <span><strong className="text-gray-900">{ex.reps}</strong>{/\d$/.test(ex.reps) && ' reps'}</span>
+                  <span><strong className="text-gray-900">{ex.rest}s</strong> rest</span>
                 </div>
               </div>
-              {ex.notes && <p className="text-[10px] text-amber-600 mt-1.5 ml-8">💡 {ex.notes}</p>}
+              {ex.notes && <p className="text-[11px] text-amber-700 mt-1.5 ml-8">💡 {ex.notes}</p>}
             </div>
           ))}
         </div>
-        <button onClick={completeWorkout} disabled={loading}
+        {error && <p role="alert" className="text-[12px] font-semibold text-red-600 mt-4">{error}</p>}
+        <button onClick={finishWorkout} disabled={saving}
           className="w-full mt-5 py-3 bg-gray-900 hover:bg-gray-800 disabled:bg-gray-300 text-white rounded-xl text-[13px] font-black flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
-          {loading ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <CheckCircle size={15} />}
-          {loading ? 'Saving…' : 'Complete Workout'}
+          <CheckCircle size={15} /> {saving ? 'Saving…' : 'Complete Workout'}
         </button>
+        <p className="text-[11px] text-gray-500 mt-3 text-center">Stop and get help for chest pain, fainting, trouble breathing or severe pain.</p>
       </div>
     </div>
   );
 
-  // ── Current program view ─────────────────────────────────────────────────────
-  if (view === 'current' && selected && progress) {
-    const today = todayWorkout();
-    const done = pct();
-    const completed = done >= 100;
+  // ── Current program ──────────────────────────────────────────────────────────
+  if (view !== 'list' && progress && program) {
+    const percent = Math.round((done / total) * 100);
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <button onClick={() => setView('list')} className="flex items-center gap-1.5 text-[12px] font-bold text-gray-500 hover:text-gray-900 transition-colors">
             <ChevronRight size={14} className="rotate-180" /> All Programs
           </button>
-          <span className="text-[11px] font-black text-gray-400">Day {progress.completed_workouts + 1} of {selected.duration_weeks * selected.workouts_per_week}</span>
+          <span className="text-[11px] font-black text-gray-400">{done} of {total} workouts</span>
         </div>
 
-        {/* Program header */}
         <div className="bg-gray-50 rounded-2xl border border-gray-100 p-5">
-          <div className="flex items-start justify-between mb-3">
+          <div className="flex items-start justify-between gap-3 mb-4">
             <div>
-              <h2 className="text-[16px] font-black text-gray-900">{selected.name}</h2>
-              <p className="text-[12px] text-gray-500 mt-0.5">{selected.description}</p>
+              <h2 className="text-[16px] font-black text-gray-900">{program.name}</h2>
+              <p className="text-[12px] text-gray-500 mt-0.5">{program.description}</p>
             </div>
-            <span className={`flex-shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-black capitalize ${DIFFICULTY_CONFIG[selected.difficulty].pill}`}>
-              {selected.difficulty}
-            </span>
+            <span className={`flex-shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-black capitalize ${DIFFICULTY[program.difficulty].pill}`}>{program.difficulty}</span>
           </div>
-          {/* Progress bar */}
           <div className="mb-1 flex items-center justify-between">
             <span className="text-[10px] font-black uppercase text-gray-400">Progress</span>
-            <span className="text-[10px] font-black text-gray-700">{done}%</span>
+            <span className="text-[10px] font-black text-gray-700">{percent}%</span>
           </div>
           <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div className="h-full bg-gray-900 rounded-full transition-all duration-500" style={{ width: `${done}%` }} />
+            <div className="h-full bg-gray-900 rounded-full transition-all duration-500" style={{ width: `${percent}%` }} />
           </div>
         </div>
 
-        {/* Today's workout */}
-        {completed ? (
+        {unsuitable ? (
+          <p className="flex items-start gap-2 text-[13px] font-semibold text-amber-800 bg-amber-50 rounded-2xl p-4">
+            <ShieldAlert size={17} className="flex-shrink-0 mt-px" /> This program does not suit the health conditions in your settings. Please choose another one.
+          </p>
+        ) : !workout ? (
           <div className="flex items-center gap-3 p-4 bg-emerald-50 border border-emerald-100 rounded-2xl">
             <Trophy size={20} className="text-emerald-500 flex-shrink-0" />
             <div>
-              <p className="text-[13px] font-black text-emerald-800">Program Complete! 🎉</p>
-              <p className="text-[11px] text-emerald-600">You finished {selected.name}</p>
-            </div>
-          </div>
-        ) : today ? (
-          <div className="bg-white rounded-2xl border border-gray-100 p-4">
-            <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Today's Workout</p>
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-[14px] font-black text-gray-900">{today.name}</h3>
-                <div className="flex items-center gap-3 text-[11px] text-gray-500 mt-1">
-                  <span className="flex items-center gap-1"><Clock size={11} />{today.estimated_duration} min</span>
-                  <span className="flex items-center gap-1"><Target size={11} />{today.exercises.length} exercises</span>
-                </div>
-              </div>
-              <button onClick={() => { setCurrentWorkout(today); setView('workout'); }}
-                className="flex items-center gap-1.5 px-4 py-2 bg-gray-900 text-white rounded-xl text-[12px] font-black hover:bg-gray-800 transition-colors">
-                <Play size={12} fill="currentColor" /> Start
-              </button>
+              <p className="text-[13px] font-black text-emerald-800">Program complete! 🎉</p>
+              <p className="text-[11px] text-emerald-600">You finished all {total} workouts of {program.name}.</p>
             </div>
           </div>
         ) : (
-          <div className="p-4 bg-gray-50 border border-gray-100 rounded-2xl">
-            <p className="text-[13px] text-gray-500">No workout today — rest and recover!</p>
+          <div className="bg-white rounded-2xl border border-gray-100 p-4">
+            <p className="text-[11px] font-bold text-gray-500 mb-2">
+              {doneToday ? 'You are done for today. Rest, and come back tomorrow for:' : `Next: week ${workout.week}, day ${workout.day}`}
+            </p>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-[14px] font-black text-gray-900">{workout.name}</h3>
+                <div className="flex items-center gap-3 text-[11px] text-gray-500 mt-1">
+                  <span className="flex items-center gap-1"><Clock size={11} />about {workout.minutes} min</span>
+                  <span className="flex items-center gap-1"><Target size={11} />{workout.exercises.length} exercises</span>
+                </div>
+              </div>
+              <button onClick={() => { setError(''); setView('workout'); }}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-[12px] font-black transition-colors ${
+                  doneToday ? 'bg-gray-100 text-gray-600 hover:bg-gray-200' : 'bg-gray-900 text-white hover:bg-gray-800'
+                }`}>
+                <Play size={12} fill="currentColor" /> {doneToday ? 'Start anyway' : 'Start'}
+              </button>
+            </div>
           </div>
         )}
-
-        {/* Stats */}
-        <div className="grid grid-cols-4 gap-2">
-          {[
-            { label: 'Done', value: progress.completed_workouts, color: 'text-orange-500' },
-            { label: 'Week', value: progress.current_week, color: 'text-emerald-600' },
-            { label: 'Weeks', value: selected.duration_weeks, color: 'text-purple-600' },
-            { label: '/Week', value: selected.workouts_per_week, color: 'text-orange-600' },
-          ].map(s => (
-            <div key={s.label} className="bg-white rounded-xl border border-gray-100 p-3 text-center">
-              <p className={`text-[22px] font-black ${s.color}`}>{s.value}</p>
-              <p className="text-[10px] text-gray-400 font-semibold">{s.label}</p>
-            </div>
-          ))}
-        </div>
+        <p className="text-[11px] text-gray-500">Aim for {program.sessions.length} workouts a week and rest on the other days.</p>
       </div>
     );
   }
@@ -295,7 +206,7 @@ export default function WorkoutPrograms() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-[15px] font-black text-gray-900">Workout Programs</h2>
-        {progress && (
+        {program && (
           <button onClick={() => setView('current')}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-900 text-white rounded-xl text-[11px] font-black hover:bg-gray-800 transition-colors">
             <Zap size={11} /> Current Program
@@ -305,25 +216,24 @@ export default function WorkoutPrograms() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {PROGRAMS.map(prog => {
-          const cfg = DIFFICULTY_CONFIG[prog.difficulty];
-          const isActive = progress?.program_id === prog.id;
+          const style = DIFFICULTY[prog.difficulty];
+          const active = progress?.program_id === prog.id && done < total;
+          const blocked = isProgramUnsuitable(prog, userConditions);
           return (
-            <div key={prog.id} className={`bg-white rounded-2xl border overflow-hidden transition-all hover:shadow-md hover:-translate-y-0.5 ${isActive ? 'border-gray-900' : 'border-gray-100'}`}>
-              {/* Top accent bar */}
-              <div className={`h-1 w-full ${cfg.bar}`} />
+            <div key={prog.id} className={`bg-white rounded-2xl border overflow-hidden transition-all hover:shadow-md ${active ? 'border-gray-900' : 'border-gray-100'} ${blocked ? 'opacity-70' : ''}`}>
+              <div className={`h-1 w-full ${style.bar}`} />
               <div className="p-5">
                 <div className="flex items-start justify-between mb-2">
                   <h3 className="text-[14px] font-black text-gray-900 leading-snug pr-2">{prog.name}</h3>
-                  <span className={`flex-shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-black capitalize ${cfg.pill}`}>{prog.difficulty}</span>
+                  <span className={`flex-shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-black capitalize ${style.pill}`}>{prog.difficulty}</span>
                 </div>
                 <p className="text-[11px] text-gray-500 mb-4 leading-relaxed">{prog.description}</p>
 
-                {/* Meta */}
                 <div className="grid grid-cols-3 gap-2 mb-4">
                   {[
-                    { icon: Calendar, label: 'Duration', val: `${prog.duration_weeks}w` },
-                    { icon: Dumbbell, label: 'Frequency', val: `${prog.workouts_per_week}×/wk` },
-                    { icon: Clock, label: 'Per session', val: `~${prog.estimated_time_minutes}m` },
+                    { icon: Calendar, label: 'Weeks', val: prog.weeks },
+                    { icon: Dumbbell, label: 'Per week', val: `${prog.sessions.length}×` },
+                    { icon: Clock, label: 'Average', val: `${averageMinutes(prog)} min` },
                   ].map(m => (
                     <div key={m.label} className="bg-gray-50 rounded-xl p-2.5 text-center">
                       <m.icon size={12} className="text-gray-400 mx-auto mb-1" />
@@ -333,47 +243,35 @@ export default function WorkoutPrograms() {
                   ))}
                 </div>
 
-                {/* Muscles */}
                 <div className="flex flex-wrap gap-1 mb-4">
-                  {prog.target_muscle_groups.map(g => (
-                    <span key={g} className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-bold rounded-lg">{g}</span>
+                  {prog.targets.map(t => (
+                    <span key={t} className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-bold rounded-lg">{t}</span>
                   ))}
                 </div>
-
-                {/* Benefits */}
                 <ul className="space-y-1 mb-4">
-                  {prog.benefits.slice(0, 3).map((b, i) => (
-                    <li key={i} className="flex items-center gap-1.5 text-[11px] text-gray-600">
+                  {prog.benefits.map(b => (
+                    <li key={b} className="flex items-center gap-1.5 text-[11px] text-gray-600">
                       <span className="w-1 h-1 rounded-full bg-gray-400 flex-shrink-0" />{b}
                     </li>
                   ))}
                 </ul>
 
-                <button onClick={() => startProgram(prog)} disabled={loading || isActive}
-                  className={`w-full py-2.5 rounded-xl text-[12px] font-black flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
-                    isActive
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-                      : 'bg-gray-900 text-white hover:bg-gray-800'
-                  }`}>
-                  {loading ? <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                    : isActive ? <><CheckCircle size={13} /> Active Program</>
-                    : <><Play size={13} fill="currentColor" /> Start Program</>}
-                </button>
+                {blocked ? (
+                  <p className="py-2.5 rounded-xl text-[12px] font-black flex items-center justify-center gap-2 bg-amber-50 text-amber-800">
+                    <ShieldAlert size={13} /> Not suitable for you
+                  </p>
+                ) : (
+                  <button onClick={() => startProgram(prog)} disabled={!userId || active}
+                    className={`w-full py-2.5 rounded-xl text-[12px] font-black flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
+                      active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default' : 'bg-gray-900 text-white hover:bg-gray-800'
+                    }`}>
+                    {active ? <><CheckCircle size={13} /> Active Program</> : <><Play size={13} fill="currentColor" /> Start Program</>}
+                  </button>
+                )}
               </div>
             </div>
           );
         })}
-      </div>
-
-      <div className="bg-orange-50 border border-orange-100 rounded-2xl p-4">
-        <p className="text-[11px] font-black text-orange-600 mb-2">💡 Tips for success</p>
-        <ul className="space-y-1">
-          {['Choose a program matching your fitness level', 'Consistency beats intensity every time', 'Rest days are essential for muscle recovery'].map((t, i) => (
-            <li key={i} className="text-[11px] text-orange-500 flex items-center gap-1.5">
-              <span className="w-1 h-1 rounded-full bg-blue-400 flex-shrink-0" />{t}
-            </li>
-          ))}
-        </ul>
       </div>
     </div>
   );

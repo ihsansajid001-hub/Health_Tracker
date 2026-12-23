@@ -79,12 +79,9 @@ export default function Footer() {
             <h3 className="text-white font-black text-sm uppercase tracking-widest mb-6">Contact</h3>
             <ul className="space-y-3 text-sm text-gray-400">
               <li>
-                <a href="mailto:support@lifescore.app" className="hover:text-white transition-colors">
-                  support@lifescore.app
-                </a>
-              </li>
-              <li className="text-gray-500 text-xs leading-relaxed">
-                We typically respond within 24 hours on business days.
+                <Link href="/contact" className="hover:text-white transition-colors">
+                  Ask a question or report a problem
+                </Link>
               </li>
             </ul>
             <div className="mt-6">

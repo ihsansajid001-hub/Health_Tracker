@@ -1,34 +1,12 @@
-'use client';
-
-import { useState } from 'react';
 import Link from 'next/link';
-import { Mail, MessageSquare, Clock } from 'lucide-react';
+import { MessageSquare, Eye, HeartPulse } from 'lucide-react';
 import Footer from '@/components/landing/Footer';
+
+const ISSUES = 'https://github.com/ihsansajid001-hub/Health_Tracker/issues';
 
 const inp = "w-full px-4 py-3.5 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 text-gray-900 text-sm font-medium transition-all";
 
 export default function ContactPage() {
-  const [form, setForm]       = useState({ name: '', email: '', subject: '', message: '' });
-  const [loading, setLoading] = useState(false);
-  const [sent, setSent]       = useState(false);
-  const [error, setError]     = useState('');
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      // In production, connect to an email service (Resend, SendGrid, etc.)
-      // For now, simulate a successful send
-      await new Promise(r => setTimeout(r, 800));
-      setSent(true);
-    } catch {
-      setError('Failed to send message. Please email us directly at support@lifescore.app');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <main className="min-h-screen bg-white">
 
@@ -59,57 +37,38 @@ export default function ContactPage() {
           {/* Form */}
           <div className="card p-8">
             <p className="section-tag mb-3">// Message Us</p>
-            <h2 className="text-3xl font-black text-gray-900 tracking-tight mb-6">Send a Message</h2>
-
-            {sent ? (
-              <div className="text-center py-10">
-                <div className="w-14 h-14 bg-orange-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <span className="text-2xl">✓</span>
-                </div>
-                <h3 className="text-xl font-black text-gray-900 mb-2">Message Sent!</h3>
-                <p className="text-gray-400 text-sm">We'll get back to you within 24 hours.</p>
-                <button onClick={() => { setSent(false); setForm({ name: '', email: '', subject: '', message: '' }); }}
-                  className="mt-6 text-sm font-bold text-orange-500 hover:text-orange-600 transition-colors">
-                  Send another message
-                </button>
+            <h2 className="text-3xl font-black text-gray-900 tracking-tight mb-3">Write to us on GitHub</h2>
+            <p className="text-sm text-gray-500 mb-6">
+              The button opens GitHub with your message filled in. You need a free GitHub account, and you press the final button there.
+            </p>
+            {/* GitHub reads "title" and "body" from the address and fills in its own form. */}
+            <form action={`${ISSUES}/new`} method="get" target="_blank" className="space-y-5">
+              <div>
+                <label htmlFor="title" className="block text-xs font-black uppercase tracking-widest text-gray-500 mb-2">Subject</label>
+                <input id="title" name="title" type="text" maxLength={120} placeholder="How can we help?" required className={inp} />
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-5">
-                {error && <p className="text-sm text-red-500 font-semibold">{error}</p>}
-                {[
-                  { label: 'Full Name',     type: 'text',  key: 'name',    placeholder: 'John Doe' },
-                  { label: 'Email Address', type: 'email', key: 'email',   placeholder: 'john@example.com' },
-                  { label: 'Subject',       type: 'text',  key: 'subject', placeholder: 'How can we help?' },
-                ].map(f => (
-                  <div key={f.key}>
-                    <label className="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">{f.label}</label>
-                    <input type={f.type} value={(form as any)[f.key]} onChange={e => setForm({ ...form, [f.key]: e.target.value })}
-                      placeholder={f.placeholder} required className={inp} />
-                  </div>
-                ))}
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">Message</label>
-                  <textarea value={form.message} onChange={e => setForm({ ...form, message: e.target.value })} rows={5}
-                    placeholder="Tell us more about your inquiry…" required className={`${inp} resize-none`} />
-                </div>
-                <button type="submit" disabled={loading}
-                  className="w-full py-4 bg-gray-900 hover:bg-gray-700 text-white font-black rounded-full transition-all shadow-lg hover:-translate-y-0.5 disabled:opacity-50 flex items-center justify-center gap-2">
-                  {loading ? <><svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>Sending…</> : 'Send Message →'}
-                </button>
-              </form>
-            )}
+              <div>
+                <label htmlFor="body" className="block text-xs font-black uppercase tracking-widest text-gray-500 mb-2">Message</label>
+                <textarea id="body" name="body" rows={6} maxLength={1500} placeholder="A question, an idea or something that went wrong…" required className={`${inp} resize-none`} />
+              </div>
+              <p className="text-xs font-semibold text-amber-700 bg-amber-50 rounded-xl p-3">Messages are public. Please leave out health details and other private information.</p>
+              <button type="submit"
+                className="w-full py-4 bg-gray-900 hover:bg-gray-700 text-white font-black rounded-full transition-all shadow-lg hover:-translate-y-0.5">
+                Continue on GitHub →
+              </button>
+            </form>
           </div>
 
           {/* Info */}
           <div className="space-y-5">
             <div className="card p-8">
               <p className="section-tag mb-3">// Info</p>
-              <h2 className="text-3xl font-black text-gray-900 tracking-tight mb-6">Contact Information</h2>
+              <h2 className="text-3xl font-black text-gray-900 tracking-tight mb-6">Good to know</h2>
               <div className="space-y-5">
                 {[
-                  { icon: Mail,         label: 'Email',      value: 'support@lifescore.app',          href: 'mailto:support@lifescore.app', accent: 'bg-orange-50 text-orange-500' },
-                  { icon: MessageSquare, label: 'Support',   value: 'Use the form to send a message', href: null,                           accent: 'bg-gray-50 text-gray-500' },
-                  { icon: Clock,        label: 'Response Time', value: 'Within 24 hours on business days', href: null,                      accent: 'bg-orange-50 text-orange-400' },
+                  { icon: MessageSquare, label: 'Questions and problems', value: 'See what others have asked', href: ISSUES, accent: 'bg-orange-50 text-orange-500' },
+                  { icon: Eye,           label: 'Privacy',                value: 'Everything on GitHub can be read by anyone', href: null, accent: 'bg-gray-50 text-gray-500' },
+                  { icon: HeartPulse,    label: 'Medical help',           value: 'We cannot give medical advice. In an emergency, call your local emergency number.', href: null, accent: 'bg-orange-50 text-orange-400' },
                 ].map((item, i) => (
                   <div key={i} className="flex items-start gap-4">
                     <div className={`w-11 h-11 ${item.accent} rounded-2xl flex items-center justify-center flex-shrink-0`}>

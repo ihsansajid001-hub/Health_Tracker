@@ -25,7 +25,10 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 ### Sleep
 - [x] Log bedtime, wake time and quality
 - [x] Sleep score, averages and patterns
-- [~] Sleep cycle page, sleep sounds, smart alarm and snoring detection: the screens exist, but they have not been checked in detail
+- [x] Sleep sounds, made in the browser, with a stop timer
+- [x] A typical night: general facts for your sleep length, not a measurement
+- [~] Snoring detection: a simple sound rule. Tested with made-up sounds, not with real snoring
+- [ ] Alarm. The old one never rang, so it was removed. A web page cannot ring reliably when the screen is off.
 - [ ] Bedtime reminders
 - [ ] Alerts for signs of sleep apnea, insomnia or too little sleep
 
@@ -34,7 +37,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [x] Exercise library with instructions
 - [x] Unsuitable exercises blocked for listed health conditions
 - [x] Rest timer
-- [~] Programs (30-day beginner, 21-day abs, 28-day HIIT): the screens exist, but they have not been checked in detail
+- [x] Programs (30-day beginner, 21-day abs, 28-day HIIT) with a workout for every day. Unsuitable moves are left out
 - [~] Overtraining check: the rules are in `lib/safety/overtrainingDetection.ts`, but no page uses them yet
 - [ ] Voice coach and rep counter
 
@@ -44,7 +47,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [x] Add your own meal or recipe totals
 - [x] Calories, protein, carbs and fat against your goals
 - [x] Weekly meal planner
-- [~] Fasting timer: the screen exists, but it has not been checked in detail
+- [x] Fasting timer that keeps going when the page is closed, with safety checks
 - [x] Allergen warnings
 - [~] Sugar, sodium, protein and caffeine limits: the rules are in `lib/safety/nutritionLimits.ts`, but no page uses them yet
 - [ ] Recipe import from a link
@@ -54,7 +57,8 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 ### Mind
 - [x] Mood, stress, energy and anxiety log
 - [x] Journal with writing prompts
-- [~] Breathing exercises, meditations, courses and CBT exercises: the screens exist, but they have not been checked in detail
+- [x] Meditations and four courses, with a timer, written guidance and optional reading aloud
+- [~] Breathing and CBT exercises: the screens exist, but they have not been checked in detail
 - [ ] A daily plan for morning, afternoon and evening
 - [ ] Sleep stories
 
@@ -83,6 +87,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [x] Settings for profile, goals, health conditions and allergies
 - [~] A longer 13-step setup exists at `/onboarding/complete`, but nothing links to it
 - [ ] Download or delete your data
+- [ ] Course, program and fasting progress on every device (today it is kept in one browser)
 - [ ] Imperial units
 
 ### Later ideas
@@ -99,7 +104,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 2. Show the overtraining and nutrition limits on their pages.
 3. Add reporting and blocking to the community.
 4. Let people download and delete their data.
-5. Check the sleep, meditation and workout program screens one by one.
+5. Check the breathing and CBT screens.
 
 ## How goals are calculated
 
@@ -160,6 +165,7 @@ These came from the research in the old guides. They have not been reviewed by a
 - It works about as well as normal calorie control, not better.
 - Not for people who are pregnant, breastfeeding, under 18 or have had an eating disorder.
 - People with diabetes should ask their doctor first.
+- The timer checks this against the user's age and health conditions (`lib/fasting.ts`).
 
 ## Setup details
 

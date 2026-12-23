@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Play, Pause, RotateCcw, Plus, Minus } from 'lucide-react';
+import { chime, prepareChime } from '@/lib/sound';
 
 const PRESETS = [30, 60, 90, 120];
 
@@ -13,21 +14,27 @@ export default function RestTimer() {
 
   useEffect(() => {
     if (!active) return;
+    // Count from the clock, so the time stays right when the tab is in the background.
+    const endsAt = Date.now() + timeLeft * 1000;
     const id = setInterval(() => {
-      setTimeLeft(t => {
-        if (t <= 1) {
-          setActive(false);
-          setDone(true);
-          new Audio('/sounds/beep.mp3').play().catch(() => {});
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
+      const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      setTimeLeft(left);
+      if (left > 0) return;
+      clearInterval(id);
+      setActive(false);
+      setDone(true);
+      chime();
+    }, 250);
     return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `timeLeft` is only read when starting or resuming
   }, [active]);
 
-  const start  = () => { setActive(true); setDone(false); };
+  const start  = () => {
+    prepareChime();
+    if (timeLeft === 0) setTimeLeft(restTime);
+    setActive(true);
+    setDone(false);
+  };
   const pause  = () => setActive(false);
   const reset  = () => { setActive(false); setTimeLeft(restTime); setDone(false); };
   const adjust = (n: number) => {
