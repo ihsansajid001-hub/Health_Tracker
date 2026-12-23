@@ -207,11 +207,21 @@ CREATE TABLE mood_logs (
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
   date DATE NOT NULL,
   mood_score INTEGER NOT NULL CHECK (mood_score BETWEEN 1 AND 6),
-  energy_level INTEGER NOT NULL CHECK (energy_level BETWEEN 1 AND 5),
-  stress_level INTEGER NOT NULL CHECK (stress_level BETWEEN 1 AND 5),
-  anxiety_level INTEGER NOT NULL CHECK (anxiety_level BETWEEN 1 AND 5),
+  energy_level INTEGER CHECK (energy_level BETWEEN 1 AND 5),
+  stress_level INTEGER CHECK (stress_level BETWEEN 1 AND 5),
+  anxiety_level INTEGER CHECK (anxiety_level BETWEEN 1 AND 5),
   emotions TEXT[] DEFAULT '{}',
   notes TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(user_id, date)
+);
+
+-- What was in your day, from the daily check-in
+CREATE TABLE daily_activities (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  date DATE NOT NULL,
+  activities TEXT[] NOT NULL DEFAULT '{}',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   UNIQUE(user_id, date)
 );
@@ -331,6 +341,7 @@ ALTER TABLE daily_hydration_summary ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hydration_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mental_health_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mood_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE daily_activities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE journal_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE health_metrics ENABLE ROW LEVEL SECURITY;
 ALTER TABLE achievements ENABLE ROW LEVEL SECURITY;
@@ -382,6 +393,7 @@ CREATE POLICY "Users can manage own mental health settings" ON mental_health_set
 
 -- Mood Logs
 CREATE POLICY "Users can manage own mood logs" ON mood_logs FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY "Users can manage own daily activities" ON daily_activities FOR ALL USING (auth.uid() = user_id);
 
 -- Journal Entries
 CREATE POLICY "Users can manage own journal entries" ON journal_entries FOR ALL USING (auth.uid() = user_id);

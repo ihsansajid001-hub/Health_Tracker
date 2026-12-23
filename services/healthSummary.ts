@@ -6,7 +6,7 @@ export interface HealthLogs {
   sleep: { date: string; hours: number; quality: number }[];
   workouts: { date: string; duration_minutes: number; calories_burned: number | null; workout_name: string | null }[];
   foods: { date: string; meal_type: string; calories: number; protein: number; carbs: number; fat: number }[];
-  moods: { date: string; mood_score: number; energy_level: number; stress_level: number }[]; // mood 1-6, energy and stress 1-5
+  moods: { date: string; mood_score: number; energy_level: number | null; stress_level: number | null }[]; // mood 1-6, energy and stress 1-5
   hydration: { date: string; water_ml: number; target_ml: number }[];
   journals: { date: string }[];
 }
@@ -75,6 +75,7 @@ export function addDays(date: string, days: number): string {
 
 const sum = (values: number[]) => values.reduce((total, v) => total + Number(v), 0);
 const average = (values: number[]) => (values.length ? sum(values) / values.length : null);
+const known = (values: (number | null)[]) => values.filter((v): v is number => v !== null);
 const uniqueDates = (rows: { date: string }[]) => new Set(rows.map(r => r.date));
 const between = <T extends { date: string }>(rows: T[], from: string, to: string) =>
   rows.filter(r => r.date >= from && r.date <= to);
@@ -143,12 +144,14 @@ function scoreNutrition(rows: HealthLogs['foods'], goals: Goals): number | null 
 }
 
 // 50 points for mood, 30 for low stress, 20 for journaling on 3 days.
+// Without any stress answers, the other 70 points are stretched to 100.
 function scoreMind(moods: HealthLogs['moods'], journals: HealthLogs['journals']): number | null {
   if (!moods.length) return null;
   const mood = average(moods.map(m => (m.mood_score - 1) / 5))!;
-  const calm = average(moods.map(m => (5 - m.stress_level) / 4))!;
+  const calm = average(known(moods.map(m => m.stress_level)).map(stress => (5 - stress) / 4));
   const journaling = Math.min(uniqueDates(journals).size / 3, 1);
-  return Math.round(mood * 50 + calm * 30 + journaling * 20);
+  const points = mood * 50 + journaling * 20;
+  return Math.round(calm === null ? points / 0.7 : points + calm * 30);
 }
 
 // How close each logged day came to that day's water goal.
@@ -228,7 +231,7 @@ export function buildSummary(logs: HealthLogs, goals: Goals, today: string): Hea
     },
     mind: {
       avgMood: average(moods.map(m => m.mood_score)),
-      avgStress: average(moods.map(m => m.stress_level)),
+      avgStress: average(known(moods.map(m => m.stress_level))),
       entries: moods.length,
     },
   };

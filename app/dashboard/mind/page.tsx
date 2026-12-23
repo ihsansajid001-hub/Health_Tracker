@@ -29,8 +29,8 @@ interface MoodEntry {
   id?: string;
   date: string;
   mood_score: number;
-  energy_level?: number;
-  stress_level?: number;
+  energy_level: number | null;
+  stress_level: number | null;
 }
 
 /* ─────────────────────────────────────────────
@@ -290,7 +290,7 @@ export default function MindPage() {
   const recent = moodEntries.slice(0, 7);
   const mean = (values: number[]) => (values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : null);
   const avgMood = mean(recent.map(e => e.mood_score));
-  const avgStress = mean(recent.flatMap(e => (e.stress_level === undefined ? [] : [e.stress_level])));
+  const avgStress = mean(recent.flatMap(e => (e.stress_level === null ? [] : [e.stress_level])));
 
   // If a detail view is active, render it full-screen within the layout
   if (detailView) {

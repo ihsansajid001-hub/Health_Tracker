@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
+import CheckIn from '@/components/dashboard/CheckIn';
 import RecentInsights from '@/components/dashboard/RecentInsights';
 import MedicalDisclaimer from '@/components/safety/MedicalDisclaimer';
 import EmergencyButton from '@/components/safety/EmergencyButton';
@@ -151,6 +152,8 @@ export default function DashboardPage() {
             <p className="text-sm text-muted mt-0.5">Welcome back{name && <>, <span className="font-bold text-ink">{name}</span></>}.</p>
           </div>
 
+          <CheckIn score={summary?.scores.overall ?? null} onSaved={reload} />
+
           {loading && (
             <div role="status" className="flex flex-col items-center justify-center gap-3 h-[50vh]">
               <div className="w-10 h-10 rounded-full border-[3px] border-brand border-t-transparent animate-spin" />
@@ -167,14 +170,6 @@ export default function DashboardPage() {
 
           {summary && !error && (
             <>
-              {summary.scores.overall === null && (
-                <Card className="bg-brand/10">
-                  <p className="font-black text-ink">Your dashboard fills up as you log</p>
-                  <p className="text-sm text-muted mt-1">Start with last night&apos;s sleep. It takes about 10 seconds.</p>
-                  <Link href="/dashboard/sleep" className="inline-block mt-3 px-5 py-2.5 bg-brand hover:bg-brand-dark text-black text-sm font-black">Log sleep</Link>
-                </Card>
-              )}
-
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <LifeScoreCard summary={summary} />
                 <SleepCard summary={summary} />
@@ -206,7 +201,7 @@ export default function DashboardPage() {
                 <Card>
                   <CardTitle icon={Brain} title="Mood, last 7 days" href="/dashboard/mind" />
                   <p className="text-3xl font-display text-ink tabular-nums mb-4">{summary.mind.avgMood === null ? '–' : summary.mind.avgMood.toFixed(1)}<span className="text-base text-muted font-semibold"> / 6</span></p>
-                  <p className="text-xs font-semibold text-muted">{summary.mind.avgStress === null ? 'No check-ins yet' : `Average stress: ${summary.mind.avgStress.toFixed(1)} out of 5`}</p>
+                  <p className="text-xs font-semibold text-muted">{summary.mind.avgStress === null ? (summary.mind.entries ? 'Stress not logged' : 'No check-ins yet') : `Average stress: ${summary.mind.avgStress.toFixed(1)} out of 5`}</p>
                 </Card>
               </div>
 

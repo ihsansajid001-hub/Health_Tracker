@@ -57,7 +57,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [ ] Support for people with a history of eating disorders, such as hiding calories and weight
 
 ### Mind
-- [x] Mood, stress, energy and anxiety log
+- [x] Mood, stress, energy and anxiety log, for any past day. Only the mood is required
 - [x] Journal with writing prompts
 - [x] Meditations and four courses, with a timer, written guidance and optional reading aloud
 - [~] Breathing and CBT exercises: the screens exist, but they have not been checked in detail
@@ -74,6 +74,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [ ] Warning at 4 litres and stop at 5 litres a day
 
 ### Life Score and reports
+- [x] Daily check-in: sleep, mood, your day and water in four quick taps, for today or yesterday
 - [x] Life Score, trends, balance chart and streaks
 - [x] Weekly report, by AI or by rules
 - [ ] PDF export
@@ -110,7 +111,7 @@ They were sorted by keywords, so the shares are rough. We also looked at the sto
 | --- | --- |
 | Price and paywalls (30% of low App Store reviews) | Everything works for free |
 | Lost data, updates that hide things | Entries live in your account, and the past stays editable |
-| Slow logging, no way to fix a mistake | One-tap repeats, edit and undo |
+| Slow logging, no way to fix a mistake | A check-in with four taps, one-tap repeats, edit and undo |
 | Too many numbers, too much AI | One score first. AI only runs when you ask |
 | Guilt, streak pressure | Kind words, and rest is allowed |
 

@@ -18,6 +18,8 @@ export function useToast() {
   const say = useCallback((text: string, undo?: () => void) => setMessage({ text, undo }), []);
   const complain = useCallback((text: string) => setMessage({ text, bad: true }), []);
 
+  const hush = useCallback(() => setMessage(null), []);
+
   // Drawn on the page itself, so no moving card can carry it along
   const toast = message && createPortal(
     <div role={message.bad ? 'alert' : 'status'}
@@ -32,5 +34,5 @@ export function useToast() {
     document.body,
   );
 
-  return { toast, say, complain };
+  return { toast, say, complain, hush };
 }

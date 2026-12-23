@@ -1,29 +1,32 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Calendar, TrendingUp, Heart, Brain, Zap, Smile } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Brain, Heart, Zap } from 'lucide-react';
+import DayStrip from '@/components/ui/DayStrip';
+import { useToast } from '@/components/ui/Toast';
+import { MOODS } from '@/lib/checkIn';
+import { dayLabel } from '@/lib/days';
 import { supabase } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils/calculations';
 
 interface MoodEntry {
-  id?: string;
   date: string;
-  mood_score: number;
-  energy_level: number;
-  stress_level: number;
-  anxiety_level: number;
-  notes?: string;
+  mood_score: number | null;
+  energy_level: number | null;
+  stress_level: number | null;
+  anxiety_level: number | null;
   emotions: string[];
+  notes: string;
 }
 
-const MOODS = [
-  { value: 1, emoji: '😢', label: 'Very Sad', color: 'text-red-400' },
-  { value: 2, emoji: '😔', label: 'Sad', color: 'text-red-400' },
-  { value: 3, emoji: '😐', label: 'Neutral', color: 'text-muted' },
-  { value: 4, emoji: '🙂', label: 'Good', color: 'text-green-400' },
-  { value: 5, emoji: '😊', label: 'Great', color: 'text-green-400' },
-  { value: 6, emoji: '😄', label: 'Amazing', color: 'text-green-400' },
-];
+const COLUMNS = 'date, mood_score, energy_level, stress_level, anxiety_level, emotions, notes';
+const emptyDay = (date: string): MoodEntry => ({ date, mood_score: null, energy_level: null, stress_level: null, anxiety_level: null, emotions: [], notes: '' });
+
+const LEVELS = [
+  { key: 'energy_level', label: 'Energy', icon: Zap, low: 'Low', high: 'High' },
+  { key: 'stress_level', label: 'Stress', icon: Brain, low: 'Calm', high: 'Stressed' },
+  { key: 'anxiety_level', label: 'Anxiety', icon: Heart, low: 'Relaxed', high: 'Anxious' },
+] as const;
 
 const EMOTIONS = [
   { value: 'happy', emoji: '😊', label: 'Happy' },
@@ -41,328 +44,118 @@ const EMOTIONS = [
 ];
 
 export default function MoodTracker() {
-  const [currentEntry, setCurrentEntry] = useState<MoodEntry>({
-    date: formatDate(new Date()),
-    mood_score: 3,
-    energy_level: 3,
-    stress_level: 3,
-    anxiety_level: 3,
-    emotions: [],
-    notes: '',
-  });
-  
-  const [recentEntries, setRecentEntries] = useState<MoodEntry[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [hasEntryToday, setHasEntryToday] = useState(false);
+  const today = formatDate(new Date());
+  const [entries, setEntries] = useState<MoodEntry[]>([]);
+  const [entry, setEntry] = useState<MoodEntry>(emptyDay(today));
+  const [state, setState] = useState<'loading' | 'ready' | 'saving' | 'failed'>('loading');
+  const { toast, say, complain } = useToast();
 
-  useEffect(() => {
-    loadRecentEntries();
-    checkTodayEntry();
+  const load = useCallback(async () => {
+    setState('loading');
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data, error } = await supabase.from('mood_logs').select(COLUMNS).eq('user_id', user.id).order('date', { ascending: false }).limit(90);
+    if (error) { setState('failed'); return; }
+    const rows = data.map(row => ({ ...row, emotions: row.emotions ?? [], notes: row.notes ?? '' }));
+    setEntries(rows);
+    setEntry(prev => rows.find(r => r.date === prev.date) ?? prev);
+    setState('ready');
   }, []);
 
-  const loadRecentEntries = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+  useEffect(() => { load(); }, [load]);
 
-      const { data, error } = await supabase
-        .from('mood_logs')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('date', { ascending: false })
-        .limit(7);
+  const saved = entries.find(e => e.date === entry.date);
 
-      if (error) throw error;
-      setRecentEntries(data || []);
-    } catch (error) {
-      console.error('Error loading mood entries:', error);
+  const save = async () => {
+    setState('saving');
+    const { data: { user } } = await supabase.auth.getUser();
+    const failed = !user || (await supabase.from('mood_logs').upsert({ ...entry, notes: entry.notes || null, user_id: user.id }, { onConflict: 'user_id,date' })).error;
+    if (failed) complain('Not saved. Please try again.');
+    else {
+      setEntries(prev => [entry, ...prev.filter(e => e.date !== entry.date)].sort((a, b) => b.date.localeCompare(a.date)));
+      say('Mood saved');
     }
+    setState('ready');
   };
 
-  const checkTodayEntry = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+  const toggleEmotion = (value: string) =>
+    setEntry(e => ({ ...e, emotions: e.emotions.includes(value) ? e.emotions.filter(x => x !== value) : [...e.emotions, value] }));
 
-      const today = formatDate(new Date());
-      const { data, error } = await supabase
-        .from('mood_logs')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('date', today)
-        .single();
-
-      if (data) {
-        setCurrentEntry(data);
-        setHasEntryToday(true);
-      }
-    } catch (error) {
-      // No entry today, which is fine
-      setHasEntryToday(false);
-    }
-  };
-
-  const handleEmotionToggle = (emotion: string) => {
-    const newEmotions = currentEntry.emotions.includes(emotion)
-      ? currentEntry.emotions.filter(e => e !== emotion)
-      : [...currentEntry.emotions, emotion];
-    
-    setCurrentEntry({ ...currentEntry, emotions: newEmotions });
-  };
-
-  const saveMoodEntry = async () => {
-    setLoading(true);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
-      const entryData = {
-        user_id: user.id,
-        date: currentEntry.date,
-        mood_score: currentEntry.mood_score,
-        energy_level: currentEntry.energy_level,
-        stress_level: currentEntry.stress_level,
-        anxiety_level: currentEntry.anxiety_level,
-        emotions: currentEntry.emotions,
-        notes: currentEntry.notes || null,
-      };
-
-      if (hasEntryToday && currentEntry.id) {
-        // Update existing entry
-        const { error } = await supabase
-          .from('mood_logs')
-          .update(entryData)
-          .eq('id', currentEntry.id);
-        
-        if (error) throw error;
-      } else {
-        // Create new entry
-        const { error } = await supabase
-          .from('mood_logs')
-          .insert(entryData);
-        
-        if (error) throw error;
-        setHasEntryToday(true);
-      }
-
-      await loadRecentEntries();
-    } catch (error) {
-      console.error('Error saving mood entry:', error);
-      alert('Your mood was not saved. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getMoodEmoji = (score: number) => {
-    const mood = MOODS.find(m => m.value === score);
-    return mood ? mood.emoji : '😐';
-  };
-
-  const getMoodColor = (score: number) => {
-    const mood = MOODS.find(m => m.value === score);
-    return mood ? mood.color : 'text-muted';
-  };
-
-  const getAverageScore = () => {
-    if (recentEntries.length === 0) return 0;
-    const sum = recentEntries.reduce((acc, entry) => acc + entry.mood_score, 0);
-    return Math.round((sum / recentEntries.length) * 10) / 10;
-  };
+  if (state === 'failed') return (
+    <div role="alert" className="py-8 text-center">
+      <p className="mb-4 font-bold text-ink">Could not load your moods.</p>
+      <button onClick={load} className="btn-primary px-5 py-2.5 text-sm">Try again</button>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
-      {/* Today's Mood Entry */}
-      <div className="bg-surface p-6 border border-line">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg text-ink">
-            How are you feeling today?
-          </h3>
-          <div className="text-sm text-muted">
-            {new Date().toLocaleDateString()}
-          </div>
+      <DayStrip day={entry.date} onChange={date => setEntry(entries.find(e => e.date === date) ?? emptyDay(date))} logged={new Set(entries.map(e => e.date))} />
+
+      <div>
+        <h3 className="mb-3 text-xl text-ink">{entry.date === today ? 'How are you feeling today?' : `How did you feel? ${dayLabel(entry.date, today)}`}</h3>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {MOODS.map(m => (
+            <button key={m.value} onClick={() => setEntry({ ...entry, mood_score: m.value })} aria-pressed={entry.mood_score === m.value}
+              className={`group border-2 px-1 py-3 text-center ${entry.mood_score === m.value ? 'border-brand bg-brand/10' : 'border-line bg-raised hover:border-brand'}`}>
+              <span className="mb-1 block text-3xl transition-transform duration-300 group-hover:scale-110" aria-hidden="true">{m.emoji}</span>
+              <span className="text-xs font-bold text-ink">{m.label}</span>
+            </button>
+          ))}
         </div>
-
-        {/* Mood Scale */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-ink mb-3">
-            Overall Mood
-          </label>
-          <div className="grid grid-cols-6 gap-2">
-            {MOODS.map((mood) => (
-              <button
-                key={mood.value}
-                onClick={() => setCurrentEntry({ ...currentEntry, mood_score: mood.value })}
-                className={`p-3 border-2 transition-colors text-center ${
-                  currentEntry.mood_score === mood.value
-                    ? 'border-brand bg-brand/10'
-                    : 'border-line hover:border-faint'
-                }`}
-              >
-                <div className="text-2xl mb-1">{mood.emoji}</div>
-                <div className="text-xs text-muted">
-                  {mood.label}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Energy, Stress, Anxiety Levels */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div>
-            <label className="block text-sm font-medium text-ink mb-2">
-              <Zap className="w-4 h-4 inline mr-1" />
-              Energy Level: {currentEntry.energy_level}/5
-            </label>
-            <input
-              type="range"
-              min="1"
-              max="5"
-              value={currentEntry.energy_level}
-              onChange={(e) => setCurrentEntry({ ...currentEntry, energy_level: parseInt(e.target.value) })}
-              className="w-full h-2 bg-raised appearance-none cursor-pointer"
-            />
-            <div className="flex justify-between text-xs text-muted mt-1">
-              <span>Low</span>
-              <span>High</span>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-ink mb-2">
-              <Brain className="w-4 h-4 inline mr-1" />
-              Stress Level: {currentEntry.stress_level}/5
-            </label>
-            <input
-              type="range"
-              min="1"
-              max="5"
-              value={currentEntry.stress_level}
-              onChange={(e) => setCurrentEntry({ ...currentEntry, stress_level: parseInt(e.target.value) })}
-              className="w-full h-2 bg-raised appearance-none cursor-pointer"
-            />
-            <div className="flex justify-between text-xs text-muted mt-1">
-              <span>Calm</span>
-              <span>Stressed</span>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-ink mb-2">
-              <Heart className="w-4 h-4 inline mr-1" />
-              Anxiety Level: {currentEntry.anxiety_level}/5
-            </label>
-            <input
-              type="range"
-              min="1"
-              max="5"
-              value={currentEntry.anxiety_level}
-              onChange={(e) => setCurrentEntry({ ...currentEntry, anxiety_level: parseInt(e.target.value) })}
-              className="w-full h-2 bg-raised appearance-none cursor-pointer"
-            />
-            <div className="flex justify-between text-xs text-muted mt-1">
-              <span>Relaxed</span>
-              <span>Anxious</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Emotions */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-ink mb-3">
-            What emotions are you experiencing? (Select all that apply)
-          </label>
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
-            {EMOTIONS.map((emotion) => (
-              <button
-                key={emotion.value}
-                onClick={() => handleEmotionToggle(emotion.value)}
-                className={`p-2 border-2 transition-colors text-center ${
-                  currentEntry.emotions.includes(emotion.value)
-                    ? 'border-brand bg-brand/10'
-                    : 'border-line hover:border-faint'
-                }`}
-              >
-                <div className="text-lg mb-1">{emotion.emoji}</div>
-                <div className="text-xs text-muted">
-                  {emotion.label}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Notes */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-ink mb-2">
-            Notes (Optional)
-          </label>
-          <textarea
-            value={currentEntry.notes}
-            onChange={(e) => setCurrentEntry({ ...currentEntry, notes: e.target.value })}
-            placeholder="What's on your mind? Any thoughts about your day..."
-            className="w-full px-3 py-2 border border-line bg-surface text-ink resize-none"
-            rows={3}
-          />
-        </div>
-
-        {/* Save Button */}
-        <button
-          onClick={saveMoodEntry}
-          disabled={loading}
-          className="w-full py-3 bg-brand hover:bg-brand-dark disabled:opacity-50 text-black font-semibold transition-colors flex items-center justify-center"
-        >
-          {loading ? (
-            <>
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-              Saving...
-            </>
-          ) : hasEntryToday ? (
-            'Update Entry'
-          ) : (
-            'Save Entry'
-          )}
-        </button>
       </div>
 
-      {/* Recent Entries & Stats */}
-      {recentEntries.length > 0 && (
-        <div className="bg-surface p-6 border border-line">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg text-ink">
-              Recent Mood Trends
-            </h3>
-            <div className="flex items-center space-x-2 text-sm text-muted">
-              <TrendingUp className="w-4 h-4" />
-              <span>7-day average: {getAverageScore()}</span>
+      <div className="grid gap-5 md:grid-cols-3">
+        {LEVELS.map(({ key, label, icon: Icon, low, high }) => (
+          <div key={key} role="group" aria-label={label}>
+            <p className="mb-2 flex items-center gap-2 text-sm font-bold text-ink"><Icon size={16} className="text-brand" />{label}</p>
+            <div className="grid grid-cols-5 gap-1.5">
+              {[1, 2, 3, 4, 5].map(n => (
+                <button key={n} onClick={() => setEntry({ ...entry, [key]: entry[key] === n ? null : n })} aria-pressed={entry[key] === n}
+                  className={`py-2 text-sm font-extrabold ${entry[key] === n ? 'bg-brand text-black' : 'bg-raised text-muted hover:bg-line hover:text-ink'}`}>{n}</button>
+              ))}
             </div>
+            <div className="mt-1 flex justify-between text-xs text-muted"><span>{low}</span><span>{high}</span></div>
           </div>
+        ))}
+      </div>
 
-          <div className="grid grid-cols-7 gap-2">
-            {recentEntries.slice(0, 7).reverse().map((entry, index) => (
-              <div key={entry.id || index} className="text-center">
-                <div className="text-xs text-muted mb-1">
-                  {new Date(entry.date).toLocaleDateString('en', { weekday: 'short' })}
-                </div>
-                <div className={`text-2xl ${getMoodColor(entry.mood_score)}`}>
-                  {getMoodEmoji(entry.mood_score)}
-                </div>
-                <div className="text-xs text-muted mt-1">
-                  {entry.mood_score}/6
-                </div>
-              </div>
+      <div role="group" aria-label="Emotions">
+        <p className="mb-2 text-sm font-bold text-ink">Which of these fit?</p>
+        <div className="flex flex-wrap gap-2">
+          {EMOTIONS.map(e => (
+            <button key={e.value} onClick={() => toggleEmotion(e.value)} aria-pressed={entry.emotions.includes(e.value)}
+              className={`border px-3 py-2 text-sm font-bold ${entry.emotions.includes(e.value) ? 'border-brand bg-brand text-black' : 'border-line bg-raised text-ink hover:border-brand'}`}>
+              <span aria-hidden="true">{e.emoji}</span> {e.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="mood-notes" className="mb-2 block text-sm font-bold text-ink">Notes (optional)</label>
+        <textarea id="mood-notes" value={entry.notes} onChange={e => setEntry({ ...entry, notes: e.target.value })} rows={3}
+          placeholder="Anything you want to remember about the day" className="w-full resize-none border border-line bg-raised px-4 py-3 text-ink" />
+      </div>
+
+      <button onClick={save} disabled={state !== 'ready' || entry.mood_score === null} className="btn-primary w-full justify-center py-3 disabled:opacity-50">
+        {state === 'saving' ? 'Saving…' : entry.mood_score === null ? 'Pick a mood to save' : saved ? 'Save changes' : 'Save'}
+      </button>
+
+      {entries.length > 0 && (
+        <div>
+          <h3 className="mb-3 text-xl text-ink">Your last check-ins</h3>
+          <div className="grid grid-cols-7 gap-1.5">
+            {entries.slice(0, 7).reverse().map(e => (
+              <button key={e.date} onClick={() => setEntry(e)} aria-label={`Open ${dayLabel(e.date, today)}`} className="bg-raised py-3 text-center hover:bg-line">
+                <span className="block text-2xl" aria-hidden="true">{MOODS[e.mood_score! - 1].emoji}</span>
+                <span className="mt-1 block text-xs font-bold text-muted">{new Date(`${e.date}T00:00:00`).toLocaleDateString('en', { weekday: 'short' })}</span>
+              </button>
             ))}
-          </div>
-
-          <div className="mt-4 p-3 bg-raised">
-            <p className="text-sm text-muted">
-              <Smile className="w-4 h-4 inline mr-1" />
-              Keep tracking your mood daily to identify patterns and improve your mental wellness!
-            </p>
           </div>
         </div>
       )}
+      {toast}
     </div>
   );
 }
