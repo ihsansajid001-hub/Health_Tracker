@@ -163,7 +163,6 @@ export default function Journal() {
     } catch (error) {
       console.error('Error saving journal entry:', error);
       alert('Your journal entry was not saved. Please try again.');
-      alert('Failed to save journal entry. Please try again.');
     } finally {
       setLoading(false);
     }

@@ -326,7 +326,7 @@ export default function MindPage() {
 
           <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-8">
             <h2 className="text-xl font-black text-gray-900 mb-6">{detailTitles[detailView]}</h2>
-            {detailView === 'meditations' && <MeditationLibrary onStartMeditation={(id) => console.log('Start:', id)} />}
+            {detailView === 'meditations' && <MeditationLibrary />}
             {detailView === 'breathing' && <BreathingExercise />}
             {detailView === 'courses' && <MeditationCourses />}
             {detailView === 'cbt' && <CBTTechniques />}

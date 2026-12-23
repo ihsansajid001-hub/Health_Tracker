@@ -149,7 +149,6 @@ export default function MoodTracker() {
     } catch (error) {
       console.error('Error saving mood entry:', error);
       alert('Your mood was not saved. Please try again.');
-      alert('Failed to save mood entry. Please try again.');
     } finally {
       setLoading(false);
     }

@@ -1,17 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { Play, Clock, Star } from 'lucide-react';
+import { Play, Clock } from 'lucide-react';
 import meditationsData from '@/data/meditations.json';
+import { SESSION_TECHNIQUES } from '@/lib/meditation';
+import MeditationPlayer from './MeditationPlayer';
 
-interface MeditationLibraryProps {
-  onStartMeditation?: (meditationId: string) => void;
-}
-
-export default function MeditationLibrary({ onStartMeditation }: MeditationLibraryProps) {
+export default function MeditationLibrary() {
   const [selectedCategory, setSelectedCategory] = useState(meditationsData.categories[0].id);
 
+  const [sessionId, setSessionId] = useState<string | null>(null);
+
   const currentCategory = meditationsData.categories.find(c => c.id === selectedCategory);
+  const session = currentCategory?.sessions.find(s => s.id === sessionId);
 
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
@@ -21,6 +22,17 @@ export default function MeditationLibrary({ onStartMeditation }: MeditationLibra
       default: return 'bg-gray-100 text-gray-700 dark:bg-gray-900/20 dark:text-gray-400';
     }
   };
+
+  if (session) return (
+    <MeditationPlayer
+      title={session.name}
+      description={session.description}
+      minutes={session.duration}
+      techniques={SESSION_TECHNIQUES[session.id]}
+      sleep={selectedCategory === 'sleep'}
+      onBack={() => setSessionId(null)}
+    />
+  );
 
   return (
     <div className="space-y-6">
@@ -88,7 +100,7 @@ export default function MeditationLibrary({ onStartMeditation }: MeditationLibra
 
               {/* Start Button */}
               <button
-                onClick={() => onStartMeditation?.(session.id)}
+                onClick={() => setSessionId(session.id)}
                 className="w-full py-3 bg-gradient-to-r from-orange-500 to-purple-600 text-white rounded-lg font-semibold flex items-center justify-center space-x-2 hover:shadow-lg transform hover:scale-[1.02] transition-all"
               >
                 <Play size={20} />

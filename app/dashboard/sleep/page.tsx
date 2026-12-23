@@ -4,11 +4,10 @@ import { useState, useEffect } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import GoalStats from '@/components/dashboard/GoalStats';
 import SleepSoundPlayer from '@/components/sleep/SleepSoundPlayer';
-import SmartAlarm from '@/components/sleep/SmartAlarm';
 import SleepAnalytics from '@/components/sleep/SleepAnalytics';
 import SleepCycleTracker from '@/components/sleep/SleepCycleTracker';
 import SnoringDetection from '@/components/sleep/SnoringDetection';
-import { Moon, Plus, ChevronDown, Clock, Trash2, X, Sunrise, Sunset, Music, BarChart3, AlarmClock, Mic } from 'lucide-react';
+import { Moon, Plus, ChevronDown, Clock, Trash2, X, Sunrise, Sunset, Music, BarChart3, Mic } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils/calculations';
 
@@ -360,10 +359,10 @@ export default function SleepPage() {
         {latest && (
           <CollapsibleCard
             icon={<Moon size={16} className="text-orange-500" />}
-            title="Sleep Cycle Estimate"
+            title="A Typical Night"
             badge={`Based on ${latest.hours}h`}
           >
-            <SleepCycleTracker totalSleepHours={latest.hours} sleepQuality={latest.quality} />
+            <SleepCycleTracker totalSleepHours={latest.hours} />
           </CollapsibleCard>
         )}
 
@@ -376,22 +375,13 @@ export default function SleepPage() {
           <SleepSoundPlayer />
         </CollapsibleCard>
 
-        {/* Smart Alarm */}
-        <CollapsibleCard
-          icon={<AlarmClock size={16} className="text-orange-500" />}
-          title="Smart Alarm"
-          badge="Wake gently"
-        >
-          <SmartAlarm />
-        </CollapsibleCard>
-
         {/* Snoring Detection */}
         <CollapsibleCard
           icon={<Mic size={16} className="text-orange-500" />}
           title="Snoring Detection"
           badge="Microphone"
         >
-          <SnoringDetection onRecordingComplete={e => console.log('Snoring events:', e)} />
+          <SnoringDetection />
         </CollapsibleCard>
 
       </div>
