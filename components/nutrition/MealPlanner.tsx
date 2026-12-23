@@ -20,10 +20,10 @@ interface MealPlan {
 interface Props { onLogMeal: (meal: MealPlan) => void; }
 
 const MEAL_COLORS: Record<string, { bg: string; text: string; dot: string }> = {
-  breakfast: { bg: 'bg-amber-50',  text: 'text-amber-700',  dot: 'bg-amber-400' },
-  lunch:     { bg: 'bg-green-50',  text: 'text-green-700',  dot: 'bg-green-400' },
-  dinner:    { bg: 'bg-orange-50',   text: 'text-orange-600',   dot: 'bg-blue-400' },
-  snack:     { bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-400' },
+  breakfast: { bg: 'bg-warn/10',  text: 'text-warn',  dot: 'bg-warn' },
+  lunch:     { bg: 'bg-green-500/10',  text: 'text-green-400',  dot: 'bg-green-400' },
+  dinner:    { bg: 'bg-brand/10',   text: 'text-brand',   dot: 'bg-brand' },
+  snack:     { bg: 'bg-brand/10', text: 'text-brand', dot: 'bg-brand' },
 };
 
 const MEAL_EMOJI: Record<string, string> = { breakfast: '🍳', lunch: '🥗', dinner: '🍽️', snack: '🍎' };
@@ -93,17 +93,17 @@ export default function MealPlanner({ onLogMeal }: Props) {
 
   return (
     <div className="space-y-6">
-      {error && <p role="alert" className="p-4 bg-red-50 border border-red-100 rounded-2xl text-sm font-semibold text-red-600">{error}</p>}
+      {error && <p role="alert" className="p-4 bg-red-500/10 border border-red-500/40 text-sm font-semibold text-red-400">{error}</p>}
       {/* Week nav */}
-      <div className="flex items-center justify-between bg-white rounded-2xl shadow-sm border border-gray-100 px-5 py-4">
-        <button onClick={() => { const d = new Date(currentWeek); d.setDate(d.getDate() - 7); setCurrentWeek(d); }} className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-xl flex items-center justify-center transition-colors">
-          <ChevronLeft size={16} className="text-gray-600" />
+      <div className="flex items-center justify-between bg-surface border border-line px-5 py-4">
+        <button onClick={() => { const d = new Date(currentWeek); d.setDate(d.getDate() - 7); setCurrentWeek(d); }} className="w-8 h-8 bg-raised hover:bg-line flex items-center justify-center transition-colors">
+          <ChevronLeft size={16} className="text-muted" />
         </button>
-        <span className="font-black text-gray-900">
+        <span className="font-black text-ink">
           {weekDates[0].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – {weekDates[6].toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
         </span>
-        <button onClick={() => { const d = new Date(currentWeek); d.setDate(d.getDate() + 7); setCurrentWeek(d); }} className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-xl flex items-center justify-center transition-colors">
-          <ChevronRight size={16} className="text-gray-600" />
+        <button onClick={() => { const d = new Date(currentWeek); d.setDate(d.getDate() + 7); setCurrentWeek(d); }} className="w-8 h-8 bg-raised hover:bg-line flex items-center justify-center transition-colors">
+          <ChevronRight size={16} className="text-muted" />
         </button>
       </div>
 
@@ -116,18 +116,18 @@ export default function MealPlanner({ onLogMeal }: Props) {
           const isToday = dateStr === formatDate(new Date());
 
           return (
-            <div key={idx} className={`bg-white rounded-2xl border-2 overflow-hidden transition-all ${isToday ? 'border-orange-400 shadow-md shadow-orange-100' : 'border-gray-100'}`}>
+            <div key={idx} className={`bg-surface border-2 overflow-hidden transition-all ${isToday ? 'border-brand' : 'border-line'}`}>
               {/* Day header */}
-              <div className={`px-3 py-2.5 flex items-center justify-between ${isToday ? 'bg-orange-500' : 'bg-gray-50'}`}>
+              <div className={`px-3 py-2.5 flex items-center justify-between ${isToday ? 'bg-brand' : 'bg-raised'}`}>
                 <div>
-                  <p className={`text-xs font-bold ${isToday ? 'text-orange-100' : 'text-gray-400'}`}>
+                  <p className={`text-xs font-bold ${isToday ? 'text-black' : 'text-muted'}`}>
                     {date.toLocaleDateString('en-US', { weekday: 'short' })}
                   </p>
-                  <p className={`text-lg font-black leading-none ${isToday ? 'text-white' : 'text-gray-800'}`}>
+                  <p className={`text-lg font-black leading-none ${isToday ? 'text-black' : 'text-ink'}`}>
                     {date.getDate()}
                   </p>
                 </div>
-                <button onClick={() => openAdd(dateStr)} className={`w-6 h-6 rounded-lg flex items-center justify-center transition-colors ${isToday ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-orange-100 hover:bg-orange-200 text-orange-600'}`}>
+                <button onClick={() => openAdd(dateStr)} className={`w-6 h-6 flex items-center justify-center transition-colors ${isToday ? 'bg-black text-brand' : 'bg-brand/10 hover:bg-brand/20 text-brand'}`}>
                   <Plus size={14} />
                 </button>
               </div>
@@ -135,33 +135,33 @@ export default function MealPlanner({ onLogMeal }: Props) {
               {/* Meals */}
               <div className="p-2 space-y-1.5 min-h-[180px]">
                 {dayMeals.length === 0 ? (
-                  <p className="text-[10px] text-gray-300 text-center pt-4 font-semibold">No meals</p>
+                  <p className="text-[11px] text-faint text-center pt-4 font-semibold">No meals</p>
                 ) : (
                   dayMeals.map(meal => {
                     const c = MEAL_COLORS[meal.meal_type];
                     return (
-                      <div key={meal.id} className={`p-2 rounded-xl ${c.bg}`}>
+                      <div key={meal.id} className={`p-2 ${c.bg}`}>
                         <div className="flex items-start justify-between gap-1">
-                          <p className={`text-[10px] font-black ${c.text} truncate flex-1`}>{meal.name}</p>
+                          <p className={`text-[11px] font-black ${c.text} truncate flex-1`}>{meal.name}</p>
                           <div className="flex gap-0.5 flex-shrink-0">
-                            <button aria-label="Edit meal" onClick={() => openEdit(meal)} className="w-4 h-4 bg-white rounded flex items-center justify-center">
-                              <Edit size={9} className="text-gray-500" />
+                            <button aria-label="Edit meal" onClick={() => openEdit(meal)} className="w-4 h-4 bg-surface flex items-center justify-center">
+                              <Edit size={9} className="text-muted" />
                             </button>
-                            <button aria-label="Delete meal" onClick={() => handleDelete(meal.id)} className="w-4 h-4 bg-white rounded flex items-center justify-center">
-                              <Trash2 size={9} className="text-red-500" />
+                            <button aria-label="Delete meal" onClick={() => handleDelete(meal.id)} className="w-4 h-4 bg-surface flex items-center justify-center">
+                              <Trash2 size={9} className="text-red-400" />
                             </button>
                           </div>
                         </div>
-                        <p className={`text-[10px] font-semibold ${c.text} opacity-70`}>{meal.calories} kcal</p>
+                        <p className={`text-[11px] font-semibold ${c.text} opacity-70`}>{meal.calories} kcal</p>
                         {isToday && (
-                          <button onClick={() => onLogMeal(meal)} className={`mt-1 text-[10px] font-black underline ${c.text}`}>I ate this</button>
+                          <button onClick={() => onLogMeal(meal)} className={`mt-1 text-[11px] font-black underline ${c.text}`}>I ate this</button>
                         )}
                       </div>
                     );
                   })
                 )}
                 {dayMeals.length > 0 && (
-                  <p className="text-[10px] text-gray-400 font-bold text-center pt-1">{totals.calories} kcal total</p>
+                  <p className="text-[11px] text-muted font-bold text-center pt-1">{totals.calories} kcal total</p>
                 )}
               </div>
             </div>
@@ -172,23 +172,23 @@ export default function MealPlanner({ onLogMeal }: Props) {
       {/* Add/Edit modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
-              <h3 className="font-black text-gray-900">{editingMeal ? 'Edit Meal' : 'Add Meal'}</h3>
-              <button onClick={closeModal} className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-xl flex items-center justify-center transition-colors">
-                <Plus size={16} className="rotate-45 text-gray-500" />
+          <div className="bg-surface max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-6 py-5 border-b border-line">
+              <h3 className="text-ink">{editingMeal ? 'Edit Meal' : 'Add Meal'}</h3>
+              <button onClick={closeModal} className="w-8 h-8 bg-raised hover:bg-line flex items-center justify-center transition-colors">
+                <Plus size={16} className="rotate-45 text-muted" />
               </button>
             </div>
 
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="col-span-2">
-                  <label className="block text-xs font-bold text-gray-500 mb-1.5">Meal Name</label>
-                  <input type="text" value={form.name || ''} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Enter meal name" className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400 bg-gray-50" />
+                  <label className="block text-xs font-bold text-muted mb-1.5">Meal Name</label>
+                  <input type="text" value={form.name || ''} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Enter meal name" className="w-full px-4 py-2.5 border border-line text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand bg-raised" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-500 mb-1.5">Meal Type</label>
-                  <select value={selectedMealType} onChange={e => setSelectedMealType(e.target.value as MealPlan['meal_type'])} className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400 bg-gray-50">
+                  <label className="block text-xs font-bold text-muted mb-1.5">Meal Type</label>
+                  <select value={selectedMealType} onChange={e => setSelectedMealType(e.target.value as MealPlan['meal_type'])} className="w-full px-4 py-2.5 border border-line text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand bg-raised">
                     <option value="breakfast">🍳 Breakfast</option>
                     <option value="lunch">🥗 Lunch</option>
                     <option value="dinner">🍽️ Dinner</option>
@@ -205,20 +205,20 @@ export default function MealPlanner({ onLogMeal }: Props) {
                   { key: 'fat',      label: 'Fat (g)' },
                 ].map(({ key, label }) => (
                   <div key={key}>
-                    <label className="block text-xs font-bold text-gray-500 mb-1.5">{label}</label>
-                    <input type="number" value={(form as any)[key] || ''} onChange={e => setForm(p => ({ ...p, [key]: parseInt(e.target.value) || 0 }))} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400 bg-gray-50" />
+                    <label className="block text-xs font-bold text-muted mb-1.5">{label}</label>
+                    <input type="number" value={(form as any)[key] || ''} onChange={e => setForm(p => ({ ...p, [key]: parseInt(e.target.value) || 0 }))} className="w-full px-3 py-2.5 border border-line text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand bg-raised" />
                   </div>
                 ))}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1.5">Notes</label>
-                <textarea value={form.notes || ''} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} rows={2} placeholder="Cooking instructions, ingredients…" className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400 bg-gray-50 resize-none" />
+                <label className="block text-xs font-bold text-muted mb-1.5">Notes</label>
+                <textarea value={form.notes || ''} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} rows={2} placeholder="Cooking instructions, ingredients…" className="w-full px-4 py-2.5 border border-line text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand bg-raised resize-none" />
               </div>
 
               <div className="flex gap-3 pt-2">
-                <button onClick={closeModal} className="flex-1 py-3 border border-gray-200 text-gray-600 rounded-2xl font-bold text-sm hover:bg-gray-50 transition-colors">Cancel</button>
-                <button onClick={handleSave} className="flex-1 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-2xl font-black text-sm transition-all shadow-lg shadow-orange-200 hover:-translate-y-0.5">
+                <button onClick={closeModal} className="flex-1 py-3 border border-line text-muted font-bold text-sm hover:bg-line transition-colors">Cancel</button>
+                <button onClick={handleSave} className="flex-1 py-3 bg-brand hover:bg-brand-dark text-black font-black text-sm transition-all">
                   {editingMeal ? 'Update Meal' : 'Add Meal'}
                 </button>
               </div>

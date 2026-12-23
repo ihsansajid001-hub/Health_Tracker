@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Moon as SleepIcon, Dumbbell, Apple, Brain,
-  Droplet, BarChart3, Settings, LogOut, Menu, X, Home, Users,
+  Droplet, BarChart3, Settings, Menu, X, Home, Users,
 } from 'lucide-react';
+import Logo from '@/components/landing/Logo';
 import { supabase } from '@/lib/supabase/client';
 import { remindIfDue } from '@/lib/reminders';
 
@@ -45,90 +46,61 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, []);
 
   return (
-    <div className="min-h-screen flex bg-[#F5F5F0]">
-      {/* Mobile overlay */}
-      {open && <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setOpen(false)} />}
+    <div className="flex min-h-screen bg-night">
+      {open && <div className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setOpen(false)} />}
 
-      {/* ── Sidebar ── */}
-      <aside className={`fixed top-0 left-0 z-50 h-full w-56 bg-[#1A1A1A] flex flex-col transition-transform duration-300 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
-
-        {/* Logo */}
-        <div className="flex items-center justify-between px-5 pt-6 pb-5">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center group-hover:scale-105 transition-transform">
-              <span className="text-black font-black text-sm">L</span>
-            </div>
-            <span className="text-lg font-black text-white tracking-tight">LifeScore</span>
-          </Link>
-          <button onClick={() => setOpen(false)} className="lg:hidden text-gray-500 hover:text-white">
-            <X size={16} />
+      {/* ── Side menu ── */}
+      <aside className={`fixed left-0 top-0 z-50 flex h-full w-60 flex-col border-r border-line bg-black transition-transform duration-500 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex items-center justify-between px-5 pb-6 pt-7">
+          <Logo />
+          <button onClick={() => setOpen(false)} aria-label="Close menu" className="text-muted hover:text-white lg:hidden">
+            <X size={20} />
           </button>
         </div>
 
-        {/* Nav — all items in one continuous list, no separators */}
-        <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto pb-6">
+        <nav className="flex-1 overflow-y-auto pb-6">
           {NAV.map(item => {
             const active = pathname === item.href;
             return (
-              <Link key={item.name} href={item.href}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-sm font-semibold ${
-                  active
-                    ? 'bg-white text-black font-black'
-                    : 'text-gray-400 hover:bg-white/8 hover:text-white'
+              <Link key={item.name} href={item.href} aria-current={active ? 'page' : undefined}
+                className={`group flex items-center gap-3.5 px-6 py-3 font-extrabold ${
+                  active ? 'bg-brand text-black' : 'text-white hover:bg-surface hover:pl-8 hover:text-brand'
                 }`}>
-                <item.icon size={16} className={active ? 'text-black' : ''} />
+                <item.icon size={19} className="transition-transform group-hover:scale-110" />
                 {item.name}
               </Link>
             );
           })}
         </nav>
 
-        {/* User card at bottom */}
         {profile && (
-          <Link href="/profile"
-            className="mx-3 mb-4 flex items-center gap-3 p-3 bg-white/8 rounded-2xl hover:bg-white/12 transition-colors">
-            <div className="w-9 h-9 bg-orange-500 rounded-xl flex items-center justify-center flex-shrink-0">
-              <span className="text-black font-black text-sm">{profile.username?.charAt(0).toUpperCase()}</span>
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-black text-white truncate">{profile.username}</p>
-              <p className="text-xs text-gray-500 truncate">{profile.email}</p>
-            </div>
+          <Link href="/profile" className="flex items-center gap-3 border-t border-line p-4 hover:bg-surface">
+            <Initial name={profile.username} />
+            <span className="min-w-0">
+              <span className="block truncate font-extrabold text-white">{profile.username}</span>
+              <span className="block truncate text-xs text-muted">{profile.email}</span>
+            </span>
           </Link>
         )}
       </aside>
 
       {/* ── Main area ── */}
-      <div className="flex-1 lg:ml-56 flex flex-col min-h-screen">
-
-        {/* Top bar */}
-        <header className="sticky top-0 z-30 bg-[#F5F5F0]/90 backdrop-blur-md px-6 py-4">
-          <div className="flex items-center justify-between gap-4">
-
-            <button onClick={() => setOpen(true)} className="lg:hidden p-2 rounded-xl bg-white text-gray-600 shadow-sm">
-              <Menu size={18} />
-            </button>
-
-            {/* User info */}
-            <Link href="/profile" className="hidden md:flex items-center gap-3 bg-white rounded-2xl px-4 py-2.5 shadow-sm hover:shadow-md transition-shadow">
-              <div className="w-9 h-9 bg-orange-500 rounded-xl flex items-center justify-center flex-shrink-0">
-                <span className="text-black font-black text-sm">{profile?.username?.charAt(0).toUpperCase() || 'U'}</span>
-              </div>
-              <div className="text-left">
-                <p className="text-sm font-black text-gray-900 leading-tight">{profile?.username || 'User'}</p>
-                <p className="text-xs text-gray-400 truncate max-w-[140px]">{profile?.email}</p>
-              </div>
-              <svg className="w-4 h-4 text-gray-400 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </Link>
-
-          </div>
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:ml-60">
+        {/* Phone top bar */}
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-black px-5 py-3 lg:hidden">
+          <button onClick={() => setOpen(true)} aria-label="Open menu" className="-ml-2 p-2 text-white hover:text-brand">
+            <Menu size={24} />
+          </button>
+          <Logo />
+          <Link href="/profile" aria-label="Your profile"><Initial name={profile?.username} /></Link>
         </header>
 
-        {/* Page content */}
-        <main className="flex-1 px-6 pb-8">{children}</main>
+        <main className="flex-1 px-5 pb-28 pt-6 md:px-8 lg:pt-8">{children}</main>
       </div>
     </div>
   );
+}
+
+function Initial({ name = 'U' }: { name?: string }) {
+  return <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center bg-brand font-display text-xl text-black">{name.charAt(0).toUpperCase()}</span>;
 }

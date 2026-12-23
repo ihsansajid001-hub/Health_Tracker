@@ -39,27 +39,27 @@ export default function MedicalDisclaimer({ onAccept, onDecline }: MedicalDiscla
 
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="bg-surface max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="sticky top-0 bg-gradient-to-r from-red-500 to-orange-500 p-6 rounded-t-2xl">
+        <div className="sticky top-0 bg-red-700 p-6">
           <div className="flex items-center space-x-3">
             <AlertTriangle size={32} className="text-white" />
-            <h2 className="text-2xl font-bold text-white">
+            <h2 className="text-2xl text-white">
               Important Medical Disclaimer
             </h2>
           </div>
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-4 text-gray-700 dark:text-gray-300">
-          <div className="bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500 p-4 rounded">
-            <p className="font-semibold text-red-700 dark:text-red-400">
+        <div className="p-6 space-y-4 text-ink">
+          <div className="bg-red-500/10 border-l-4 border-red-500 p-4">
+            <p className="font-semibold text-red-400">
               ⚠️ THIS APP IS NOT A SUBSTITUTE FOR PROFESSIONAL MEDICAL ADVICE
             </p>
           </div>
 
           <div className="space-y-3">
-            <h3 className="font-bold text-lg text-gray-900 dark:text-white">
+            <h3 className="text-lg text-ink">
               Please Read Carefully:
             </h3>
 
@@ -88,7 +88,7 @@ export default function MedicalDisclaimer({ onAccept, onDecline }: MedicalDiscla
                 <li>Loss of consciousness or severe dizziness</li>
                 <li>Any medical emergency</li>
               </ul>
-              <p className="font-bold text-red-600 dark:text-red-400">
+              <p className="font-bold text-red-400">
                 CALL 911 IMMEDIATELY - Do not rely on this app
               </p>
 
@@ -124,7 +124,7 @@ export default function MedicalDisclaimer({ onAccept, onDecline }: MedicalDiscla
             </div>
           </div>
 
-          <div className="bg-orange-50 dark:bg-blue-900/20 border-l-4 border-orange-500 p-4 rounded">
+          <div className="bg-brand/10 border-l-4 border-brand p-4">
             <p className="text-sm">
               <strong>Crisis Resources:</strong> If you're experiencing a mental health crisis:
               <br />
@@ -138,22 +138,22 @@ export default function MedicalDisclaimer({ onAccept, onDecline }: MedicalDiscla
         </div>
 
         {/* Footer */}
-        <div className="sticky bottom-0 bg-gray-50 dark:bg-gray-900 p-6 rounded-b-2xl border-t border-gray-200 dark:border-gray-700">
+        <div className="sticky bottom-0 bg-raised p-6 border-t border-line">
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               onClick={handleDecline}
-              className="flex-1 px-6 py-3 border-2 border-gray-300 dark:border-gray-600 rounded-lg font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              className="flex-1 px-6 py-3 border-2 border-line font-semibold text-ink hover:bg-line transition-colors"
             >
               I Do Not Accept
             </button>
             <button
               onClick={handleAccept}
-              className="flex-1 px-6 py-3 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg font-semibold hover:shadow-lg transform hover:scale-[1.02] transition-all"
+              className="flex-1 px-6 py-3 bg-brand text-black font-semibold transition-all"
             >
               I Understand and Accept
             </button>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-3 text-center">
+          <p className="text-xs text-muted mt-3 text-center">
             By accepting, you acknowledge that you have read and understood this disclaimer
           </p>
         </div>

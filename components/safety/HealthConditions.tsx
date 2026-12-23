@@ -36,11 +36,11 @@ function Choices({ title, options, selected, onChange }: {
 }) {
   return (
     <fieldset>
-      <legend className="text-sm font-bold text-gray-700 mb-3">{title}</legend>
+      <legend className="text-sm font-bold text-ink mb-3">{title}</legend>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
         {options.map(o => (
-          <label key={o.value} className="flex items-center gap-2.5 p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 cursor-pointer has-[:checked]:border-orange-400 has-[:checked]:bg-orange-50">
-            <input type="checkbox" className="accent-orange-500" checked={selected.includes(o.value)}
+          <label key={o.value} className="flex items-center gap-2.5 p-3 bg-raised border border-line text-sm font-semibold text-ink cursor-pointer has-[:checked]:border-orange-400 has-[:checked]:bg-orange-50">
+            <input type="checkbox" className="accent-brand" checked={selected.includes(o.value)}
               onChange={e => onChange(e.target.checked ? [...selected, o.value] : selected.filter(v => v !== o.value))} />
             {o.label}
           </label>
@@ -85,7 +85,7 @@ export default function HealthConditions() {
 
   return (
     <div className="space-y-7">
-      <p className="text-sm text-gray-600 leading-relaxed">
+      <p className="text-sm text-muted leading-relaxed">
         Pick anything that applies to you. The exercise library then blocks unsuitable exercises, and food search warns
         you about listed allergens. Only your account can read this.
       </p>
@@ -93,16 +93,16 @@ export default function HealthConditions() {
         <>
           <Choices title="Health conditions" options={CONDITIONS} selected={conditions} onChange={setConditions} />
           <Choices title="Food allergies" options={ALLERGIES} selected={allergies} onChange={setAllergies} />
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-muted">
             These checks can miss things. Always read the food label, and ask your doctor before starting to exercise.
           </p>
           <button onClick={save} disabled={saving}
-            className="px-7 py-3 bg-orange-500 hover:bg-orange-600 text-white font-black rounded-2xl transition-colors disabled:opacity-50">
+            className="px-7 py-3 bg-brand hover:bg-brand-dark text-black font-black transition-colors disabled:opacity-50">
             {saving ? 'Saving…' : 'Save'}
           </button>
         </>
       )}
-      {message && <p role="status" className="text-sm font-bold text-gray-700">{message}</p>}
+      {message && <p role="status" className="text-sm font-bold text-ink">{message}</p>}
     </div>
   );
 }

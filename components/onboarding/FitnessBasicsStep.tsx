@@ -67,17 +67,17 @@ export default function FitnessBasicsStep({ data, setData, onNext, onBack }: Fit
     <div className="space-y-6">
       <div className="text-center mb-8">
         <div className="text-6xl mb-4">🏋️</div>
-        <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+        <h2 className="text-3xl text-ink mb-2">
           Your Fitness Level
         </h2>
-        <p className="text-gray-600 dark:text-gray-400">
+        <p className="text-muted">
           Help us create the perfect workout plan for you
         </p>
       </div>
 
       <div className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+          <label className="block text-sm font-medium text-ink mb-3">
             Current Fitness Level
           </label>
           <div className="grid gap-3">
@@ -85,19 +85,19 @@ export default function FitnessBasicsStep({ data, setData, onNext, onBack }: Fit
               <button
                 key={level.value}
                 onClick={() => setData({ ...data, fitness_level: level.value })}
-                className={`p-4 border-2 rounded-lg text-left transition-colors ${
+                className={`p-4 border-2 text-left transition-colors ${
                   data.fitness_level === level.value
-                    ? 'border-orange-500 bg-orange-50 dark:bg-blue-900/20'
-                    : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
+                    ? 'border-brand bg-brand/10'
+                    : 'border-line hover:border-faint'
                 }`}
               >
                 <div className="flex items-center space-x-3">
                   <span className="text-2xl">{level.icon}</span>
                   <div>
-                    <div className="font-semibold text-gray-900 dark:text-white">
+                    <div className="font-semibold text-ink">
                       {level.title}
                     </div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                    <div className="text-sm text-muted">
                       {level.description}
                     </div>
                   </div>
@@ -106,12 +106,12 @@ export default function FitnessBasicsStep({ data, setData, onNext, onBack }: Fit
             ))}
           </div>
           {errors.fitness_level && (
-            <p className="text-red-500 text-sm mt-1">{errors.fitness_level}</p>
+            <p className="text-red-400 text-sm mt-1">{errors.fitness_level}</p>
           )}
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-ink mb-2">
             Workout Days Per Week: {data.workout_days_per_week || 3} days
           </label>
           <input
@@ -120,20 +120,20 @@ export default function FitnessBasicsStep({ data, setData, onNext, onBack }: Fit
             max="7"
             value={data.workout_days_per_week || 3}
             onChange={(e) => setData({ ...data, workout_days_per_week: parseInt(e.target.value) })}
-            className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer"
+            className="w-full h-2 bg-raised appearance-none cursor-pointer"
           />
-          <div className="flex justify-between text-xs text-gray-500 mt-1">
+          <div className="flex justify-between text-xs text-muted mt-1">
             <span>1 day</span>
             <span>4 days</span>
             <span>7 days</span>
           </div>
           {errors.workout_days_per_week && (
-            <p className="text-red-500 text-sm mt-1">{errors.workout_days_per_week}</p>
+            <p className="text-red-400 text-sm mt-1">{errors.workout_days_per_week}</p>
           )}
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+          <label className="block text-sm font-medium text-ink mb-3">
             Preferred Workout Time
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -141,15 +141,15 @@ export default function FitnessBasicsStep({ data, setData, onNext, onBack }: Fit
               <button
                 key={time.value}
                 onClick={() => setData({ ...data, preferred_workout_time: time.value })}
-                className={`p-3 border-2 rounded-lg text-left transition-colors ${
+                className={`p-3 border-2 text-left transition-colors ${
                   data.preferred_workout_time === time.value
-                    ? 'border-orange-500 bg-orange-50 dark:bg-blue-900/20'
-                    : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
+                    ? 'border-brand bg-brand/10'
+                    : 'border-line hover:border-faint'
                 }`}
               >
                 <div className="flex items-center space-x-2">
                   <span className="text-xl">{time.icon}</span>
-                  <span className="font-medium text-gray-900 dark:text-white">
+                  <span className="font-medium text-ink">
                     {time.label}
                   </span>
                 </div>
@@ -157,29 +157,29 @@ export default function FitnessBasicsStep({ data, setData, onNext, onBack }: Fit
             ))}
           </div>
           {errors.preferred_workout_time && (
-            <p className="text-red-500 text-sm mt-1">{errors.preferred_workout_time}</p>
+            <p className="text-red-400 text-sm mt-1">{errors.preferred_workout_time}</p>
           )}
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-ink mb-2">
             Any injuries or limitations? (Optional)
           </label>
           <textarea
             value={data.injuries_limitations || ''}
             onChange={(e) => setData({ ...data, injuries_limitations: e.target.value })}
             placeholder="e.g., knee injury, back problems, etc."
-            className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white resize-none"
+            className="w-full px-4 py-3 border border-line bg-surface text-ink resize-none"
             rows={3}
           />
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-muted mt-1">
             This helps us recommend safe exercises for you
           </p>
         </div>
 
-        <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-          <h4 className="font-semibold text-green-900 dark:text-green-100 mb-2">Fitness Benefits</h4>
-          <div className="text-sm text-green-800 dark:text-green-200 space-y-1">
+        <div className="bg-green-500/10 p-4">
+          <h4 className="font-semibold text-green-400 mb-2">Fitness Benefits</h4>
+          <div className="text-sm text-green-400 space-y-1">
             <p>• Bodyweight exercises require no equipment</p>
             <p>• Progressive difficulty based on your level</p>
             <p>• Safety checks for medical conditions</p>
@@ -191,13 +191,13 @@ export default function FitnessBasicsStep({ data, setData, onNext, onBack }: Fit
       <div className="flex space-x-3 pt-6">
         <button
           onClick={onBack}
-          className="flex-1 py-3 px-6 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+          className="flex-1 py-3 px-6 border-2 border-line text-ink font-semibold hover:bg-line transition-colors"
         >
           ← Back
         </button>
         <button
           onClick={handleNext}
-          className="flex-1 py-3 px-6 bg-gradient-to-r from-orange-500 to-purple-600 text-white rounded-lg font-semibold hover:from-orange-500 hover:to-purple-700 transition-colors"
+          className="flex-1 py-3 px-6 bg-brand text-black font-semibold transition-colors"
         >
           Next →
         </button>

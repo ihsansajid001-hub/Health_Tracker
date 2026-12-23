@@ -100,49 +100,49 @@ export default function SnoringDetection() {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-muted">
         Listens for loud, low sounds that could be snoring. Nothing is recorded or sent anywhere, and the results disappear when you leave this page.
       </p>
 
-      <div className="text-center bg-gray-50 rounded-2xl p-8">
+      <div className="text-center bg-raised p-8">
         <div className="relative w-28 h-28 mx-auto mb-4 flex items-center justify-center">
-          <div className={`absolute inset-0 rounded-full transition-transform ${listening ? 'bg-orange-200' : 'bg-gray-200'}`}
+          <div className={`absolute inset-0 rounded-full transition-transform ${listening ? 'bg-brand/20' : 'bg-raised'}`}
             style={{ transform: `scale(${0.5 + level / 200})` }} />
-          <Mic size={30} className={`relative ${listening ? 'text-orange-600' : 'text-gray-400'}`} />
+          <Mic size={30} className={`relative ${listening ? 'text-brand' : 'text-muted'}`} />
         </div>
-        <p className="text-4xl font-black text-gray-900 tabular-nums mb-5">{formatTime(seconds)}</p>
+        <p className="text-4xl font-display text-ink tabular-nums mb-5">{formatTime(seconds)}</p>
         {listening ? (
           <button onClick={() => stopRef.current?.()}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-gray-900 hover:bg-gray-800 text-white rounded-2xl text-sm font-black">
+            className="inline-flex items-center gap-2 px-6 py-3 bg-brand hover:bg-brand-dark text-black text-sm font-black">
             <Square size={16} /> Stop
           </button>
         ) : (
           <button onClick={start} disabled={starting}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white rounded-2xl text-sm font-black">
+            className="inline-flex items-center gap-2 px-6 py-3 bg-brand hover:bg-brand-dark disabled:opacity-60 text-black text-sm font-black">
             <Mic size={16} /> {starting ? 'Starting…' : 'Start listening'}
           </button>
         )}
-        {error && <p role="alert" className="text-sm font-semibold text-red-600 mt-4">{error}</p>}
+        {error && <p role="alert" className="text-sm font-semibold text-red-400 mt-4">{error}</p>}
       </div>
 
       {seconds > 0 && (
         <div>
           <div className="grid grid-cols-2 gap-3 mb-4">
-            <div className="p-4 rounded-2xl border border-gray-100 text-center">
-              <p className="text-2xl font-black text-gray-900">{summary.count}</p>
-              <p className="text-xs font-semibold text-gray-500">Possible snores</p>
+            <div className="p-4 border border-line text-center">
+              <p className="text-2xl font-black text-ink">{summary.count}</p>
+              <p className="text-xs font-semibold text-muted">Possible snores</p>
             </div>
-            <div className="p-4 rounded-2xl border border-gray-100 text-center">
-              <p className="text-2xl font-black text-gray-900">{formatTime(summary.seconds)}</p>
-              <p className="text-xs font-semibold text-gray-500">Total time</p>
+            <div className="p-4 border border-line text-center">
+              <p className="text-2xl font-black text-ink">{formatTime(summary.seconds)}</p>
+              <p className="text-xs font-semibold text-muted">Total time</p>
             </div>
           </div>
           {summary.count > 0 && (
             <ul className="space-y-2 max-h-48 overflow-y-auto" aria-label="Latest possible snores">
               {summary.events.slice(-10).reverse().map(e => (
-                <li key={e.start} className="flex justify-between bg-gray-50 rounded-xl px-4 py-2.5 text-sm">
-                  <span className="font-semibold text-gray-700">After {formatTime(e.start)}</span>
-                  <span className="text-gray-500">{(e.end - e.start).toFixed(1)} seconds</span>
+                <li key={e.start} className="flex justify-between bg-raised px-4 py-2.5 text-sm">
+                  <span className="font-semibold text-ink">After {formatTime(e.start)}</span>
+                  <span className="text-muted">{(e.end - e.start).toFixed(1)} seconds</span>
                 </li>
               ))}
             </ul>
@@ -150,7 +150,7 @@ export default function SnoringDetection() {
         </div>
       )}
 
-      <ul className="text-xs text-gray-500 space-y-1.5 bg-orange-50 rounded-2xl p-4">
+      <ul className="text-xs text-muted space-y-1.5 bg-brand/10 p-4">
         <li>• Keep this page open, the screen on and the device plugged in.</li>
         <li>• Place it about a metre from your bed. Talking, traffic and pets can be counted by mistake.</li>
         <li>• This is not a medical test. See a doctor if you snore loudly often, gasp in your sleep or feel tired all day.</li>

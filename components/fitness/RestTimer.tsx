@@ -56,9 +56,9 @@ export default function RestTimer() {
       {/* Ring */}
       <div className="relative flex items-center justify-center" style={{ height: 220 }}>
         <svg width="220" height="220" style={{ transform: 'rotate(-90deg)', position: 'absolute' }}>
-          <circle cx="110" cy="110" r={R} fill="none" stroke="#F3F4F6" strokeWidth="8" />
+          <circle cx="110" cy="110" r={R} fill="none" stroke="#303030" strokeWidth="8" />
           <circle cx="110" cy="110" r={R} fill="none"
-            stroke={done ? '#10B981' : '#111827'}
+            stroke={done ? '#10B981' : '#FDE800'}
             strokeWidth="8"
             strokeDasharray={circ}
             strokeDashoffset={circ * (1 - pct / 100)}
@@ -67,10 +67,10 @@ export default function RestTimer() {
           />
         </svg>
         <div className="relative z-10 text-center">
-          <p className={`text-[52px] font-black tabular-nums leading-none ${done ? 'text-emerald-500' : 'text-gray-900'}`}>
+          <p className={`text-[52px] font-black tabular-nums leading-none ${done ? 'text-green-400' : 'text-ink'}`}>
             {fmt(timeLeft)}
           </p>
-          <p className="text-[12px] font-semibold text-gray-400 mt-1">
+          <p className="text-[12px] font-semibold text-muted mt-1">
             {done ? '✓ Rest complete' : active ? 'Resting…' : 'Ready'}
           </p>
         </div>
@@ -80,10 +80,10 @@ export default function RestTimer() {
       <div className="grid grid-cols-4 gap-2">
         {PRESETS.map(s => (
           <button key={s} onClick={() => pick(s)}
-            className={`py-2 rounded-xl text-[12px] font-black transition-all ${
+            className={`py-2 text-[12px] font-black transition-all ${
               restTime === s && !active
-                ? 'bg-gray-900 text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                ? 'bg-brand text-black'
+                : 'bg-raised text-muted hover:bg-line'
             }`}>
             {s}s
           </button>
@@ -94,13 +94,13 @@ export default function RestTimer() {
       {!active && !done && (
         <div className="flex items-center justify-center gap-4">
           <button onClick={() => adjust(-10)}
-            className="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors">
-            <Minus size={16} className="text-gray-600" />
+            className="w-10 h-10 bg-raised hover:bg-line flex items-center justify-center transition-colors">
+            <Minus size={16} className="text-muted" />
           </button>
-          <span className="text-[15px] font-black text-gray-700 w-16 text-center">{restTime}s</span>
+          <span className="text-[15px] font-black text-ink w-16 text-center">{restTime}s</span>
           <button onClick={() => adjust(10)}
-            className="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors">
-            <Plus size={16} className="text-gray-600" />
+            className="w-10 h-10 bg-raised hover:bg-line flex items-center justify-center transition-colors">
+            <Plus size={16} className="text-muted" />
           </button>
         </div>
       )}
@@ -109,22 +109,22 @@ export default function RestTimer() {
       <div className="flex items-center justify-center gap-3">
         {!active ? (
           <button onClick={start}
-            className="flex items-center gap-2 px-8 py-3 bg-gray-900 hover:bg-gray-800 text-white rounded-xl text-[13px] font-black transition-all active:scale-[0.97]">
+            className="flex items-center gap-2 px-8 py-3 bg-brand hover:bg-brand-dark text-black text-[13px] font-black transition-all">
             <Play size={15} fill="currentColor" /> Start
           </button>
         ) : (
           <button onClick={pause}
-            className="flex items-center gap-2 px-8 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-[13px] font-black transition-all active:scale-[0.97]">
+            className="flex items-center gap-2 px-8 py-3 bg-warn hover:bg-warn text-black text-[13px] font-black transition-all">
             <Pause size={15} /> Pause
           </button>
         )}
         <button onClick={reset}
-          className="w-11 h-11 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors">
-          <RotateCcw size={16} className="text-gray-600" />
+          className="w-11 h-11 bg-raised hover:bg-line flex items-center justify-center transition-colors">
+          <RotateCcw size={16} className="text-muted" />
         </button>
       </div>
 
-      <p className="text-center text-[11px] text-gray-400">
+      <p className="text-center text-[11px] text-muted">
         Rest between sets to maximise performance and prevent injury
       </p>
     </div>

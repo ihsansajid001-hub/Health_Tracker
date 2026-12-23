@@ -45,12 +45,12 @@ export default function AchievementCard() {
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
-      case 'sleep': return <Calendar size={16} className="text-orange-500" />;
-      case 'fitness': return <Zap size={16} className="text-red-500" />;
-      case 'nutrition': return <Target size={16} className="text-orange-500" />;
-      case 'mental': return <Star size={16} className="text-orange-500" />;
-      case 'hydration': return <Award size={16} className="text-orange-500" />;
-      default: return <Trophy size={16} className="text-yellow-500" />;
+      case 'sleep': return <Calendar size={16} className="text-brand" />;
+      case 'fitness': return <Zap size={16} className="text-red-400" />;
+      case 'nutrition': return <Target size={16} className="text-brand" />;
+      case 'mental': return <Star size={16} className="text-brand" />;
+      case 'hydration': return <Award size={16} className="text-brand" />;
+      default: return <Trophy size={16} className="text-warn" />;
     }
   };
 
@@ -64,11 +64,11 @@ export default function AchievementCard() {
 
   if (loading) {
     return (
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 animate-pulse">
-        <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-32 mb-4"></div>
+      <div className="bg-surface p-6 animate-pulse">
+        <div className="h-6 bg-raised w-32 mb-4"></div>
         <div className="space-y-3">
           {[...Array(3)].map((_, i) => (
-            <div key={i} className="h-16 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
+            <div key={i} className="h-16 bg-raised"></div>
           ))}
         </div>
       </div>
@@ -76,16 +76,16 @@ export default function AchievementCard() {
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6">
+    <div className="bg-surface p-6">
       <div className="flex items-center space-x-2 mb-4">
-        <Trophy size={24} className="text-yellow-500" />
-        <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+        <Trophy size={24} className="text-warn" />
+        <h3 className="text-xl text-ink">
           Recent Achievements
         </h3>
       </div>
 
       {achievements.length === 0 ? (
-        <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+        <div className="text-center py-8 text-muted">
           <Trophy size={48} className="mx-auto mb-3 opacity-50" />
           <p className="text-sm">Complete activities to unlock achievements!</p>
         </div>
@@ -94,21 +94,21 @@ export default function AchievementCard() {
           {achievements.map((achievement) => (
             <div
               key={achievement.id}
-              className="flex items-center space-x-3 p-3 bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-yellow-900/20 dark:to-orange-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800"
+              className="flex items-center space-x-3 p-3 bg-brand/10 border border-warn/40"
             >
               <div className="text-2xl">{achievement.icon}</div>
               <div className="flex-1">
                 <div className="flex items-center space-x-2 mb-1">
-                  <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
+                  <h4 className="font-semibold text-ink text-sm">
                     {achievement.title}
                   </h4>
                   {getCategoryIcon(achievement.category)}
                 </div>
-                <p className="text-xs text-gray-600 dark:text-gray-400">
+                <p className="text-xs text-muted">
                   {achievement.description}
                 </p>
               </div>
-              <div className="text-xs text-gray-500 dark:text-gray-400">
+              <div className="text-xs text-muted">
                 {formatDate(achievement.unlocked_at)}
               </div>
             </div>
@@ -116,7 +116,7 @@ export default function AchievementCard() {
           
           {achievements.length > 0 && (
             <div className="text-center pt-2">
-              <button className="text-sm text-yellow-600 dark:text-yellow-400 hover:text-yellow-700 dark:hover:text-yellow-300 font-medium">
+              <button className="text-sm text-warn hover:text-warn font-medium">
                 View all achievements
               </button>
             </div>

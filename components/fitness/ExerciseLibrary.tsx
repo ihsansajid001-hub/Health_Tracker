@@ -11,9 +11,9 @@ interface ExerciseLibraryProps {
 }
 
 const DIFFICULTY_STYLES: Record<string, { pill: string; dot: string }> = {
-  beginner:     { pill: 'bg-emerald-50 text-emerald-600 border border-emerald-100',  dot: 'bg-emerald-400' },
-  intermediate: { pill: 'bg-amber-50 text-amber-600 border border-amber-100',        dot: 'bg-amber-400' },
-  advanced:     { pill: 'bg-red-50 text-red-600 border border-red-100',              dot: 'bg-red-400' },
+  beginner:     { pill: 'bg-green-500/10 text-green-400 border border-green-500/40',  dot: 'bg-emerald-400' },
+  intermediate: { pill: 'bg-warn/10 text-warn border border-warn/40',        dot: 'bg-warn' },
+  advanced:     { pill: 'bg-red-500/10 text-red-400 border border-red-500/40',              dot: 'bg-red-400' },
 };
 
 export default function ExerciseLibrary({ userConditions = [], onStartExercise }: ExerciseLibraryProps) {
@@ -32,10 +32,10 @@ export default function ExerciseLibrary({ userConditions = [], onStartExercise }
       <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
         {exercisesData.categories.map(cat => (
           <button key={cat.id} onClick={() => setCategory(cat.id)}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12px] font-bold whitespace-nowrap transition-all ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 text-[12px] font-bold whitespace-nowrap transition-all ${
               category === cat.id
-                ? 'bg-gray-900 text-white shadow-sm'
-                : 'bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700'
+                ? 'bg-brand text-black'
+                : 'bg-raised text-muted hover:bg-line hover:text-ink'
             }`}>
             <span>{cat.icon}</span>
             <span>{cat.name}</span>
@@ -47,10 +47,10 @@ export default function ExerciseLibrary({ userConditions = [], onStartExercise }
       <div className="flex gap-2">
         {['all', 'beginner', 'intermediate', 'advanced'].map(d => (
           <button key={d} onClick={() => setDifficulty(d)}
-            className={`px-3.5 py-1.5 rounded-xl text-[12px] font-bold capitalize transition-all ${
+            className={`px-3.5 py-1.5 text-[12px] font-bold capitalize transition-all ${
               difficulty === d
-                ? 'bg-gray-900 text-white'
-                : 'bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700'
+                ? 'bg-brand text-black'
+                : 'bg-raised text-muted hover:bg-line hover:text-ink'
             }`}>
             {d}
           </button>
@@ -73,47 +73,47 @@ export default function ExerciseLibrary({ userConditions = [], onStartExercise }
 
           return (
             <div key={ex.id}
-              className={`bg-white rounded-2xl border border-gray-100 overflow-hidden transition-all hover:shadow-md hover:-translate-y-0.5 ${blocked ? 'opacity-60' : ''}`}>
+              className={`bg-surface border border-line overflow-hidden transition-all ${blocked ? 'opacity-60' : ''}`}>
 
               {/* Header */}
-              <div className="px-4 pt-4 pb-3 border-b border-gray-50">
+              <div className="px-4 pt-4 pb-3 border-b border-line">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-[14px] font-black text-gray-900 leading-snug">{ex.name}</h3>
-                  <span className={`flex-shrink-0 flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black capitalize ${ds.pill}`}>
+                  <h3 className="text-[14px] text-ink leading-snug">{ex.name}</h3>
+                  <span className={`flex-shrink-0 flex items-center gap-1 px-2 py-0.5 text-[11px] font-black capitalize ${ds.pill}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${ds.dot}`} />
                     {ex.difficulty}
                   </span>
                 </div>
-                <p className="text-[11px] text-gray-500 mt-1.5 leading-relaxed line-clamp-2">{ex.instructions}</p>
+                <p className="text-[11px] text-muted mt-1.5 leading-relaxed line-clamp-2">{ex.instructions}</p>
               </div>
 
               {/* Stats */}
               <div className="px-4 py-3 space-y-3">
                 <div className="grid grid-cols-2 gap-2">
                   {ex.reps && (
-                    <div className="bg-gray-50 rounded-xl px-3 py-2">
-                      <p className="text-[9px] font-black uppercase text-gray-400 mb-0.5">Reps</p>
-                      <p className="text-[13px] font-black text-gray-900">{ex.reps}</p>
+                    <div className="bg-raised px-3 py-2">
+                      <p className="text-[9px] font-black uppercase text-muted mb-0.5">Reps</p>
+                      <p className="text-[13px] font-black text-ink">{ex.reps}</p>
                     </div>
                   )}
                   {ex.sets && (
-                    <div className="bg-gray-50 rounded-xl px-3 py-2">
-                      <p className="text-[9px] font-black uppercase text-gray-400 mb-0.5">Sets</p>
-                      <p className="text-[13px] font-black text-gray-900">{ex.sets}</p>
+                    <div className="bg-raised px-3 py-2">
+                      <p className="text-[9px] font-black uppercase text-muted mb-0.5">Sets</p>
+                      <p className="text-[13px] font-black text-ink">{ex.sets}</p>
                     </div>
                   )}
-                  <div className="bg-gray-50 rounded-xl px-3 py-2 flex items-center gap-1.5">
-                    <Clock size={11} className="text-gray-400 flex-shrink-0" />
+                  <div className="bg-raised px-3 py-2 flex items-center gap-1.5">
+                    <Clock size={11} className="text-muted flex-shrink-0" />
                     <div>
-                      <p className="text-[9px] font-black uppercase text-gray-400">Duration</p>
-                      <p className="text-[13px] font-black text-gray-900">{ex.duration}s</p>
+                      <p className="text-[9px] font-black uppercase text-muted">Duration</p>
+                      <p className="text-[13px] font-black text-ink">{ex.duration}s</p>
                     </div>
                   </div>
-                  <div className="bg-orange-50 rounded-xl px-3 py-2 flex items-center gap-1.5">
-                    <Flame size={11} className="text-orange-400 flex-shrink-0" />
+                  <div className="bg-brand/10 px-3 py-2 flex items-center gap-1.5">
+                    <Flame size={11} className="text-brand flex-shrink-0" />
                     <div>
-                      <p className="text-[9px] font-black uppercase text-orange-400">Calories</p>
-                      <p className="text-[13px] font-black text-gray-900">{ex.calories} cal</p>
+                      <p className="text-[9px] font-black uppercase text-brand">Calories</p>
+                      <p className="text-[13px] font-black text-ink">{ex.calories} cal</p>
                     </div>
                   </div>
                 </div>
@@ -121,7 +121,7 @@ export default function ExerciseLibrary({ userConditions = [], onStartExercise }
                 {/* Muscles */}
                 <div className="flex flex-wrap gap-1">
                   {ex.targetMuscles.map(m => (
-                    <span key={m} className="px-2 py-0.5 bg-orange-50 text-orange-500 text-[10px] font-bold rounded-lg border border-orange-100">
+                    <span key={m} className="px-2 py-0.5 bg-brand/10 text-brand text-[11px] font-bold border border-brand/40">
                       {m.replace('_', ' ')}
                     </span>
                   ))}
@@ -129,18 +129,18 @@ export default function ExerciseLibrary({ userConditions = [], onStartExercise }
 
                 {/* Safety */}
                 {blocked && (
-                  <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-100 rounded-xl">
-                    <ShieldAlert size={14} className="text-red-500 flex-shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-2 p-3 bg-red-500/10 border border-red-500/40">
+                    <ShieldAlert size={14} className="text-red-400 flex-shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-[11px] font-black text-red-600 mb-0.5">Not safe for you</p>
-                      <p className="text-[10px] text-red-500">{advice ?? 'Not advised with a health condition you listed.'}</p>
+                      <p className="text-[11px] font-black text-red-400 mb-0.5">Not safe for you</p>
+                      <p className="text-[11px] text-red-400">{advice ?? 'Not advised with a health condition you listed.'}</p>
                     </div>
                   </div>
                 )}
                 {!blocked && advice && (
-                  <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-100 rounded-xl">
-                    <AlertTriangle size={14} className="text-amber-500 flex-shrink-0 mt-0.5" />
-                    <p className="text-[10px] text-amber-600 font-semibold">{advice}</p>
+                  <div className="flex items-start gap-2 p-3 bg-warn/10 border border-warn/40">
+                    <AlertTriangle size={14} className="text-warn flex-shrink-0 mt-0.5" />
+                    <p className="text-[11px] text-warn font-semibold">{advice}</p>
                   </div>
                 )}
 
@@ -148,10 +148,10 @@ export default function ExerciseLibrary({ userConditions = [], onStartExercise }
                 <button
                   onClick={() => !blocked && onStartExercise?.(ex.id)}
                   disabled={blocked}
-                  className={`w-full py-2.5 rounded-xl text-[12px] font-black flex items-center justify-center gap-2 transition-all ${
+                  className={`w-full py-2.5 text-[12px] font-black flex items-center justify-center gap-2 transition-all ${
                     blocked
-                      ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                      : 'bg-gray-900 text-white hover:bg-gray-800 active:scale-[0.98]'
+                      ? 'bg-raised text-muted cursor-not-allowed'
+                      : 'bg-brand text-black hover:bg-brand-dark'
                   }`}>
                   <Play size={13} fill="currentColor" />
                   {blocked ? 'Not Available' : 'Start Exercise'}
@@ -163,7 +163,7 @@ export default function ExerciseLibrary({ userConditions = [], onStartExercise }
       </div>
 
       {exercises.length === 0 && (
-        <div className="text-center py-16 text-gray-400">
+        <div className="text-center py-16 text-muted">
           <p className="text-[13px] font-semibold">No exercises for this filter</p>
         </div>
       )}

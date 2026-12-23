@@ -52,14 +52,14 @@ export default function SettingsPage() {
     finally { setSaving(false); }
   };
 
-  const inputClass = "w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-gray-900 dark:text-white outline-none text-sm";
+  const inputClass = "w-full px-4 py-3 bg-raised border border-line focus:ring-2 focus:ring-brand focus:border-brand text-ink outline-none text-sm";
 
   if (loading) {
     return (
       <DashboardLayout>
         <div className="max-w-4xl mx-auto animate-pulse space-y-6">
-          <div className="h-32 bg-gray-100 dark:bg-gray-800 rounded-3xl" />
-          <div className="h-96 bg-gray-100 dark:bg-gray-800 rounded-3xl" />
+          <div className="h-32 bg-raised" />
+          <div className="h-96 bg-raised" />
         </div>
       </DashboardLayout>
     );
@@ -67,40 +67,39 @@ export default function SettingsPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-4xl mx-auto space-y-6 animate-fade-in">
+      <div className="max-w-4xl mx-auto space-y-6 stagger">
 
         {/* Page header */}
-        <div className="bg-gray-800 dark:bg-gray-700 rounded-3xl p-8 text-white relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-gray-700 dark:bg-gray-600 rounded-full blur-3xl opacity-40 translate-x-1/3 -translate-y-1/3 pointer-events-none" />
+        <div className="card border-l-4 border-l-brand p-6 md:p-8">
           <div className="relative z-10 flex items-center gap-5">
-            <div className="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center">
-              <Settings size={28} className="text-white" />
+            <div className="w-14 h-14 bg-brand flex items-center justify-center">
+              <Settings size={28} className="text-black" />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">// Dashboard</p>
-              <h1 className="text-3xl font-black">Settings</h1>
-              <p className="text-gray-400 text-sm mt-1">Manage your account and preferences</p>
+              <p className="text-[11px] font-black uppercase tracking-widest text-muted mb-1">Dashboard</p>
+              <h1 className="text-4xl md:text-5xl font-display">Settings</h1>
+              <p className="text-muted text-sm mt-1">Manage your account and preferences</p>
             </div>
           </div>
         </div>
 
         {/* Success message */}
         {message && (
-          <div className="p-4 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-2xl flex items-center gap-3">
-            <CheckCircle size={18} className="text-orange-500 flex-shrink-0" />
-            <span className="text-sm font-bold text-orange-600 dark:text-orange-400">{message}</span>
+          <div className="p-4 bg-brand/10 border border-brand/40 flex items-center gap-3">
+            <CheckCircle size={18} className="text-brand flex-shrink-0" />
+            <span className="text-sm font-bold text-brand">{message}</span>
           </div>
         )}
 
-        <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden">
+        <div className="bg-surface border border-line overflow-hidden">
           {/* Tab nav */}
-          <div className="flex border-b border-gray-100 dark:border-gray-800 overflow-x-auto">
+          <div className="flex border-b border-line overflow-x-auto">
             {settingsTabs.map(t => (
               <button key={t.id} onClick={() => setActiveTab(t.id)}
                 className={`flex items-center gap-2 px-6 py-4 text-sm font-bold whitespace-nowrap border-b-2 transition-all ${
                   activeTab === t.id
-                    ? 'border-orange-500 text-orange-500 dark:text-orange-400'
-                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                    ? 'border-brand text-brand'
+                    : 'border-transparent text-muted hover:text-ink'
                 }`}>
                 <t.icon size={16} />
                 {t.label}
@@ -123,12 +122,12 @@ export default function SettingsPage() {
                     { label: 'Daily Water Goal (ml)', key: 'daily_water_goal', type: 'number' },
                   ].map(f => (
                     <div key={f.key}>
-                      <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">{f.label}</label>
+                      <label className="block text-sm font-bold text-ink mb-2">{f.label}</label>
                       <input type={f.type} step={f.step} value={(profile as any)[f.key] || ''} onChange={e => setProfile({ ...profile, [f.key]: f.type === 'number' ? parseFloat(e.target.value) : e.target.value })} className={inputClass} />
                     </div>
                   ))}
                   <div>
-                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Gender</label>
+                    <label className="block text-sm font-bold text-ink mb-2">Gender</label>
                     <select value={profile.gender} onChange={e => setProfile({ ...profile, gender: e.target.value as UserProfile['gender'] })} className={inputClass}>
                       <option value="male">Male</option>
                       <option value="female">Female</option>
@@ -136,7 +135,7 @@ export default function SettingsPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Activity Level</label>
+                    <label className="block text-sm font-bold text-ink mb-2">Activity Level</label>
                     <select value={profile.activity_level} onChange={e => setProfile({ ...profile, activity_level: e.target.value })} className={inputClass}>
                       <option value="sedentary">Sedentary</option>
                       <option value="light">Light Activity</option>
@@ -148,7 +147,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex justify-end pt-2">
                   <button type="submit" disabled={saving}
-                    className="flex items-center gap-2 px-7 py-3 bg-orange-500 hover:bg-orange-600 text-white font-black rounded-2xl transition-all shadow-lg shadow-orange-500/25 hover:-translate-y-0.5 disabled:opacity-50">
+                    className="flex items-center gap-2 px-7 py-3 bg-brand hover:bg-brand-dark text-black font-black transition-all disabled:opacity-50">
                     <Save size={16} />
                     {saving ? 'Saving…' : 'Save Changes'}
                   </button>
@@ -160,9 +159,9 @@ export default function SettingsPage() {
 
             {activeTab === 'privacy' && (
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-4">// Privacy</p>
-                <div className="p-5 bg-gray-50 dark:bg-gray-800 rounded-2xl">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">Only your account can read your logs. If AI reports are set up, pressing “Create report” on the Analytics page sends your scores, streak, average sleep and workout minutes to Groq. Your name, notes and journal are never sent.</p>
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted mb-4">Privacy</p>
+                <div className="p-5 bg-raised">
+                  <p className="text-sm text-muted leading-relaxed">Only your account can read your logs. If AI reports are set up, pressing “Create report” on the Analytics page sends your scores, streak, average sleep and workout minutes to Groq. Your name, notes and journal are never sent.</p>
                 </div>
               </div>
             )}

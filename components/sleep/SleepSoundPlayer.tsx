@@ -70,9 +70,9 @@ export default function SleepSoundPlayer() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-gray-500">Choose one or more sounds, then press play.</p>
+        <p className="text-sm text-muted">Choose one or more sounds, then press play.</p>
         <button onClick={playPause} disabled={chosen === 0} aria-label={playing ? 'Pause sounds' : 'Play sounds'}
-          className="p-3 rounded-full bg-orange-500 hover:bg-orange-600 disabled:bg-gray-200 text-white transition-colors">
+          className="p-3 rounded-full bg-brand hover:bg-brand-dark disabled:bg-raised text-black transition-colors">
           {playing ? <Pause size={22} /> : <Play size={22} />}
         </button>
       </div>
@@ -84,18 +84,18 @@ export default function SleepSoundPlayer() {
           return (
             <div key={sound.id}>
               <button onClick={() => toggle(sound.id)} aria-pressed={selected}
-                className={`w-full p-4 rounded-2xl border text-sm font-bold transition-colors ${
-                  selected ? 'bg-orange-50 border-orange-400 text-gray-900' : 'bg-gray-50 border-gray-100 text-gray-600 hover:border-orange-200'
+                className={`w-full p-4 border text-sm font-bold transition-colors ${
+                  selected ? 'bg-brand/10 border-brand text-ink' : 'bg-raised border-line text-muted hover:border-brand/40'
                 }`}>
                 <span className="block text-2xl mb-1">{sound.icon}</span>
                 {sound.name}
               </button>
               {selected && (
-                <div className="mt-2 px-1 flex items-center gap-2 text-gray-400">
+                <div className="mt-2 px-1 flex items-center gap-2 text-muted">
                   <VolumeX size={14} />
                   <input type="range" min="0.05" max="1" step="0.05" value={volume} aria-label={`${sound.name} volume`}
                     onChange={e => setVolumes({ ...volumes, [sound.id]: Number(e.target.value) })}
-                    className="flex-1 min-w-0 accent-orange-500" />
+                    className="flex-1 min-w-0 accent-brand" />
                   <Volume2 size={14} />
                 </div>
               )}
@@ -105,23 +105,23 @@ export default function SleepSoundPlayer() {
       </div>
 
       {chosen > 0 && (
-        <div className="bg-gray-50 rounded-2xl p-4">
-          <p className="flex items-center gap-2 text-sm font-bold text-gray-700 mb-3"><Clock size={16} className="text-orange-500" /> Stop after</p>
+        <div className="bg-raised p-4">
+          <p className="flex items-center gap-2 text-sm font-bold text-ink mb-3"><Clock size={16} className="text-brand" /> Stop after</p>
           <div className="flex flex-wrap gap-2">
             {TIMERS.map(minutes => (
               <button key={minutes} onClick={() => pickTimer(minutes)} aria-pressed={timer === minutes}
-                className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors ${
-                  timer === minutes ? 'bg-orange-500 text-white' : 'bg-white text-gray-600 hover:bg-orange-50'
+                className={`px-4 py-2 text-sm font-bold transition-colors ${
+                  timer === minutes ? 'bg-brand text-black' : 'bg-surface text-muted hover:bg-brand/10'
                 }`}>
                 {minutes} min
               </button>
             ))}
           </div>
-          {playing && timer && stopsAt && <p className="text-xs text-gray-500 mt-3">Sounds will stop at {stopsAt}.</p>}
+          {playing && timer && stopsAt && <p className="text-xs text-muted mt-3">Sounds will stop at {stopsAt}.</p>}
         </div>
       )}
 
-      <p className="text-xs text-gray-400">Keep this page open while you listen, and keep the volume low.</p>
+      <p className="text-xs text-muted">Keep this page open while you listen, and keep the volume low.</p>
     </div>
   );
 }

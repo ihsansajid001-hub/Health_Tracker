@@ -7,15 +7,15 @@ import { supabase } from '@/lib/supabase/client';
 import { FASTING_PLANS, fastingSafety, fastingStatus } from '@/lib/fasting';
 
 const difficultyStyle = {
-  beginner: 'bg-green-100 text-green-700',
-  intermediate: 'bg-amber-100 text-amber-700',
-  advanced: 'bg-red-100 text-red-700',
+  beginner: 'bg-green-500/10 text-green-400',
+  intermediate: 'bg-warn/10 text-warn',
+  advanced: 'bg-red-500/10 text-red-400',
 };
 
 const PHASES = {
-  fasting: { label: 'Fasting', color: 'bg-orange-500', next: 'until you can eat' },
+  fasting: { label: 'Fasting', color: 'bg-brand', next: 'until you can eat' },
   eating: { label: 'Eating window', color: 'bg-green-500', next: 'left to eat' },
-  complete: { label: 'Finished', color: 'bg-purple-500', next: '' },
+  complete: { label: 'Finished', color: 'bg-brand', next: '' },
 };
 
 const formatTime = (seconds: number) =>
@@ -77,7 +77,7 @@ export default function FastingTimer() {
   return (
     <div className="space-y-6">
       {safety?.blocked && (
-        <div role="alert" className="flex items-start gap-3 bg-red-50 border border-red-100 rounded-2xl p-5 text-sm text-red-800">
+        <div role="alert" className="flex items-start gap-3 bg-red-500/10 border border-red-500/40 p-5 text-sm text-red-400">
           <ShieldAlert size={20} className="flex-shrink-0" />
           <div>
             <p className="font-black">{safety.blocked}</p>
@@ -86,7 +86,7 @@ export default function FastingTimer() {
         </div>
       )}
       {(safety?.caution || failed) && !safety?.blocked && (
-        <p className="flex items-start gap-3 bg-amber-50 border border-amber-100 rounded-2xl p-4 text-sm font-semibold text-amber-800">
+        <p className="flex items-start gap-3 bg-warn/10 border border-warn/40 p-4 text-sm font-semibold text-warn">
           <ShieldAlert size={18} className="flex-shrink-0" />
           {safety?.caution ?? 'We could not load your health details, so please read the safety notes below before you start.'}
         </p>
@@ -96,51 +96,51 @@ export default function FastingTimer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {FASTING_PLANS.map(p => (
             <button key={p.id} onClick={() => { stop(); setPlanId(p.id); }} disabled={running} aria-pressed={p.id === planId}
-              className={`text-left p-4 rounded-2xl border-2 transition-all disabled:cursor-not-allowed ${
-                p.id === planId ? 'border-orange-400 bg-orange-50' : 'border-gray-100 bg-white hover:border-orange-200 disabled:opacity-50'
+              className={`text-left p-4 border-2 transition-all disabled:cursor-not-allowed ${
+                p.id === planId ? 'border-brand bg-brand/10' : 'border-line bg-surface hover:border-brand/40 disabled:opacity-50'
               }`}>
               <span className="flex items-center justify-between mb-2">
-                <span className="font-black text-gray-900">{p.name}</span>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${difficultyStyle[p.difficulty]}`}>{p.difficulty}</span>
+                <span className="font-black text-ink">{p.name}</span>
+                <span className={`text-[11px] font-bold px-2 py-0.5 ${difficultyStyle[p.difficulty]}`}>{p.difficulty}</span>
               </span>
-              <span className="block text-xs text-gray-500">{p.description}</span>
+              <span className="block text-xs text-muted">{p.description}</span>
             </button>
           ))}
         </div>
       )}
 
       {(!safety?.blocked || running) && (
-        <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 text-center">
-          <span className={`inline-block px-4 py-1.5 rounded-full text-white text-sm font-black mb-6 ${status ? PHASES[status.phase].color : 'bg-gray-400'}`}>
+        <div className="bg-surface border border-line p-8 text-center">
+          <span className={`inline-block px-4 py-1.5 text-black text-sm font-black mb-6 ${status ? PHASES[status.phase].color : 'bg-faint'}`}>
             {status ? PHASES[status.phase].label : 'Not started'}
           </span>
-          <p className="text-5xl sm:text-6xl font-black text-gray-900 tabular-nums tracking-tight">
+          <p className="text-5xl sm:text-6xl font-display text-ink tabular-nums">
             {formatTime(status ? status.remaining : plan.fastingHours * 3600)}
           </p>
-          <p className="text-sm text-gray-500 font-semibold mt-1">{status ? PHASES[status.phase].next : `${plan.name} fast`}</p>
-          <div className="h-3 bg-gray-100 rounded-full overflow-hidden my-6">
-            <div className={`h-full rounded-full ${status ? PHASES[status.phase].color : ''}`} style={{ width: `${status?.progress ?? 0}%` }} />
+          <p className="text-sm text-muted font-semibold mt-1">{status ? PHASES[status.phase].next : `${plan.name} fast`}</p>
+          <div className="h-3 bg-raised overflow-hidden my-6">
+            <div className={`h-full ${status ? PHASES[status.phase].color : ''}`} style={{ width: `${status?.progress ?? 0}%` }} />
           </div>
           {startedAt !== null && (
-            <p className="text-xs text-gray-500 mb-5">
+            <p className="text-xs text-muted mb-5">
               Started {new Date(startedAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}
             </p>
           )}
           {running ? (
-            <button onClick={stop} className="inline-flex items-center gap-2 px-7 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-2xl font-black text-sm transition-colors">
+            <button onClick={stop} className="inline-flex items-center gap-2 px-7 py-3 bg-raised hover:bg-line text-ink font-black text-sm transition-colors">
               <Square size={16} /> End fast
             </button>
           ) : (
             <button onClick={start} disabled={!storageKey || (!profile && !failed)}
-              className="inline-flex items-center gap-2 px-7 py-3 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white rounded-2xl font-black text-sm transition-colors">
+              className="inline-flex items-center gap-2 px-7 py-3 bg-brand hover:bg-brand-dark disabled:opacity-50 text-black font-black text-sm transition-colors">
               <Play size={16} /> {status ? 'Start again' : 'Start fast'}
             </button>
           )}
-          <p className="text-xs text-gray-400 mt-4">You can close this page. The timer carries on.</p>
+          <p className="text-xs text-muted mt-4">You can close this page. The timer carries on.</p>
         </div>
       )}
 
-      <div className="bg-amber-50 rounded-2xl p-5 border border-amber-100 text-xs text-amber-900">
+      <div className="bg-warn/10 p-5 border border-warn/40 text-xs text-warn">
         <p className="font-black text-sm mb-3">Before you fast</p>
         <ul className="space-y-1.5">
           <li>• Do not fast if you are pregnant, breastfeeding, under 18 or have had an eating disorder.</li>

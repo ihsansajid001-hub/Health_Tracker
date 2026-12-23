@@ -240,24 +240,24 @@ export default function CompleteOnboarding() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-orange-50 dark:from-gray-900 dark:to-gray-800 py-8 px-4">
+    <div className="min-h-screen from-raised to-brand/10 py-8 px-4">
       <div className="max-w-2xl mx-auto">
         {currentStep !== 'welcome' && (
           <div className="mb-8">
-            <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400 mb-2">
+            <div className="flex justify-between text-sm text-muted mb-2">
               <span>Step {currentStepIndex + 1} of {steps.length}</span>
               <span>{Math.round(progress)}%</span>
             </div>
-            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3">
+            <div className="w-full bg-raised h-3">
               <div
-                className="bg-orange-500 h-3 rounded-full transition-all duration-300"
+                className="bg-brand h-3 transition-all duration-300"
                 style={{ width: `${progress}%` }}
               />
             </div>
           </div>
         )}
 
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8">
+        <div className="bg-surface p-8">
           {currentStep === 'welcome' && <WelcomeStep onNext={nextStep} />}
           {currentStep === 'username' && <UsernameStep data={data} setData={setData} onNext={nextStep} onBack={prevStep} />}
           {currentStep === 'basic-profile' && <BasicProfileStep data={data} setData={setData} onNext={nextStep} onBack={prevStep} />}

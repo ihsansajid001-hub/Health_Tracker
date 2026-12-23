@@ -117,11 +117,11 @@ export default function WeatherAdjustedGoals({ baseWaterGoal, onAdjustedGoalChan
 
   const getWeatherIcon = (condition: string) => {
     switch (condition) {
-      case 'sunny': return <Sun size={24} className="text-yellow-500" />;
-      case 'cloudy': return <Cloud size={24} className="text-gray-500" />;
-      case 'rainy': return <CloudRain size={24} className="text-orange-500" />;
-      case 'hot': return <Thermometer size={24} className="text-red-500" />;
-      default: return <Sun size={24} className="text-yellow-500" />;
+      case 'sunny': return <Sun size={24} className="text-warn" />;
+      case 'cloudy': return <Cloud size={24} className="text-muted" />;
+      case 'rainy': return <CloudRain size={24} className="text-brand" />;
+      case 'hot': return <Thermometer size={24} className="text-red-400" />;
+      default: return <Sun size={24} className="text-warn" />;
     }
   };
 
@@ -167,10 +167,10 @@ export default function WeatherAdjustedGoals({ baseWaterGoal, onAdjustedGoalChan
 
   if (!weather) {
     return (
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6">
+      <div className="bg-surface p-6">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading weather data...</p>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand mx-auto mb-4"></div>
+          <p className="text-muted">Loading weather data...</p>
         </div>
       </div>
     );
@@ -183,10 +183,10 @@ export default function WeatherAdjustedGoals({ baseWaterGoal, onAdjustedGoalChan
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+        <h2 className="text-2xl text-ink mb-4">
           Weather-Adjusted Hydration Goals
         </h2>
-        <p className="text-gray-600 dark:text-gray-400">
+        <p className="text-muted">
           Your hydration needs change based on weather conditions. We automatically adjust your daily goal.
         </p>
       </div>
@@ -196,20 +196,20 @@ export default function WeatherAdjustedGoals({ baseWaterGoal, onAdjustedGoalChan
         <button
           onClick={() => setUseManual(false)}
           disabled={loading}
-          className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+          className={`px-4 py-2 font-medium transition-colors ${
             !useManual
-              ? 'bg-orange-500 text-white'
-              : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-orange-100 dark:hover:bg-blue-900/20'
+              ? 'bg-brand text-black'
+              : 'bg-raised text-ink hover:bg-brand/10'
           }`}
         >
           Auto Weather
         </button>
         <button
           onClick={() => setUseManual(true)}
-          className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+          className={`px-4 py-2 font-medium transition-colors ${
             useManual
-              ? 'bg-orange-500 text-white'
-              : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-orange-100 dark:hover:bg-blue-900/20'
+              ? 'bg-brand text-black'
+              : 'bg-raised text-ink hover:bg-brand/10'
           }`}
         >
           Manual Input
@@ -218,13 +218,13 @@ export default function WeatherAdjustedGoals({ baseWaterGoal, onAdjustedGoalChan
 
       {/* Manual Weather Input */}
       {useManual && (
-        <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-6">
-          <h3 className="font-semibold text-gray-900 dark:text-white mb-4">
+        <div className="bg-raised p-6">
+          <h3 className="text-ink mb-4">
             Enter Current Weather Conditions
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 Temperature (°C)
               </label>
               <input
@@ -234,11 +234,11 @@ export default function WeatherAdjustedGoals({ baseWaterGoal, onAdjustedGoalChan
                   ...manualWeather,
                   temperature: parseInt(e.target.value) || 0
                 })}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent dark:bg-gray-600 dark:text-white"
+                className="w-full px-4 py-3 border border-line focus:ring-2 focus:ring-brand focus:border-transparent"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 Humidity (%)
               </label>
               <input
@@ -250,11 +250,11 @@ export default function WeatherAdjustedGoals({ baseWaterGoal, onAdjustedGoalChan
                   ...manualWeather,
                   humidity: parseInt(e.target.value) || 0
                 })}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent dark:bg-gray-600 dark:text-white"
+                className="w-full px-4 py-3 border border-line focus:ring-2 focus:ring-brand focus:border-transparent"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 Condition
               </label>
               <select
@@ -263,7 +263,7 @@ export default function WeatherAdjustedGoals({ baseWaterGoal, onAdjustedGoalChan
                   ...manualWeather,
                   condition: e.target.value as WeatherData['condition']
                 })}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent dark:bg-gray-600 dark:text-white"
+                className="w-full px-4 py-3 border border-line focus:ring-2 focus:ring-brand focus:border-transparent"
               >
                 <option value="sunny">☀️ Sunny</option>
                 <option value="cloudy">☁️ Cloudy</option>
@@ -273,7 +273,7 @@ export default function WeatherAdjustedGoals({ baseWaterGoal, onAdjustedGoalChan
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 Wind Speed (km/h)
               </label>
               <input
@@ -284,7 +284,7 @@ export default function WeatherAdjustedGoals({ baseWaterGoal, onAdjustedGoalChan
                   ...manualWeather,
                   windSpeed: parseInt(e.target.value) || 0
                 })}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent dark:bg-gray-600 dark:text-white"
+                className="w-full px-4 py-3 border border-line focus:ring-2 focus:ring-brand focus:border-transparent"
               />
             </div>
           </div>
@@ -292,16 +292,16 @@ export default function WeatherAdjustedGoals({ baseWaterGoal, onAdjustedGoalChan
       )}
 
       {/* Current Weather Display */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6">
+      <div className="bg-surface p-6">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+          <h3 className="text-lg text-ink">
             Current Conditions
           </h3>
           {!useManual && (
             <button
               onClick={fetchWeatherData}
               disabled={loading}
-              className="px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400 text-white rounded-lg font-medium transition-colors"
+              className="px-4 py-2 bg-brand hover:bg-brand-dark disabled:opacity-50 text-black font-medium transition-colors"
             >
               {loading ? 'Updating...' : 'Refresh'}
             </button>
@@ -313,60 +313,60 @@ export default function WeatherAdjustedGoals({ baseWaterGoal, onAdjustedGoalChan
             <div className="flex items-center justify-center mb-2">
               {getWeatherIcon(weather.condition)}
             </div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">Condition</div>
-            <div className="font-semibold text-gray-900 dark:text-white capitalize">
+            <div className="text-sm text-muted">Condition</div>
+            <div className="font-semibold text-ink capitalize">
               {weather.condition}
             </div>
           </div>
           <div className="text-center">
             <div className="flex items-center justify-center mb-2">
-              <Thermometer size={24} className="text-red-500" />
+              <Thermometer size={24} className="text-red-400" />
             </div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">Temperature</div>
-            <div className="font-semibold text-gray-900 dark:text-white">
+            <div className="text-sm text-muted">Temperature</div>
+            <div className="font-semibold text-ink">
               {weather.temperature}°C
             </div>
           </div>
           <div className="text-center">
             <div className="flex items-center justify-center mb-2">
-              <Droplets size={24} className="text-orange-500" />
+              <Droplets size={24} className="text-brand" />
             </div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">Humidity</div>
-            <div className="font-semibold text-gray-900 dark:text-white">
+            <div className="text-sm text-muted">Humidity</div>
+            <div className="font-semibold text-ink">
               {weather.humidity}%
             </div>
           </div>
           <div className="text-center">
             <div className="flex items-center justify-center mb-2">
-              <Wind size={24} className="text-gray-500" />
+              <Wind size={24} className="text-muted" />
             </div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">Wind</div>
-            <div className="font-semibold text-gray-900 dark:text-white">
+            <div className="text-sm text-muted">Wind</div>
+            <div className="font-semibold text-ink">
               {weather.windSpeed} km/h
             </div>
           </div>
         </div>
 
         {/* Goal Adjustment */}
-        <div className="bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 rounded-lg p-6">
+        <div className="bg-raised p-6">
           <div className="text-center mb-4">
-            <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+            <h4 className="text-lg font-semibold text-ink mb-2">
               Adjusted Daily Goal
             </h4>
             <div className="flex items-center justify-center space-x-4">
               <div className="text-center">
-                <div className="text-2xl font-bold text-gray-600 dark:text-gray-400">
+                <div className="text-2xl font-bold text-muted">
                   {baseWaterGoal}ml
                 </div>
-                <div className="text-sm text-gray-500 da
-rk:text-gray-500">Base Goal</div>
+                <div className="text-sm text-muted da
+rk:text-muted">Base Goal</div>
               </div>
-              <div className="text-2xl font-bold text-orange-500 dark:text-orange-400">→</div>
+              <div className="text-2xl font-bold text-brand">→</div>
               <div className="text-center">
-                <div className="text-3xl font-bold text-orange-500 dark:text-orange-400">
+                <div className="text-3xl font-bold text-brand">
                   {adjustedGoal}ml
                 </div>
-                <div className="text-sm text-orange-500 dark:text-orange-400">
+                <div className="text-sm text-brand">
                   {adjustmentPercentage > 0 ? '+' : ''}{adjustmentPercentage}%
                 </div>
               </div>
@@ -376,13 +376,13 @@ rk:text-gray-500">Base Goal</div>
           {/* Adjustment Explanations */}
           {adjustmentExplanations.length > 0 && (
             <div>
-              <h5 className="font-medium text-gray-900 dark:text-white mb-2">
+              <h5 className="font-medium text-ink mb-2">
                 Adjustments Applied:
               </h5>
               <ul className="space-y-1">
                 {adjustmentExplanations.map((explanation, index) => (
-                  <li key={index} className="text-sm text-gray-700 dark:text-gray-300 flex items-center space-x-2">
-                    <span className="w-2 h-2 bg-orange-500 rounded-full"></span>
+                  <li key={index} className="text-sm text-ink flex items-center space-x-2">
+                    <span className="w-2 h-2 bg-brand rounded-full"></span>
                     <span>{explanation}</span>
                   </li>
                 ))}
@@ -393,11 +393,11 @@ rk:text-gray-500">Base Goal</div>
       </div>
 
       {/* Tips */}
-      <div className="bg-yellow-50 dark:bg-yellow-900/20 rounded-lg p-6">
-        <h4 className="font-semibold text-yellow-800 dark:text-yellow-200 mb-3">
+      <div className="bg-warn/10 p-6">
+        <h4 className="font-semibold text-warn mb-3">
           💡 Weather Hydration Tips:
         </h4>
-        <ul className="space-y-2 text-yellow-700 dark:text-yellow-300 text-sm">
+        <ul className="space-y-2 text-warn text-sm">
           <li>• Hot weather increases sweat rate - drink more frequently</li>
           <li>• Dry air (low humidity) increases water loss through breathing</li>
           <li>• Wind accelerates evaporation from skin and lungs</li>

@@ -18,8 +18,8 @@ export default function ActivityLevelStep({ data, setData, onNext, onBack }: Pro
     <div className="space-y-6">
       <div className="text-center mb-6">
         <div className="text-5xl mb-3">🏃</div>
-        <h2 className="text-3xl font-bold text-gray-900 dark:text-white">How Active Are You?</h2>
-        <p className="text-gray-600 dark:text-gray-400 mt-2">
+        <h2 className="text-3xl text-ink">How Active Are You?</h2>
+        <p className="text-muted mt-2">
           Helps calculate your daily calorie needs
         </p>
       </div>
@@ -30,26 +30,26 @@ export default function ActivityLevelStep({ data, setData, onNext, onBack }: Pro
             key={activity.value}
             type="button"
             onClick={() => setData({ ...data, activity_level: activity.value })}
-            className={`w-full p-4 border-2 rounded-lg transition-all text-left flex items-center space-x-4 ${
+            className={`w-full p-4 border-2 transition-all text-left flex items-center space-x-4 ${
               data.activity_level === activity.value
-                ? 'border-orange-500 bg-orange-50 dark:bg-blue-900/20'
-                : 'border-gray-300 dark:border-gray-600 hover:border-orange-300'
+                ? 'border-brand bg-brand/10'
+                : 'border-line hover:border-brand/40'
             }`}
           >
             <div className="text-4xl">{activity.icon}</div>
             <div className="flex-1">
-              <div className="font-semibold text-gray-900 dark:text-white">{activity.label}</div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">{activity.desc}</div>
+              <div className="font-semibold text-ink">{activity.label}</div>
+              <div className="text-sm text-muted">{activity.desc}</div>
             </div>
           </button>
         ))}
       </div>
 
       <div className="flex space-x-3 pt-4">
-        <button onClick={onBack} className="flex-1 py-3 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+        <button onClick={onBack} className="flex-1 py-3 border-2 border-line text-ink font-semibold hover:bg-line transition-colors">
           ← Back
         </button>
-        <button onClick={onNext} disabled={!data.activity_level} className="flex-1 py-3 bg-gradient-to-r from-orange-500 to-purple-600 text-white rounded-lg font-semibold hover:shadow-lg transform hover:scale-[1.02] transition-all disabled:opacity-50">
+        <button onClick={onNext} disabled={!data.activity_level} className="flex-1 py-3 bg-brand text-black font-semibold transition-all disabled:opacity-50">
           Next →
         </button>
       </div>

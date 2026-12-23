@@ -24,7 +24,7 @@ const NUTRIENTS = [
   { key: 'fat', label: 'Fat (g)' },
 ] as const;
 
-const inputClass = 'w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-400';
+const inputClass = 'w-full px-4 py-2.5 bg-raised border border-line text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand';
 
 /** For home cooking: type the totals for the whole recipe and log the servings you ate. */
 export default function CustomFood({ mealType, onAdd, onClose }: Props) {
@@ -51,48 +51,48 @@ export default function CustomFood({ mealType, onAdd, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
+      <form onSubmit={handleSubmit} className="bg-surface max-w-lg w-full max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-line">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-orange-100 rounded-xl flex items-center justify-center">
-              <ChefHat className="w-5 h-5 text-orange-500" />
+            <div className="w-9 h-9 bg-brand/10 flex items-center justify-center">
+              <ChefHat className="w-5 h-5 text-brand" />
             </div>
-            <h2 className="font-black text-gray-900">Add your own meal</h2>
+            <h2 className="text-ink">Add your own meal</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-xl flex items-center justify-center transition-colors">
-            <X size={16} className="text-gray-500" />
+          <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 bg-raised hover:bg-line flex items-center justify-center transition-colors">
+            <X size={16} className="text-muted" />
           </button>
         </div>
 
         <div className="p-6 space-y-4">
-          <label className="block text-xs font-bold text-gray-500">Name
+          <label className="block text-xs font-bold text-muted">Name
             <input value={name} onChange={e => setName(e.target.value)} maxLength={200} placeholder="e.g. Chicken curry" className={`${inputClass} mt-1.5`} />
           </label>
 
-          <p className="text-xs text-gray-500">Enter the totals for the whole recipe.</p>
+          <p className="text-xs text-muted">Enter the totals for the whole recipe.</p>
           <div className="grid grid-cols-2 gap-3">
             {NUTRIENTS.map(n => (
-              <label key={n.key} className="block text-xs font-bold text-gray-500">{n.label}
+              <label key={n.key} className="block text-xs font-bold text-muted">{n.label}
                 <input type="number" min="0" max="9999" step="any" value={totals[n.key]}
                   onChange={e => setTotals({ ...totals, [n.key]: e.target.value })} className={`${inputClass} mt-1.5`} />
               </label>
             ))}
-            <label className="block text-xs font-bold text-gray-500">Servings it makes
+            <label className="block text-xs font-bold text-muted">Servings it makes
               <input type="number" min="0.5" max="100" step="0.5" value={servings} onChange={e => setServings(e.target.value)} className={`${inputClass} mt-1.5`} />
             </label>
-            <label className="block text-xs font-bold text-gray-500">Servings you ate
+            <label className="block text-xs font-bold text-muted">Servings you ate
               <input type="number" min="0.5" max="100" step="0.5" value={eaten} onChange={e => setEaten(e.target.value)} className={`${inputClass} mt-1.5`} />
             </label>
           </div>
 
           {valid && (
-            <p className="p-3 bg-orange-50 rounded-xl text-sm font-semibold text-orange-700">
+            <p className="p-3 bg-brand/10 text-sm font-semibold text-brand">
               This adds {Math.round(eatenAmount('calories'))} kcal to {mealType}.
             </p>
           )}
 
           <button type="submit" disabled={!valid}
-            className="w-full py-3 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-200 disabled:text-gray-400 text-white rounded-2xl font-black text-sm transition-colors">
+            className="w-full py-3 bg-brand hover:bg-brand-dark disabled:bg-raised disabled:text-muted text-black font-black text-sm transition-colors">
             Add to {mealType}
           </button>
         </div>

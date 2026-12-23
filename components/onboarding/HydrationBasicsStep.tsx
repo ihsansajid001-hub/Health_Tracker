@@ -73,65 +73,65 @@ export default function HydrationBasicsStep({ data, setData, onNext, onBack }: H
     <div className="space-y-6">
       <div className="text-center mb-8">
         <div className="text-6xl mb-4">💧</div>
-        <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+        <h2 className="text-3xl text-ink mb-2">
           Stay Hydrated
         </h2>
-        <p className="text-gray-600 dark:text-gray-400">
+        <p className="text-muted">
           Set up smart reminders to maintain optimal hydration
         </p>
       </div>
 
       <div className="space-y-6">
-        <div className="bg-orange-50 dark:bg-blue-900/20 p-4 rounded-lg">
-          <h4 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">
+        <div className="bg-brand/10 p-4">
+          <h4 className="font-semibold text-ink mb-2">
             Your Personalized Water Goal
           </h4>
-          <div className="text-2xl font-bold text-orange-500 dark:text-orange-400">
+          <div className="text-2xl font-bold text-brand">
             {waterGoal.toLocaleString()} ml/day
           </div>
-          <div className="text-sm text-blue-800 dark:text-blue-200 mt-1">
+          <div className="text-sm text-ink mt-1">
             Based on your weight ({data.weight || 70}kg) and activity level
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-ink mb-2">
               Wake-up Time
             </label>
             <input
               type="time"
               value={data.wake_time || '07:00'}
               onChange={(e) => setData({ ...data, wake_time: e.target.value })}
-              className={`w-full px-4 py-3 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white ${
-                errors.wake_time ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
+              className={`w-full px-4 py-3 border bg-surface text-ink ${
+                errors.wake_time ? 'border-red-500' : 'border-line'
               }`}
             />
             {errors.wake_time && (
-              <p className="text-red-500 text-sm mt-1">{errors.wake_time}</p>
+              <p className="text-red-400 text-sm mt-1">{errors.wake_time}</p>
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-ink mb-2">
               Bedtime
             </label>
             <input
               type="time"
               value={data.bed_time || '22:00'}
               onChange={(e) => setData({ ...data, bed_time: e.target.value })}
-              className={`w-full px-4 py-3 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white ${
-                errors.bed_time ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
+              className={`w-full px-4 py-3 border bg-surface text-ink ${
+                errors.bed_time ? 'border-red-500' : 'border-line'
               }`}
             />
             {errors.bed_time && (
-              <p className="text-red-500 text-sm mt-1">{errors.bed_time}</p>
+              <p className="text-red-400 text-sm mt-1">{errors.bed_time}</p>
             )}
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+          <label className="block text-sm font-medium text-ink mb-3">
             Reminder Frequency
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -139,15 +139,15 @@ export default function HydrationBasicsStep({ data, setData, onNext, onBack }: H
               <button
                 key={interval.value}
                 onClick={() => setData({ ...data, reminder_interval_minutes: interval.value })}
-                className={`p-3 border-2 rounded-lg text-left transition-colors ${
+                className={`p-3 border-2 text-left transition-colors ${
                   data.reminder_interval_minutes === interval.value
-                    ? 'border-orange-500 bg-orange-50 dark:bg-blue-900/20'
-                    : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
+                    ? 'border-brand bg-brand/10'
+                    : 'border-line hover:border-faint'
                 }`}
               >
                 <div className="flex items-center space-x-3">
                   <span className="text-xl">{interval.icon}</span>
-                  <span className="font-medium text-gray-900 dark:text-white">
+                  <span className="font-medium text-ink">
                     {interval.label}
                   </span>
                 </div>
@@ -157,7 +157,7 @@ export default function HydrationBasicsStep({ data, setData, onNext, onBack }: H
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+          <label className="block text-sm font-medium text-ink mb-3">
             Preferred Container Size
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -165,17 +165,17 @@ export default function HydrationBasicsStep({ data, setData, onNext, onBack }: H
               <button
                 key={container.value}
                 onClick={() => setData({ ...data, preferred_container_size: container.value })}
-                className={`p-3 border-2 rounded-lg text-center transition-colors ${
+                className={`p-3 border-2 text-center transition-colors ${
                   data.preferred_container_size === container.value
-                    ? 'border-orange-500 bg-orange-50 dark:bg-blue-900/20'
-                    : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
+                    ? 'border-brand bg-brand/10'
+                    : 'border-line hover:border-faint'
                 }`}
               >
                 <div className="text-2xl mb-1">{container.icon}</div>
-                <div className="text-sm font-medium text-gray-900 dark:text-white">
+                <div className="text-sm font-medium text-ink">
                   {container.label}
                 </div>
-                <div className="text-xs text-gray-600 dark:text-gray-400">
+                <div className="text-xs text-muted">
                   {container.size}
                 </div>
               </button>
@@ -183,9 +183,9 @@ export default function HydrationBasicsStep({ data, setData, onNext, onBack }: H
           </div>
         </div>
 
-        <div className="bg-cyan-50 dark:bg-cyan-900/20 p-4 rounded-lg">
-          <h4 className="font-semibold text-cyan-900 dark:text-cyan-100 mb-2">Hydration Benefits</h4>
-          <div className="text-sm text-cyan-800 dark:text-cyan-200 space-y-1">
+        <div className="bg-raised p-4">
+          <h4 className="font-semibold text-ink mb-2">Hydration Benefits</h4>
+          <div className="text-sm text-ink space-y-1">
             <p>• Improved energy and mental clarity</p>
             <p>• Better skin health and appearance</p>
             <p>• Enhanced physical performance</p>
@@ -194,9 +194,9 @@ export default function HydrationBasicsStep({ data, setData, onNext, onBack }: H
           </div>
         </div>
 
-        <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
-          <h4 className="font-semibold text-yellow-900 dark:text-yellow-100 mb-2">Smart Reminders</h4>
-          <div className="text-sm text-yellow-800 dark:text-yellow-200 space-y-1">
+        <div className="bg-warn/10 p-4">
+          <h4 className="font-semibold text-warn mb-2">Smart Reminders</h4>
+          <div className="text-sm text-warn space-y-1">
             <p>• Wake-up reminder: Start your day hydrated</p>
             <p>• Pre-meal reminders: 30 minutes before meals</p>
             <p>• Regular intervals: Based on your preference</p>
@@ -208,13 +208,13 @@ export default function HydrationBasicsStep({ data, setData, onNext, onBack }: H
       <div className="flex space-x-3 pt-6">
         <button
           onClick={onBack}
-          className="flex-1 py-3 px-6 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-semibold hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+          className="flex-1 py-3 px-6 border-2 border-line text-ink font-semibold hover:bg-line transition-colors"
         >
           ← Back
         </button>
         <button
           onClick={handleNext}
-          className="flex-1 py-3 px-6 bg-gradient-to-r from-orange-500 to-purple-600 text-white rounded-lg font-semibold hover:from-orange-500 hover:to-purple-700 transition-colors"
+          className="flex-1 py-3 px-6 bg-brand text-black font-semibold transition-colors"
         >
           Next →
         </button>

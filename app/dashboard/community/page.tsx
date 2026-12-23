@@ -16,15 +16,15 @@ export default function CommunityPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-3xl mx-auto py-6">
-        <h1 className="text-2xl font-black text-gray-900">Community</h1>
-        <p className="text-sm text-gray-500 mt-0.5 mb-5">Share how it is going and take on a challenge.</p>
+      <div className="stagger max-w-3xl mx-auto">
+        <h1 className="text-4xl md:text-5xl font-display text-ink">Community</h1>
+        <p className="text-sm text-muted mt-0.5 mb-5">Share how it is going and take on a challenge.</p>
 
         <div className="flex gap-2 mb-5">
           {TABS.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm transition-all ${
-                tab === t.id ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-500 border border-gray-200 hover:text-gray-700'
+              className={`flex items-center gap-2 px-4 py-2 font-bold text-sm transition-all ${
+                tab === t.id ? 'bg-brand text-black' : 'bg-surface text-muted border border-line hover:text-ink'
               }`}>
               <t.icon size={15} />{t.label}
             </button>

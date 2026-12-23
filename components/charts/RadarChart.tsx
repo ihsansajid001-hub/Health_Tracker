@@ -15,7 +15,7 @@ interface Props {
 export default function RadarChart({ data }: Props) {
   if (!data || data.length === 0) {
     return (
-      <div className="h-80 flex items-center justify-center text-gray-500 dark:text-gray-400">
+      <div className="h-80 flex items-center justify-center text-muted">
         <p>Start tracking to see your wellness balance!</p>
       </div>
     );
@@ -31,23 +31,23 @@ export default function RadarChart({ data }: Props) {
   return (
     <ResponsiveContainer width="100%" height={300}>
       <RechartsRadar outerRadius="65%" data={chartData}>
-        <PolarGrid stroke="#e5e7eb" className="dark:stroke-gray-700" />
+        <PolarGrid stroke="#303030" />
         <PolarAngleAxis
           dataKey="category"
-          tick={{ fill: '#6b7280', fontSize: 12 }}
-          className="dark:fill-gray-400"
+          tick={{ fill: '#B3B3B3', fontSize: 12 }}
+         
         />
         <PolarRadiusAxis 
           angle={90} 
           domain={[0, 100]} 
-          tick={{ fill: '#6b7280', fontSize: 10 }}
+          tick={{ fill: '#B3B3B3', fontSize: 10 }}
           tickFormatter={(value) => `${value}%`}
         />
         <Radar
           name="Score"
           dataKey="value"
-          stroke="#f97316"
-          fill="#f97316"
+          stroke="#FDE800"
+          fill="#FDE800"
           fillOpacity={0.3}
           strokeWidth={2}
         />

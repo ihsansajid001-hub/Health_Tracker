@@ -71,38 +71,38 @@ export default function MeditationPlayer({ title, description, minutes, techniqu
 
   return (
     <div className="space-y-6">
-      <button onClick={onBack} className="flex items-center gap-2 text-sm font-semibold text-orange-500 hover:text-orange-600">
+      <button onClick={onBack} className="flex items-center gap-2 text-sm font-semibold text-brand hover:text-white">
         <ArrowLeft size={16} /> Back
       </button>
 
-      <div className="bg-gray-50 rounded-3xl p-6 sm:p-10 text-center">
-        <h3 className="text-xl font-black text-gray-900">{title}</h3>
-        <p className="text-sm text-gray-500 mt-1 max-w-md mx-auto">{description}</p>
+      <div className="bg-raised p-6 sm:p-10 text-center">
+        <h3 className="text-xl text-ink">{title}</h3>
+        <p className="text-sm text-muted mt-1 max-w-md mx-auto">{description}</p>
 
         <div className="min-h-[120px] flex items-center justify-center my-6" aria-live="polite">
-          <p className="text-lg sm:text-2xl font-bold text-gray-800 max-w-lg leading-relaxed">
+          <p className="text-lg sm:text-2xl font-bold text-ink max-w-lg leading-relaxed">
             {done ? 'Well done. Your session is finished.' : running || elapsed > 0 ? text : `${minutes} minutes, with ${guide.length} short prompts and quiet time between them.`}
           </p>
         </div>
 
-        <p className="text-5xl font-black text-gray-900 tabular-nums">{formatTime(total - elapsed)}</p>
-        <div className="h-2 bg-gray-200 rounded-full overflow-hidden max-w-sm mx-auto mt-4 mb-6">
-          <div className="h-full bg-orange-500 rounded-full" style={{ width: `${(elapsed / total) * 100}%` }} />
+        <p className="text-5xl font-display text-ink tabular-nums">{formatTime(total - elapsed)}</p>
+        <div className="h-2 bg-raised overflow-hidden max-w-sm mx-auto mt-4 mb-6">
+          <div className="h-full bg-brand bar-grow" style={{ width: `${(elapsed / total) * 100}%` }} />
         </div>
 
         <div className="flex flex-wrap justify-center gap-3">
           <button onClick={() => (running ? setRunning(false) : start())}
-            className="inline-flex items-center gap-2 px-7 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-2xl text-sm font-black">
+            className="inline-flex items-center gap-2 px-7 py-3 bg-brand hover:bg-brand-dark text-black text-sm font-black">
             {running ? <><Pause size={16} /> Pause</> : <><Play size={16} /> {done ? 'Start again' : elapsed > 0 ? 'Continue' : 'Start'}</>}
           </button>
           <button onClick={() => setVoice(!voice)} aria-pressed={voice}
-            className="inline-flex items-center gap-2 px-5 py-3 bg-white border border-gray-200 text-gray-700 rounded-2xl text-sm font-bold">
+            className="inline-flex items-center gap-2 px-5 py-3 bg-surface border border-line text-ink text-sm font-bold">
             {voice ? <Volume2 size={16} /> : <VolumeX size={16} />} Read aloud: {voice ? 'on' : 'off'}
           </button>
         </div>
-        {done && <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-emerald-600 mt-5"><Check size={16} /> Completed</p>}
+        {done && <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-green-400 mt-5"><Check size={16} /> Completed</p>}
       </div>
-      <p className="text-xs text-gray-400 text-center">Stop at any time if this makes you feel worse.</p>
+      <p className="text-xs text-muted text-center">Stop at any time if this makes you feel worse.</p>
     </div>
   );
 }

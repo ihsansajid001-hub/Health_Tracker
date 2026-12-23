@@ -10,7 +10,7 @@ const INTERVALS = [
   { minutes: 180, label: 'Every 3 hours' },
 ];
 
-const fieldClass = 'mt-1.5 w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-400';
+const fieldClass = 'mt-1.5 w-full px-3 py-2.5 bg-raised border border-line text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand';
 
 export default function WaterReminders() {
   const [settings, setSettings] = useState<ReminderSettings>(DEFAULT_REMINDERS);
@@ -38,37 +38,37 @@ export default function WaterReminders() {
   };
 
   return (
-    <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
+    <div className="bg-surface border border-line p-6">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Bell size={18} className="text-orange-500" />
+          <Bell size={18} className="text-brand" />
           <div>
-            <h3 className="font-black text-gray-900">Water reminders</h3>
-            <p className="text-xs text-gray-500">They appear while LifeScore is open in a tab on this device.</p>
+            <h3 className="text-ink">Water reminders</h3>
+            <p className="text-xs text-muted">They appear while LifeScore is open in a tab on this device.</p>
           </div>
         </div>
         <button role="switch" aria-checked={settings.enabled} aria-label="Water reminders" onClick={toggle}
-          className={`relative w-12 h-7 rounded-full transition-colors flex-shrink-0 ${settings.enabled ? 'bg-orange-500' : 'bg-gray-200'}`}>
-          <span className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full shadow transition-transform ${settings.enabled ? 'translate-x-5' : ''}`} />
+          className={`relative w-12 h-7 rounded-full transition-colors flex-shrink-0 ${settings.enabled ? 'bg-brand' : 'bg-raised'}`}>
+          <span className={`absolute top-1 left-1 w-5 h-5 bg-surface rounded-full transition-transform ${settings.enabled ? 'translate-x-5' : ''}`} />
         </button>
       </div>
 
       {settings.enabled && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
-          <label className="text-xs font-bold text-gray-500">How often
+          <label className="text-xs font-bold text-muted">How often
             <select value={settings.everyMinutes} onChange={e => update({ everyMinutes: Number(e.target.value) })} className={fieldClass}>
               {INTERVALS.map(i => <option key={i.minutes} value={i.minutes}>{i.label}</option>)}
             </select>
           </label>
-          <label className="text-xs font-bold text-gray-500">From
+          <label className="text-xs font-bold text-muted">From
             <input type="time" value={settings.from} onChange={e => e.target.value && update({ from: e.target.value })} className={fieldClass} />
           </label>
-          <label className="text-xs font-bold text-gray-500">Until
+          <label className="text-xs font-bold text-muted">Until
             <input type="time" value={settings.until} onChange={e => e.target.value && update({ until: e.target.value })} className={fieldClass} />
           </label>
         </div>
       )}
-      {message && <p role="alert" className="mt-4 text-sm font-semibold text-red-600">{message}</p>}
+      {message && <p role="alert" className="mt-4 text-sm font-semibold text-red-400">{message}</p>}
     </div>
   );
 }

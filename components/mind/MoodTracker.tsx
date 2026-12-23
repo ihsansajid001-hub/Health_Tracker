@@ -17,12 +17,12 @@ interface MoodEntry {
 }
 
 const MOODS = [
-  { value: 1, emoji: '😢', label: 'Very Sad', color: 'text-red-500' },
+  { value: 1, emoji: '😢', label: 'Very Sad', color: 'text-red-400' },
   { value: 2, emoji: '😔', label: 'Sad', color: 'text-red-400' },
-  { value: 3, emoji: '😐', label: 'Neutral', color: 'text-gray-500' },
+  { value: 3, emoji: '😐', label: 'Neutral', color: 'text-muted' },
   { value: 4, emoji: '🙂', label: 'Good', color: 'text-green-400' },
-  { value: 5, emoji: '😊', label: 'Great', color: 'text-green-500' },
-  { value: 6, emoji: '😄', label: 'Amazing', color: 'text-green-600' },
+  { value: 5, emoji: '😊', label: 'Great', color: 'text-green-400' },
+  { value: 6, emoji: '😄', label: 'Amazing', color: 'text-green-400' },
 ];
 
 const EMOTIONS = [
@@ -161,7 +161,7 @@ export default function MoodTracker() {
 
   const getMoodColor = (score: number) => {
     const mood = MOODS.find(m => m.value === score);
-    return mood ? mood.color : 'text-gray-500';
+    return mood ? mood.color : 'text-muted';
   };
 
   const getAverageScore = () => {
@@ -173,19 +173,19 @@ export default function MoodTracker() {
   return (
     <div className="space-y-6">
       {/* Today's Mood Entry */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+      <div className="bg-surface p-6 border border-line">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+          <h3 className="text-lg text-ink">
             How are you feeling today?
           </h3>
-          <div className="text-sm text-gray-500 dark:text-gray-400">
+          <div className="text-sm text-muted">
             {new Date().toLocaleDateString()}
           </div>
         </div>
 
         {/* Mood Scale */}
         <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+          <label className="block text-sm font-medium text-ink mb-3">
             Overall Mood
           </label>
           <div className="grid grid-cols-6 gap-2">
@@ -193,14 +193,14 @@ export default function MoodTracker() {
               <button
                 key={mood.value}
                 onClick={() => setCurrentEntry({ ...currentEntry, mood_score: mood.value })}
-                className={`p-3 rounded-lg border-2 transition-colors text-center ${
+                className={`p-3 border-2 transition-colors text-center ${
                   currentEntry.mood_score === mood.value
-                    ? 'border-orange-500 bg-orange-50 dark:bg-blue-900/20'
-                    : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
+                    ? 'border-brand bg-brand/10'
+                    : 'border-line hover:border-faint'
                 }`}
               >
                 <div className="text-2xl mb-1">{mood.emoji}</div>
-                <div className="text-xs text-gray-600 dark:text-gray-400">
+                <div className="text-xs text-muted">
                   {mood.label}
                 </div>
               </button>
@@ -211,7 +211,7 @@ export default function MoodTracker() {
         {/* Energy, Stress, Anxiety Levels */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-ink mb-2">
               <Zap className="w-4 h-4 inline mr-1" />
               Energy Level: {currentEntry.energy_level}/5
             </label>
@@ -221,16 +221,16 @@ export default function MoodTracker() {
               max="5"
               value={currentEntry.energy_level}
               onChange={(e) => setCurrentEntry({ ...currentEntry, energy_level: parseInt(e.target.value) })}
-              className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer"
+              className="w-full h-2 bg-raised appearance-none cursor-pointer"
             />
-            <div className="flex justify-between text-xs text-gray-500 mt-1">
+            <div className="flex justify-between text-xs text-muted mt-1">
               <span>Low</span>
               <span>High</span>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-ink mb-2">
               <Brain className="w-4 h-4 inline mr-1" />
               Stress Level: {currentEntry.stress_level}/5
             </label>
@@ -240,16 +240,16 @@ export default function MoodTracker() {
               max="5"
               value={currentEntry.stress_level}
               onChange={(e) => setCurrentEntry({ ...currentEntry, stress_level: parseInt(e.target.value) })}
-              className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer"
+              className="w-full h-2 bg-raised appearance-none cursor-pointer"
             />
-            <div className="flex justify-between text-xs text-gray-500 mt-1">
+            <div className="flex justify-between text-xs text-muted mt-1">
               <span>Calm</span>
               <span>Stressed</span>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-ink mb-2">
               <Heart className="w-4 h-4 inline mr-1" />
               Anxiety Level: {currentEntry.anxiety_level}/5
             </label>
@@ -259,9 +259,9 @@ export default function MoodTracker() {
               max="5"
               value={currentEntry.anxiety_level}
               onChange={(e) => setCurrentEntry({ ...currentEntry, anxiety_level: parseInt(e.target.value) })}
-              className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer"
+              className="w-full h-2 bg-raised appearance-none cursor-pointer"
             />
-            <div className="flex justify-between text-xs text-gray-500 mt-1">
+            <div className="flex justify-between text-xs text-muted mt-1">
               <span>Relaxed</span>
               <span>Anxious</span>
             </div>
@@ -270,7 +270,7 @@ export default function MoodTracker() {
 
         {/* Emotions */}
         <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+          <label className="block text-sm font-medium text-ink mb-3">
             What emotions are you experiencing? (Select all that apply)
           </label>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
@@ -278,14 +278,14 @@ export default function MoodTracker() {
               <button
                 key={emotion.value}
                 onClick={() => handleEmotionToggle(emotion.value)}
-                className={`p-2 rounded-lg border-2 transition-colors text-center ${
+                className={`p-2 border-2 transition-colors text-center ${
                   currentEntry.emotions.includes(emotion.value)
-                    ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20'
-                    : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
+                    ? 'border-brand bg-brand/10'
+                    : 'border-line hover:border-faint'
                 }`}
               >
                 <div className="text-lg mb-1">{emotion.emoji}</div>
-                <div className="text-xs text-gray-600 dark:text-gray-400">
+                <div className="text-xs text-muted">
                   {emotion.label}
                 </div>
               </button>
@@ -295,14 +295,14 @@ export default function MoodTracker() {
 
         {/* Notes */}
         <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-ink mb-2">
             Notes (Optional)
           </label>
           <textarea
             value={currentEntry.notes}
             onChange={(e) => setCurrentEntry({ ...currentEntry, notes: e.target.value })}
             placeholder="What's on your mind? Any thoughts about your day..."
-            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white resize-none"
+            className="w-full px-3 py-2 border border-line bg-surface text-ink resize-none"
             rows={3}
           />
         </div>
@@ -311,7 +311,7 @@ export default function MoodTracker() {
         <button
           onClick={saveMoodEntry}
           disabled={loading}
-          className="w-full py-3 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400 text-white rounded-lg font-semibold transition-colors flex items-center justify-center"
+          className="w-full py-3 bg-brand hover:bg-brand-dark disabled:opacity-50 text-black font-semibold transition-colors flex items-center justify-center"
         >
           {loading ? (
             <>
@@ -328,12 +328,12 @@ export default function MoodTracker() {
 
       {/* Recent Entries & Stats */}
       {recentEntries.length > 0 && (
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+        <div className="bg-surface p-6 border border-line">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+            <h3 className="text-lg text-ink">
               Recent Mood Trends
             </h3>
-            <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400">
+            <div className="flex items-center space-x-2 text-sm text-muted">
               <TrendingUp className="w-4 h-4" />
               <span>7-day average: {getAverageScore()}</span>
             </div>
@@ -342,21 +342,21 @@ export default function MoodTracker() {
           <div className="grid grid-cols-7 gap-2">
             {recentEntries.slice(0, 7).reverse().map((entry, index) => (
               <div key={entry.id || index} className="text-center">
-                <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                <div className="text-xs text-muted mb-1">
                   {new Date(entry.date).toLocaleDateString('en', { weekday: 'short' })}
                 </div>
                 <div className={`text-2xl ${getMoodColor(entry.mood_score)}`}>
                   {getMoodEmoji(entry.mood_score)}
                 </div>
-                <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                <div className="text-xs text-muted mt-1">
                   {entry.mood_score}/6
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+          <div className="mt-4 p-3 bg-raised">
+            <p className="text-sm text-muted">
               <Smile className="w-4 h-4 inline mr-1" />
               Keep tracking your mood daily to identify patterns and improve your mental wellness!
             </p>

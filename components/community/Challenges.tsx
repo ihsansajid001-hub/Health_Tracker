@@ -39,29 +39,29 @@ export default function Challenges() {
 
   return (
     <div className="space-y-4">
-      {error && <p role="alert" className="p-4 bg-red-50 border border-red-100 rounded-2xl text-sm font-semibold text-red-600">{error}</p>}
+      {error && <p role="alert" className="p-4 bg-red-500/10 border border-red-500/40 text-sm font-semibold text-red-400">{error}</p>}
       {CHALLENGES.map(c => {
         const p = progress?.[c.id];
         return (
-          <div key={c.id} className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
+          <div key={c.id} className="bg-surface border border-line p-6">
             <div className="flex items-start justify-between gap-3">
-              <h3 className="font-black text-gray-900">{c.title}</h3>
-              <span className="text-xs font-bold text-gray-500 whitespace-nowrap">
+              <h3 className="text-ink">{c.title}</h3>
+              <span className="text-xs font-bold text-muted whitespace-nowrap">
                 {!p ? `${c.days} days` : p.status === 'complete' ? 'Complete 🎉' : p.status === 'ended' ? 'Time is up' : `${p.daysLeft} ${p.daysLeft === 1 ? 'day' : 'days'} left`}
               </span>
             </div>
-            <p className="text-sm text-gray-500 mt-1">{c.description} You have {c.days} days.</p>
+            <p className="text-sm text-muted mt-1">{c.description} You have {c.days} days.</p>
             {p && (
               <div className="mt-4">
-                <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-orange-500 rounded-full transition-all" style={{ width: `${(p.done / c.target) * 100}%` }} />
+                <div className="h-2.5 bg-raised overflow-hidden">
+                  <div className="h-full bg-brand transition-all bar-grow" style={{ width: `${(p.done / c.target) * 100}%` }} />
                 </div>
-                <p className="text-xs font-bold text-gray-500 mt-2">{p.done} of {c.target} days done</p>
+                <p className="text-xs font-bold text-muted mt-2">{p.done} of {c.target} days done</p>
               </div>
             )}
             {progress && (
               <button onClick={() => change(c.id, !p || p.status !== 'active')} disabled={busy === c.id}
-                className={`mt-4 w-full py-2.5 font-bold rounded-xl text-sm transition-colors disabled:opacity-50 ${p?.status === 'active' ? 'bg-gray-100 hover:bg-gray-200 text-gray-700' : 'bg-orange-500 hover:bg-orange-600 text-white'}`}>
+                className={`mt-4 w-full py-2.5 font-bold text-sm transition-colors disabled:opacity-50 ${p?.status === 'active' ? 'bg-raised hover:bg-line text-ink' : 'bg-brand hover:bg-brand-dark text-black'}`}>
                 {!p ? 'Join challenge' : p.status === 'active' ? 'Leave challenge' : 'Start again'}
               </button>
             )}

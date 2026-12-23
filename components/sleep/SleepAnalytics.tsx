@@ -32,14 +32,14 @@ export default function SleepAnalytics({ nights }: { nights: Night[] }) {
       <div className="flex gap-2">
         {RANGES.map(r => (
           <button key={r.days} onClick={() => setDays(r.days)} aria-pressed={days === r.days}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors ${days === r.days ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+            className={`px-4 py-2 text-sm font-bold transition-colors ${days === r.days ? 'bg-brand text-black' : 'bg-raised text-muted hover:bg-line'}`}>
             {r.label}
           </button>
         ))}
       </div>
 
       {shown.length === 0 ? (
-        <p className="py-8 text-center text-sm font-semibold text-gray-500">No nights logged in this period yet.</p>
+        <p className="py-8 text-center text-sm font-semibold text-muted">No nights logged in this period yet.</p>
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -48,13 +48,13 @@ export default function SleepAnalytics({ nights }: { nights: Night[] }) {
               { icon: Star, label: 'Average quality', value: `${mean(shown.map(n => n.quality)).toFixed(1)}/10` },
               { icon: Moon, label: 'Nights of 7 to 9 hours', value: `${shown.filter(n => n.hours >= 7 && n.hours <= 9).length} of ${shown.length}` },
             ].map(s => (
-              <div key={s.label} className="bg-gray-50 rounded-2xl p-5">
-                <div className="flex items-center gap-2 mb-1 text-sm text-gray-500 font-semibold"><s.icon size={16} className="text-orange-500" />{s.label}</div>
-                <p className="text-2xl font-black text-gray-900">{s.value}</p>
+              <div key={s.label} className="bg-raised p-5">
+                <div className="flex items-center gap-2 mb-1 text-sm text-muted font-semibold"><s.icon size={16} className="text-brand" />{s.label}</div>
+                <p className="text-2xl font-black text-ink">{s.value}</p>
               </div>
             ))}
           </div>
-          {note && <p className="bg-orange-50 rounded-2xl p-4 text-sm font-semibold text-gray-700">{note}</p>}
+          {note && <p className="bg-brand/10 p-4 text-sm font-semibold text-ink">{note}</p>}
         </>
       )}
     </div>

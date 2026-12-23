@@ -151,10 +151,10 @@ export default function CBTTechniques() {
 
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
-      case 'beginner': return 'text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/20';
-      case 'intermediate': return 'text-yellow-600 dark:text-yellow-400 bg-yellow-100 dark:bg-yellow-900/20';
-      case 'advanced': return 'text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/20';
-      default: return 'text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700';
+      case 'beginner': return 'text-green-400 bg-green-500/10';
+      case 'intermediate': return 'text-warn bg-warn/10';
+      case 'advanced': return 'text-red-400 bg-red-500/10';
+      default: return 'text-muted bg-raised';
     }
   };
 
@@ -167,28 +167,28 @@ export default function CBTTechniques() {
               setSelectedTechnique(null);
               resetProgress();
             }}
-            className="text-orange-500 hover:text-orange-600 font-medium"
+            className="text-brand hover:text-white font-medium"
           >
             ← Back to Techniques
           </button>
           <button
             onClick={resetProgress}
-            className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-medium transition-colors"
+            className="px-4 py-2 bg-raised hover:bg-line text-white font-medium transition-colors"
           >
             Reset Progress
           </button>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8">
+        <div className="bg-surface p-8">
           <div className="flex items-center space-x-3 mb-6">
-            <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl flex items-center justify-center">
+            <div className="w-12 h-12 bg-brand flex items-center justify-center">
               <Brain size={24} className="text-white" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+              <h2 className="text-2xl text-ink">
                 {selectedTechnique.name}
               </h2>
-              <p className="text-gray-600 dark:text-gray-400">
+              <p className="text-muted">
                 {selectedTechnique.description}
               </p>
             </div>
@@ -196,37 +196,37 @@ export default function CBTTechniques() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
             <div className="text-center">
-              <div className="text-lg font-semibold text-gray-900 dark:text-white">
+              <div className="text-lg font-semibold text-ink">
                 {selectedTechnique.duration}
               </div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">Duration</div>
+              <div className="text-sm text-muted">Duration</div>
             </div>
             <div className="text-center">
-              <div className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${getDifficultyColor(selectedTechnique.difficulty)}`}>
+              <div className={`inline-block px-3 py-1 text-sm font-medium ${getDifficultyColor(selectedTechnique.difficulty)}`}>
                 {selectedTechnique.difficulty}
               </div>
-              <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">Difficulty</div>
+              <div className="text-sm text-muted mt-1">Difficulty</div>
             </div>
             <div className="text-center">
-              <div className="text-lg font-semibold text-gray-900 dark:text-white">
+              <div className="text-lg font-semibold text-ink">
                 {completedSteps.length}/{selectedTechnique.steps.length}
               </div>
-              <div className="text-sm text-gray-600 dark:text-gray-400">Steps Complete</div>
+              <div className="text-sm text-muted">Steps Complete</div>
             </div>
           </div>
 
           {/* Steps */}
           <div className="space-y-4 mb-8">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+            <h3 className="text-lg text-ink">
               Steps to Follow:
             </h3>
             {selectedTechnique.steps.map((step, index) => (
               <div
                 key={index}
-                className={`flex items-start space-x-4 p-4 rounded-lg border transition-colors ${
+                className={`flex items-start space-x-4 p-4 border transition-colors ${
                   completedSteps.includes(index)
-                    ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
-                    : 'bg-gray-50 dark:bg-gray-700 border-gray-200 dark:border-gray-600'
+                    ? 'bg-green-500/10 border-green-500/40'
+                    : 'bg-raised border-line'
                 }`}
               >
                 <button
@@ -234,7 +234,7 @@ export default function CBTTechniques() {
                   className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
                     completedSteps.includes(index)
                       ? 'bg-green-600 text-white'
-                      : 'bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400 hover:bg-green-600 hover:text-white'
+                      : 'bg-raised text-muted hover:bg-green-600 hover:text-white'
                   }`}
                 >
                   {completedSteps.includes(index) ? (
@@ -244,7 +244,7 @@ export default function CBTTechniques() {
                   )}
                 </button>
                 <div className="flex-1">
-                  <p className="text-gray-900 dark:text-white">{step}</p>
+                  <p className="text-ink">{step}</p>
                 </div>
               </div>
             ))}
@@ -252,24 +252,24 @@ export default function CBTTechniques() {
 
           {/* Example */}
           {selectedTechnique.example && (
-            <div className="bg-orange-50 dark:bg-blue-900/20 rounded-lg p-6 mb-8">
+            <div className="bg-brand/10 p-6 mb-8">
               <div className="flex items-center space-x-2 mb-3">
-                <Lightbulb size={20} className="text-orange-500 dark:text-orange-400" />
-                <h4 className="font-semibold text-blue-900 dark:text-blue-100">Example:</h4>
+                <Lightbulb size={20} className="text-brand" />
+                <h4 className="font-semibold text-ink">Example:</h4>
               </div>
-              <p className="text-blue-800 dark:text-blue-200">{selectedTechnique.example}</p>
+              <p className="text-ink">{selectedTechnique.example}</p>
             </div>
           )}
 
           {/* Benefits */}
-          <div className="bg-purple-50 dark:bg-purple-900/20 rounded-lg p-6">
+          <div className="bg-brand/10 p-6">
             <div className="flex items-center space-x-2 mb-3">
-              <Target size={20} className="text-purple-600 dark:text-purple-400" />
-              <h4 className="font-semibold text-purple-900 dark:text-purple-100">Benefits:</h4>
+              <Target size={20} className="text-brand" />
+              <h4 className="font-semibold text-brand">Benefits:</h4>
             </div>
             <ul className="space-y-2">
               {selectedTechnique.benefits.map((benefit, index) => (
-                <li key={index} className="flex items-center space-x-2 text-purple-800 dark:text-purple-200">
+                <li key={index} className="flex items-center space-x-2 text-brand">
                   <ArrowRight size={16} />
                   <span>{benefit}</span>
                 </li>
@@ -284,10 +284,10 @@ export default function CBTTechniques() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+        <h2 className="text-2xl text-ink mb-4">
           CBT Techniques
         </h2>
-        <p className="text-gray-600 dark:text-gray-400">
+        <p className="text-muted">
           Evidence-based cognitive behavioral therapy techniques to improve mental health and well-being.
         </p>
       </div>
@@ -298,10 +298,10 @@ export default function CBTTechniques() {
           <button
             key={category.id}
             onClick={() => setSelectedCategory(category.id)}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center space-x-2 ${
+            className={`px-4 py-2 font-medium transition-colors flex items-center space-x-2 ${
               selectedCategory === category.id
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-purple-100 dark:hover:bg-purple-900/20'
+                ? 'bg-brand text-black'
+                : 'bg-raised text-ink hover:bg-brand/10'
             }`}
           >
             <span>{category.icon}</span>
@@ -315,23 +315,23 @@ export default function CBTTechniques() {
         {filteredTechniques.map((technique) => (
           <div
             key={technique.id}
-            className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow cursor-pointer"
+            className="bg-surface p-6 transition cursor-pointer"
             onClick={() => setSelectedTechnique(technique)}
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-lg text-ink">
                 {technique.name}
               </h3>
-              <div className={`px-2 py-1 rounded-full text-xs font-medium ${getDifficultyColor(technique.difficulty)}`}>
+              <div className={`px-2 py-1 text-xs font-medium ${getDifficultyColor(technique.difficulty)}`}>
                 {technique.difficulty}
               </div>
             </div>
             
-            <p className="text-gray-600 dark:text-gray-400 mb-4 text-sm">
+            <p className="text-muted mb-4 text-sm">
               {technique.description}
             </p>
             
-            <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400 mb-4">
+            <div className="flex items-center justify-between text-sm text-muted mb-4">
               <span>{technique.duration}</span>
               <span>{technique.steps.length} steps</span>
             </div>
@@ -340,19 +340,19 @@ export default function CBTTechniques() {
               {technique.benefits.slice(0, 2).map((benefit, index) => (
                 <span
                   key={index}
-                  className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded text-xs"
+                  className="px-2 py-1 bg-raised text-muted text-xs"
                 >
                   {benefit}
                 </span>
               ))}
               {technique.benefits.length > 2 && (
-                <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded text-xs">
+                <span className="px-2 py-1 bg-raised text-muted text-xs">
                   +{technique.benefits.length - 2} more
                 </span>
               )}
             </div>
             
-            <button className="w-full py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors">
+            <button className="w-full py-2 bg-brand hover:bg-brand-dark text-black font-medium transition-colors">
               Start Technique
             </button>
           </div>

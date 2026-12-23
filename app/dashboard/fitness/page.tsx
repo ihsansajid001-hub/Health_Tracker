@@ -39,13 +39,13 @@ export default function FitnessPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-[1100px] mx-auto pb-14">
+      <div className="stagger max-w-[1100px] mx-auto pb-14">
 
         {/* ── Page hero ── */}
         <div className="flex items-center justify-between pt-2 pb-5">
           <div>
-            <p className="text-xs font-black uppercase tracking-widest text-gray-400 mb-0.5">Fitness</p>
-            <h1 className="text-2xl font-black text-gray-900">Your Workouts</h1>
+            <p className="text-xs font-black uppercase tracking-widest text-muted mb-0.5">Fitness</p>
+            <h1 className="text-4xl md:text-5xl font-display text-ink">Your Workouts</h1>
           </div>
         </div>
 
@@ -53,10 +53,10 @@ export default function FitnessPage() {
         <div className="flex gap-2 mb-5 overflow-x-auto pb-0.5 scrollbar-hide">
           {TABS.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-[13px] whitespace-nowrap transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 font-bold text-[13px] whitespace-nowrap transition-all ${
                 tab === t.id
-                  ? 'bg-gray-900 text-white shadow-md'
-                  : 'bg-white text-gray-500 border border-gray-200 hover:border-gray-300 hover:text-gray-700'
+                  ? 'bg-brand text-black'
+                  : 'bg-surface text-muted border border-line hover:border-faint hover:text-ink'
               }`}>
               <t.icon size={14} />
               {t.label}
@@ -74,23 +74,23 @@ export default function FitnessPage() {
         ══════════════════════════════════════════════════════════════════ */}
         {tab === 'library' && (
           <div className="space-y-4">
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <p className={`mb-4 text-xs font-semibold ${conditionsFailed ? 'text-red-600' : 'text-gray-500'}`}>
+            <div className="bg-surface border border-line p-5">
+              <p className={`mb-4 text-xs font-semibold ${conditionsFailed ? 'text-red-400' : 'text-muted'}`}>
                 {conditionsFailed
                   ? 'We could not load your health conditions, so exercises are not checked for you right now.'
                   : conditions?.length
                     ? 'Exercises are checked against your health conditions. '
                     : 'Have an injury or health condition? Add it and unsuitable exercises are blocked. '}
-                <Link href="/dashboard/settings" className="text-orange-600 underline">Open settings</Link>
+                <Link href="/dashboard/settings" className="text-brand underline">Open settings</Link>
               </p>
               <ExerciseLibrary userConditions={conditions ?? []} onStartExercise={name => setExercise(name)} />
             </div>
             {exercise && (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+              <div className="bg-surface border border-line p-5">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-[15px] font-black text-gray-900">Now: {exercise}</h3>
+                  <h3 className="text-[15px] text-ink">Now: {exercise}</h3>
                   <button onClick={() => setExercise(null)}
-                    className="text-[11px] font-bold text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg transition-colors">
+                    className="text-[11px] font-bold text-muted hover:text-ink bg-raised hover:bg-line px-3 py-1.5 transition-colors">
                     ✕ Close
                   </button>
                 </div>
@@ -105,9 +105,9 @@ export default function FitnessPage() {
             PROGRAMS
         ══════════════════════════════════════════════════════════════════ */}
         {tab === 'programs' && (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <div className="bg-surface border border-line p-5">
             {conditionsFailed && (
-              <p className="mb-4 text-xs font-semibold text-red-600">We could not load your health conditions, so these workouts are not checked for you right now.</p>
+              <p className="mb-4 text-xs font-semibold text-red-400">We could not load your health conditions, so these workouts are not checked for you right now.</p>
             )}
             {(conditions || conditionsFailed) && <WorkoutPrograms userConditions={conditions ?? []} />}
           </div>
@@ -117,7 +117,7 @@ export default function FitnessPage() {
             REST TIMER
         ══════════════════════════════════════════════════════════════════ */}
         {tab === 'timer' && (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <div className="bg-surface border border-line p-5">
             <RestTimer />
           </div>
         )}

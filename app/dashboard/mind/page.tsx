@@ -73,16 +73,16 @@ function StatCard({
   items?: string[];
 }) {
   return (
-    <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col gap-3 min-h-[140px]">
-      <p className="text-sm font-semibold text-gray-500">{title}</p>
+    <div className="bg-surface p-5 border border-line flex flex-col gap-3 min-h-[140px]">
+      <p className="text-sm font-semibold text-muted">{title}</p>
       <div className="flex items-center gap-2">
-        <span className="text-3xl font-black text-gray-900">{value}</span>
+        <span className="text-3xl font-display text-ink">{value}</span>
         {badge && (
           <span
-            className={`text-xs font-bold px-2 py-0.5 rounded-full flex items-center gap-0.5 ${
+            className={`text-xs font-bold px-2 py-0.5 flex items-center gap-0.5 ${
               badgeUp
-                ? 'bg-orange-100 text-orange-600'
-                : 'bg-red-100 text-red-600'
+                ? 'bg-brand/10 text-brand'
+                : 'bg-red-500/10 text-red-400'
             }`}
           >
             {badgeUp ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
@@ -90,14 +90,14 @@ function StatCard({
           </span>
         )}
       </div>
-      {subtitle && <p className="text-xs text-gray-400 leading-snug">{subtitle}</p>}
+      {subtitle && <p className="text-xs text-muted leading-snug">{subtitle}</p>}
       {items && (
         <ul className="space-y-1">
           {items.map((item, i) => (
-            <li key={i} className="flex items-center gap-2 text-xs text-gray-500">
-              <span className="w-4 h-4 rounded-full bg-orange-100 flex items-center justify-center flex-shrink-0">
+            <li key={i} className="flex items-center gap-2 text-xs text-muted">
+              <span className="w-4 h-4 rounded-full bg-brand/10 flex items-center justify-center flex-shrink-0">
                 <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
-                  <path d="M1.5 4L3.5 6L6.5 2" stroke="#3b82f6" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M1.5 4L3.5 6L6.5 2" stroke="#FDE800" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
               {item}
@@ -107,9 +107,9 @@ function StatCard({
       )}
       {progress !== undefined && (
         <div className="mt-auto">
-          <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+          <div className="h-1.5 bg-raised overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-blue-400 to-orange-500 transition-all"
+              className="h-full bg-brand transition-all bar-grow"
               style={{ width: `${Math.min(progress, 100)}%` }}
             />
           </div>
@@ -132,23 +132,23 @@ function EmotionalStateChart({
   const PERIODS: ('Week' | 'Month' | 'Year')[] = ['Week', 'Month', 'Year'];
 
   return (
-    <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col gap-4">
+    <div className="bg-surface p-5 border border-line flex flex-col gap-4">
       <div className="flex items-start justify-between">
         <div>
-          <p className="font-bold text-gray-900">Emotional State</p>
-          <p className="text-xs text-gray-400 mt-0.5 max-w-[220px]">
+          <p className="font-bold text-ink">Emotional State</p>
+          <p className="text-xs text-muted mt-0.5 max-w-[220px]">
             From your mood check-ins
           </p>
         </div>
-        <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
+        <div className="flex gap-1 bg-raised p-1">
           {PERIODS.map((p) => (
             <button
               key={p}
               onClick={() => onPeriodChange(p)}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1 text-xs font-semibold transition-all ${
                 period === p
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? 'bg-brand text-black'
+                  : 'text-muted hover:text-ink'
               }`}
             >
               {p}
@@ -161,21 +161,21 @@ function EmotionalStateChart({
         <BarChart data={data} maxBarSize={18} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
           <XAxis
             dataKey="day"
-            tick={{ fontSize: 10, fill: '#9ca3af' }}
+            tick={{ fontSize: 10, fill: '#B3B3B3' }}
             axisLine={false}
             tickLine={false}
           />
           <YAxis
             domain={[0, 100]}
             ticks={[0, 20, 40, 60, 80, 100]}
-            tick={{ fontSize: 10, fill: '#9ca3af' }}
+            tick={{ fontSize: 10, fill: '#B3B3B3' }}
             axisLine={false}
             tickLine={false}
           />
           <Tooltip
             contentStyle={{
-              background: '#fff',
-              border: '1px solid #e5e7eb',
+              background: '#212121',
+              border: '1px solid #303030',
               borderRadius: 8,
               fontSize: 12,
             }}
@@ -185,7 +185,7 @@ function EmotionalStateChart({
             {data.map((entry, index) => (
               <Cell
                 key={index}
-                fill={(entry.value ?? 0) >= 70 ? '#F97316' : (entry.value ?? 0) >= 50 ? '#FB923C' : '#FDBA74'}
+                fill={(entry.value ?? 0) >= 70 ? '#FDE800' : (entry.value ?? 0) >= 50 ? '#D6C400' : '#B8A900'}
                 fillOpacity={0.85}
               />
             ))}
@@ -199,26 +199,17 @@ function EmotionalStateChart({
 /** Urgent support card */
 function UrgentSupportCard() {
   return (
-    <div className="rounded-2xl p-5 flex flex-col justify-between gap-4 relative overflow-hidden min-h-[220px]"
-      style={{
-        background: 'linear-gradient(135deg, #a8d8f0 0%, #c8e8f8 40%, #e8f4fd 100%)',
-      }}
-    >
-      {/* Lotus flower decoration */}
-      <div className="absolute bottom-0 right-0 w-32 h-32 opacity-60 pointer-events-none select-none flex items-end justify-end pr-2 pb-2">
-        <span style={{ fontSize: 80 }}>🪷</span>
-      </div>
-
+    <div className="flex min-h-[220px] flex-col justify-between gap-4 bg-brand p-5 text-black">
       <div className="relative z-10">
-        <p className="font-bold text-blue-900 text-base">Urgent Support</p>
-        <p className="text-xs text-orange-600 mt-1 leading-snug max-w-[160px]">
+        <p className="font-display text-2xl uppercase">Urgent Support</p>
+        <p className="mt-1 text-sm font-semibold leading-snug">
           Quick access to crisis hotlines when you need immediate help
         </p>
       </div>
 
       <div className="relative z-10 space-y-2">
-        <a href="tel:988" className="block w-full py-2.5 rounded-xl bg-blue-900 text-white text-center text-sm font-semibold hover:bg-blue-800 transition-colors">Call 988 (US)</a>
-        <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" className="block w-full py-2.5 rounded-xl bg-white/80 text-blue-900 text-center text-sm font-semibold hover:bg-white transition-colors">Find help in your country</a>
+        <a href="tel:988" className="btn-dark w-full py-2.5 text-sm">Call 988 (US)</a>
+        <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" className="block w-full border-2 border-black py-2.5 text-center text-sm font-extrabold hover:bg-black hover:text-white">Find help in your country</a>
       </div>
     </div>
   );
@@ -227,13 +218,13 @@ function UrgentSupportCard() {
 /** Exercise row */
 function ExerciseRow({ icon, name, tag, onClick }: { icon: string; name: string; tag: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="w-full flex items-center gap-4 py-3 px-1 text-left hover:bg-gray-50 rounded-xl transition-colors group">
-      <span className="w-9 h-9 rounded-xl bg-orange-50 flex items-center justify-center text-lg flex-shrink-0">{icon}</span>
+    <button onClick={onClick} className="w-full flex items-center gap-4 py-3 px-1 text-left hover:bg-line transition-colors group">
+      <span className="w-9 h-9 bg-brand/10 flex items-center justify-center text-lg flex-shrink-0">{icon}</span>
       <span className="flex-1 min-w-0">
-        <span className="block text-sm font-semibold text-gray-900 truncate">{name}</span>
-        <span className="block text-xs text-gray-500">{tag}</span>
+        <span className="block text-sm font-semibold text-ink truncate">{name}</span>
+        <span className="block text-xs text-muted">{tag}</span>
       </span>
-      <ChevronRight size={14} className="text-gray-300 group-hover:text-gray-500 transition-colors flex-shrink-0" />
+      <ChevronRight size={14} className="text-faint group-hover:text-muted transition-colors flex-shrink-0" />
     </button>
   );
 }
@@ -314,18 +305,18 @@ export default function MindPage() {
 
     return (
       <DashboardLayout>
-        <div className="max-w-7xl mx-auto space-y-6 animate-fade-in">
+        <div className="max-w-7xl mx-auto space-y-6 stagger">
           {/* Back button */}
           <button
             onClick={() => setDetailView(null)}
-            className="flex items-center gap-2 text-sm font-semibold text-orange-500 hover:text-orange-600 transition-colors"
+            className="flex items-center gap-2 text-sm font-semibold text-brand hover:text-white transition-colors"
           >
             <ArrowLeft size={16} />
             Back to Mind Dashboard
           </button>
 
-          <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-8">
-            <h2 className="text-xl font-black text-gray-900 mb-6">{detailTitles[detailView]}</h2>
+          <div className="bg-surface border border-line p-8">
+            <h2 className="text-xl text-ink mb-6">{detailTitles[detailView]}</h2>
             {detailView === 'meditations' && <MeditationLibrary />}
             {detailView === 'breathing' && <BreathingExercise />}
             {detailView === 'courses' && <MeditationCourses />}
@@ -340,11 +331,11 @@ export default function MindPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-7xl mx-auto space-y-5 animate-fade-in">
+      <div className="max-w-7xl mx-auto space-y-5 stagger">
 
         {/* ── Greeting ── */}
         <div className="flex items-center justify-between pt-1">
-          <h1 className="text-2xl font-black text-gray-900">
+          <h1 className="text-4xl md:text-5xl font-display text-ink">
             Hey, {username}! Glad to have you back 🙌
           </h1>
         </div>
@@ -373,15 +364,15 @@ export default function MindPage() {
             </div>
 
             {/* ── My Exercises ── */}
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <div className="bg-surface p-5 border border-line">
               <div className="mb-1">
-                <p className="font-bold text-gray-900">My exercises</p>
-                <p className="text-xs text-gray-400 mt-0.5">
+                <p className="font-bold text-ink">My exercises</p>
+                <p className="text-xs text-muted mt-0.5">
                   Exercises to help maintain good physical health and support the progress of therapy
                 </p>
               </div>
 
-              <div className="divide-y divide-gray-50">
+              <div className="divide-y divide-line">
                 <ExerciseRow
                   icon="📓"
                   name="Gratitude journal"
@@ -409,7 +400,7 @@ export default function MindPage() {
               </div>
 
               {/* Quick-access buttons — one for every component not already in the exercise rows */}
-              <div className="mt-4 pt-4 border-t border-gray-50 grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div className="mt-4 pt-4 border-t border-line grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {[
                   { label: 'Mood Tracker',        view: 'mood'        as DetailView, icon: '❤️' },
                   { label: 'Meditation Courses',  view: 'courses'     as DetailView, icon: '🎓' },
@@ -421,7 +412,7 @@ export default function MindPage() {
                   <button
                     key={item.view}
                     onClick={() => setDetailView(item.view)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-600 text-xs font-semibold transition-colors"
+                    className="flex items-center gap-2 px-3 py-2 bg-brand/10 hover:bg-brand/10 text-brand text-xs font-semibold transition-colors"
                   >
                     <span>{item.icon}</span>
                     {item.label}

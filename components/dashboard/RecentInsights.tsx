@@ -35,7 +35,7 @@ export default function RecentInsights({ insights }: { insights: Insight[] }) {
                   <div className="flex-1 min-w-0">
                     <h4 className="font-black text-ink text-sm mb-0.5">{ins.title}</h4>
                     <p className="text-xs text-muted leading-relaxed">{ins.message}</p>
-                    <span className="inline-block mt-2 px-2 py-0.5 bg-surface text-muted text-[10px] font-black uppercase tracking-wide capitalize">
+                    <span className="inline-block mt-2 px-2 py-0.5 bg-surface text-muted text-[11px] font-black uppercase tracking-wide capitalize">
                       {ins.category}
                     </span>
                   </div>

@@ -13,10 +13,10 @@ interface Props {
   color?: string;
 }
 
-export default function TrendChart({ data, color = '#0ea5e9' }: Props) {
+export default function TrendChart({ data, color = '#FDE800' }: Props) {
   if (!data || data.length === 0) {
     return (
-      <div className="h-80 flex items-center justify-center text-gray-500 dark:text-gray-400">
+      <div className="h-80 flex items-center justify-center text-muted">
         <p>Start tracking to see your progress!</p>
       </div>
     );
@@ -25,18 +25,18 @@ export default function TrendChart({ data, color = '#0ea5e9' }: Props) {
   return (
     <ResponsiveContainer width="100%" height={300}>
       <LineChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" className="dark:stroke-gray-700" />
+        <CartesianGrid strokeDasharray="3 3" stroke="#303030" />
         <XAxis
           dataKey="date"
           tickFormatter={(value) => format(parseISO(value), 'MMM dd')}
-          tick={{ fill: '#6b7280', fontSize: 12 }}
+          tick={{ fill: '#B3B3B3', fontSize: 12 }}
         />
-        <YAxis domain={[0, 100]} tick={{ fill: '#6b7280' }} />
+        <YAxis domain={[0, 100]} tick={{ fill: '#B3B3B3' }} />
         <Tooltip
           contentStyle={{
-            backgroundColor: '#fff',
-            border: '1px solid #e5e7eb',
-            borderRadius: '8px',
+            backgroundColor: '#212121',
+            border: '1px solid #303030',
+            borderRadius: 0,
           }}
           labelFormatter={(value) => format(parseISO(value), 'MMM dd, yyyy')}
           formatter={(value: number) => [`${value}`, 'Score']}

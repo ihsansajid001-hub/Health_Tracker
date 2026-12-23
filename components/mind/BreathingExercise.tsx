@@ -79,15 +79,6 @@ export default function BreathingExercise() {
     }
   };
 
-  const getPhaseColor = () => {
-    switch (phase) {
-      case 'inhale': return 'from-orange-500 to-cyan-500';
-      case 'hold1': return 'from-purple-500 to-pink-500';
-      case 'exhale': return 'from-green-500 to-teal-500';
-      case 'hold2': return 'from-orange-500 to-red-500';
-    }
-  };
-
   return (
     <div className="space-y-6">
       {/* Exercise Selection */}
@@ -99,18 +90,18 @@ export default function BreathingExercise() {
               setSelectedExercise(exercise);
               resetExercise();
             }}
-            className={`p-4 rounded-lg text-left transition-all ${
+            className={`p-4 text-left transition-all ${
               selectedExercise.id === exercise.id
-                ? 'bg-gradient-to-br from-orange-500 to-purple-600 text-white shadow-lg'
-                : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-orange-50 dark:hover:bg-blue-900/20'
+                ? 'bg-brand text-black'
+                : 'bg-surface text-ink hover:bg-brand/10'
             }`}
           >
-            <h3 className="font-bold">{exercise.name}</h3>
+            <h3>{exercise.name}</h3>
             <p className="text-sm opacity-90 mt-1">{exercise.duration} min</p>
-            <span className={`inline-block px-2 py-1 rounded text-xs mt-2 ${
+            <span className={`inline-block px-2 py-1 text-xs mt-2 ${
               selectedExercise.id === exercise.id
-                ? 'bg-white/20'
-                : 'bg-orange-100 dark:bg-blue-900/20 text-orange-600 dark:text-orange-400'
+                ? 'bg-black/15'
+                : 'bg-brand/10 text-brand'
             }`}>
               {exercise.difficulty}
             </span>
@@ -119,21 +110,21 @@ export default function BreathingExercise() {
       </div>
 
       {/* Breathing Circle */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8">
+      <div className="bg-surface p-8">
         <div className="flex flex-col items-center space-y-6">
           {/* Circle Animation */}
           <div className="relative w-64 h-64 flex items-center justify-center">
             <div
-              className={`absolute inset-0 rounded-full bg-gradient-to-br ${getPhaseColor()} transition-all duration-1000 ${
+              className={`absolute inset-0 rounded-full bg-brand ${
                 isActive ? 'scale-100 opacity-100' : 'scale-75 opacity-50'
               }`}
               style={{
                 transform: phase === 'inhale' ? 'scale(1.2)' : phase === 'exhale' ? 'scale(0.8)' : 'scale(1)',
-                transition: 'transform 1s ease-in-out'
+                transition: 'transform 2.5s ease-in-out, opacity 0.6s'
               }}
             />
-            <div className="relative z-10 text-center text-white">
-              <div className="text-6xl font-bold">{countdown}</div>
+            <div className="relative z-10 text-center text-black">
+              <div className="font-display text-7xl">{countdown}</div>
               <div className="text-xl mt-2">{getPhaseText()}</div>
             </div>
           </div>
@@ -143,7 +134,7 @@ export default function BreathingExercise() {
             {!isActive ? (
               <button
                 onClick={startExercise}
-                className="px-8 py-3 bg-gradient-to-r from-green-500 to-green-700 text-white rounded-lg font-semibold flex items-center space-x-2 hover:shadow-lg transform hover:scale-[1.02] transition-all"
+                className="px-8 py-3 bg-brand text-black font-semibold flex items-center space-x-2 transition-all"
               >
                 <Play size={20} />
                 <span>Start</span>
@@ -151,7 +142,7 @@ export default function BreathingExercise() {
             ) : (
               <button
                 onClick={pauseExercise}
-                className="px-8 py-3 bg-gradient-to-r from-orange-500 to-orange-700 text-white rounded-lg font-semibold flex items-center space-x-2 hover:shadow-lg transform hover:scale-[1.02] transition-all"
+                className="px-8 py-3 bg-brand text-black font-semibold flex items-center space-x-2 transition-all"
               >
                 <Pause size={20} />
                 <span>Pause</span>
@@ -159,7 +150,7 @@ export default function BreathingExercise() {
             )}
             <button
               onClick={resetExercise}
-              className="px-8 py-3 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg font-semibold flex items-center space-x-2 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+              className="px-8 py-3 bg-raised text-ink font-semibold flex items-center space-x-2 hover:bg-line transition-colors"
             >
               <RotateCcw size={20} />
               <span>Reset</span>
@@ -168,30 +159,30 @@ export default function BreathingExercise() {
 
           {/* Stats */}
           <div className="text-center">
-            <p className="text-gray-600 dark:text-gray-400">
-              Cycles Completed: <span className="font-bold text-gray-900 dark:text-white">{cyclesCompleted}</span>
+            <p className="text-muted">
+              Cycles Completed: <span className="font-bold text-ink">{cyclesCompleted}</span>
             </p>
           </div>
         </div>
       </div>
 
       {/* Exercise Info */}
-      <div className="bg-orange-50 dark:bg-blue-900/20 rounded-lg p-6">
-        <h3 className="font-bold text-gray-900 dark:text-white mb-2">
+      <div className="bg-brand/10 p-6">
+        <h3 className="text-ink mb-2">
           {selectedExercise.name}
         </h3>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">
+        <p className="text-muted mb-4">
           {selectedExercise.description}
         </p>
         
         <div className="space-y-3">
           <div>
-            <p className="font-semibold text-gray-700 dark:text-gray-300 mb-1">Benefits:</p>
+            <p className="font-semibold text-ink mb-1">Benefits:</p>
             <div className="flex flex-wrap gap-2">
               {selectedExercise.benefits.map((benefit, idx) => (
                 <span
                   key={idx}
-                  className="px-3 py-1 bg-orange-100 dark:bg-blue-900/30 text-orange-600 dark:text-orange-400 text-sm rounded-full"
+                  className="px-3 py-1 bg-brand/10 text-brand text-sm"
                 >
                   {benefit}
                 </span>
@@ -200,12 +191,12 @@ export default function BreathingExercise() {
           </div>
 
           <div>
-            <p className="font-semibold text-gray-700 dark:text-gray-300 mb-1">Best for:</p>
+            <p className="font-semibold text-ink mb-1">Best for:</p>
             <div className="flex flex-wrap gap-2">
               {selectedExercise.useCases.map((useCase, idx) => (
                 <span
                   key={idx}
-                  className="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-sm rounded-full"
+                  className="px-3 py-1 bg-green-500/10 text-green-400 text-sm"
                 >
                   {useCase}
                 </span>

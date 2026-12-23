@@ -14,5 +14,5 @@ export default function AuthCallbackPage() {
     })();
   }, []);
 
-  return <main className="min-h-screen flex items-center justify-center font-semibold text-gray-500">Signing you in…</main>;
+  return <main className="min-h-screen flex items-center justify-center font-semibold text-muted">Signing you in…</main>;
 }

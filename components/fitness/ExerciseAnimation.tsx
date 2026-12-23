@@ -18,10 +18,10 @@ const ICONS: Record<string, string> = {
 };
 
 const PHASE_CONFIG = {
-  prepare:  { label: 'Get Ready!',   color: 'text-amber-500',   bg: 'bg-amber-50 border-amber-100' },
-  exercise: { label: 'Keep Going!',  color: 'text-emerald-500', bg: 'bg-emerald-50 border-emerald-100' },
-  rest:     { label: 'Rest…',        color: 'text-orange-500',    bg: 'bg-orange-50 border-orange-100' },
-  complete: { label: 'Complete! 🎉', color: 'text-purple-500',  bg: 'bg-purple-50 border-purple-100' },
+  prepare:  { label: 'Get Ready!',   color: 'text-warn',   bg: 'bg-warn/10 border-warn/40' },
+  exercise: { label: 'Keep Going!',  color: 'text-green-400', bg: 'bg-green-500/10 border-green-500/40' },
+  rest:     { label: 'Rest…',        color: 'text-brand',    bg: 'bg-brand/10 border-brand/40' },
+  complete: { label: 'Complete! 🎉', color: 'text-brand',  bg: 'bg-brand/10 border-brand/40' },
 };
 
 export default function ExerciseAnimation({ exerciseName, duration = 30, reps = 10, onComplete, showVoiceCoach = true }: Props) {
@@ -75,14 +75,14 @@ export default function ExerciseAnimation({ exerciseName, duration = 30, reps = 
 
       {/* Exercise name */}
       <div className="text-center">
-        <h2 className="text-[18px] font-black text-gray-900">{exerciseName}</h2>
+        <h2 className="text-[18px] text-ink">{exerciseName}</h2>
       </div>
 
       {/* Ring + emoji */}
       <div className="relative flex items-center justify-center" style={{ height: 160 }}>
         <svg width="160" height="160" style={{ transform: 'rotate(-90deg)', position: 'absolute' }}>
-          <circle cx="80" cy="80" r={R} fill="none" stroke="#F3F4F6" strokeWidth="6" />
-          <circle cx="80" cy="80" r={R} fill="none" stroke="#111827" strokeWidth="6"
+          <circle cx="80" cy="80" r={R} fill="none" stroke="#303030" strokeWidth="6" />
+          <circle cx="80" cy="80" r={R} fill="none" stroke="#FDE800" strokeWidth="6"
             strokeDasharray={circ} strokeDashoffset={circ * (1 - pct / 100)}
             strokeLinecap="round" style={{ transition: 'stroke-dashoffset 1s linear' }} />
         </svg>
@@ -92,7 +92,7 @@ export default function ExerciseAnimation({ exerciseName, duration = 30, reps = 
       </div>
 
       {/* Phase badge */}
-      <div className={`flex items-center justify-center gap-2 py-2 px-4 rounded-xl border text-[12px] font-black mx-auto w-fit ${ph.bg}`}>
+      <div className={`flex items-center justify-center gap-2 py-2 px-4 border text-[12px] font-black mx-auto w-fit ${ph.bg}`}>
         <span className={ph.color}>{ph.label}</span>
       </div>
 
@@ -103,35 +103,35 @@ export default function ExerciseAnimation({ exerciseName, duration = 30, reps = 
           { label: 'Reps', value: `${rep + 1}/${reps}` },
           { label: 'Left', value: `${duration - time}s` },
         ].map(s => (
-          <div key={s.label} className="bg-gray-50 rounded-xl border border-gray-100 p-3 text-center">
-            <p className="text-[18px] font-black text-gray-900 tabular-nums">{s.value}</p>
-            <p className="text-[10px] text-gray-400 font-semibold">{s.label}</p>
+          <div key={s.label} className="bg-raised border border-line p-3 text-center">
+            <p className="text-[18px] font-black text-ink tabular-nums">{s.value}</p>
+            <p className="text-[11px] text-muted font-semibold">{s.label}</p>
           </div>
         ))}
       </div>
 
       {/* Progress bar */}
-      <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-        <div className="h-full bg-gray-900 rounded-full transition-all duration-1000" style={{ width: `${pct}%` }} />
+      <div className="w-full h-1.5 bg-raised overflow-hidden">
+        <div className="h-full bg-raised transition-all duration-1000" style={{ width: `${pct}%` }} />
       </div>
 
       {/* Controls */}
       <div className="flex items-center justify-center gap-3">
         {!playing && time === 0 ? (
           <button onClick={handleStart}
-            className="flex items-center gap-2 px-8 py-3 bg-gray-900 hover:bg-gray-800 text-white rounded-xl text-[13px] font-black transition-all active:scale-[0.97]">
+            className="flex items-center gap-2 px-8 py-3 bg-brand hover:bg-brand-dark text-black text-[13px] font-black transition-all">
             <Play size={14} fill="currentColor" /> Start
           </button>
         ) : (
           <>
             <button onClick={playing ? () => setPlaying(false) : () => setPlaying(true)}
-              className="flex items-center gap-2 px-6 py-3 bg-gray-900 hover:bg-gray-800 text-white rounded-xl text-[13px] font-black transition-all active:scale-[0.97]">
+              className="flex items-center gap-2 px-6 py-3 bg-brand hover:bg-brand-dark text-black text-[13px] font-black transition-all">
               {playing ? <Pause size={14} /> : <Play size={14} fill="currentColor" />}
               {playing ? 'Pause' : 'Resume'}
             </button>
             <button onClick={handleReset}
-              className="w-11 h-11 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors">
-              <RotateCcw size={15} className="text-gray-600" />
+              className="w-11 h-11 bg-raised hover:bg-line flex items-center justify-center transition-colors">
+              <RotateCcw size={15} className="text-muted" />
             </button>
           </>
         )}
@@ -141,8 +141,8 @@ export default function ExerciseAnimation({ exerciseName, duration = 30, reps = 
       {showVoiceCoach && (
         <div className="flex justify-center">
           <button onClick={() => setVoice(v => !v)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[11px] font-black transition-all ${
-              voice ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-gray-100 text-gray-500'
+            className={`flex items-center gap-2 px-4 py-2 text-[11px] font-black transition-all ${
+              voice ? 'bg-green-500/10 text-green-400 border border-green-500/40' : 'bg-raised text-muted'
             }`}>
             {voice ? <Volume2 size={13} /> : <VolumeX size={13} />}
             Voice Coach {voice ? 'On' : 'Off'}

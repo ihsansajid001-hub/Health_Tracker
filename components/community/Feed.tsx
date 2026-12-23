@@ -70,28 +70,28 @@ export default function Feed() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={addPost} className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
-        <label htmlFor="new-post" className="block font-black text-gray-900 text-sm mb-2">Share something</label>
+      <form onSubmit={addPost} className="bg-surface border border-line p-6">
+        <label htmlFor="new-post" className="block font-black text-ink text-sm mb-2">Share something</label>
         <textarea id="new-post" value={text} onChange={e => setText(e.target.value)} maxLength={MAX_LENGTH} rows={3}
           placeholder="A win, a question, or something that helped you…"
-          className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm text-gray-900 resize-none focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          className="w-full px-4 py-3 bg-raised border border-line text-sm text-ink resize-none focus:outline-none focus:ring-2 focus:ring-brand" />
         <div className="flex items-center justify-between gap-3 mt-3">
-          <p className="text-xs text-gray-500">Everyone with an account can see your username and post. {text.length}/{MAX_LENGTH}</p>
+          <p className="text-xs text-muted">Everyone with an account can see your username and post. {text.length}/{MAX_LENGTH}</p>
           <button type="submit" disabled={posting || !text.trim()}
-            className="px-6 py-2.5 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-200 disabled:text-gray-400 text-white font-bold rounded-xl text-sm transition-colors">
+            className="px-6 py-2.5 bg-brand hover:bg-brand-dark disabled:bg-raised disabled:text-muted text-black font-bold text-sm transition-colors">
             {posting ? 'Posting…' : 'Post'}
           </button>
         </div>
       </form>
 
-      {error && <p role="alert" className="p-4 bg-red-50 border border-red-100 rounded-2xl text-sm font-semibold text-red-600">{error}</p>}
-      {!posts && !error && <div className="h-32 bg-gray-100 rounded-3xl animate-pulse" />}
+      {error && <p role="alert" className="p-4 bg-red-500/10 border border-red-500/40 text-sm font-semibold text-red-400">{error}</p>}
+      {!posts && !error && <div className="h-32 bg-raised animate-pulse" />}
 
       {posts?.length === 0 && (
-        <div className="bg-white rounded-3xl border border-gray-100 py-14 text-center">
-          <MessageCircle className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-          <p className="font-black text-gray-900">No posts yet</p>
-          <p className="text-sm text-gray-500 mt-1">Write the first one above.</p>
+        <div className="bg-surface border border-line py-14 text-center">
+          <MessageCircle className="w-10 h-10 text-faint mx-auto mb-3" />
+          <p className="font-black text-ink">No posts yet</p>
+          <p className="text-sm text-muted mt-1">Write the first one above.</p>
         </div>
       )}
 
@@ -100,20 +100,20 @@ export default function Feed() {
         const liked = postLikes.some(l => l.user_id === userId);
         const name = post.username ?? 'member';
         return (
-          <article key={post.id} className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
+          <article key={post.id} className="bg-surface border border-line p-6">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center font-black uppercase">{name[0]}</div>
+              <div className="w-10 h-10 bg-brand/10 text-brand flex items-center justify-center font-black uppercase">{name[0]}</div>
               <div className="flex-1 min-w-0">
-                <p className="font-black text-gray-900 text-sm truncate">{name}</p>
-                <p className="text-xs text-gray-500">{new Date(post.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                <p className="font-black text-ink text-sm truncate">{name}</p>
+                <p className="text-xs text-muted">{new Date(post.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
               </div>
               {post.user_id === userId && (
-                <button onClick={() => deletePost(post.id)} aria-label="Delete post" className="p-2 text-gray-400 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
+                <button onClick={() => deletePost(post.id)} aria-label="Delete post" className="p-2 text-muted hover:text-red-400 transition-colors"><Trash2 size={16} /></button>
               )}
             </div>
-            <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap break-words">{post.content}</p>
+            <p className="text-ink text-sm leading-relaxed whitespace-pre-wrap break-words">{post.content}</p>
             <button onClick={() => toggleLike(post.id)} aria-pressed={liked} aria-label={liked ? 'Remove like' : 'Like'}
-              className={`mt-4 flex items-center gap-1.5 text-sm transition-colors ${liked ? 'text-red-500' : 'text-gray-500 hover:text-red-500'}`}>
+              className={`mt-4 flex items-center gap-1.5 text-sm transition-colors ${liked ? 'text-red-400' : 'text-muted hover:text-red-400'}`}>
               <Heart size={15} fill={liked ? 'currentColor' : 'none'} /><span>{postLikes.length}</span>
             </button>
           </article>
