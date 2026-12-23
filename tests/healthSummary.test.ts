@@ -6,7 +6,7 @@ import type { HealthLogs } from '../services/healthSummary.ts';
 const TODAY = '2026-03-10';
 const goals = { calories: 2000, protein: 100, water: 2000 };
 const logs = (over: Partial<HealthLogs> = {}): HealthLogs => ({
-  sleep: [], workouts: [], foods: [], moods: [], hydration: [], journals: [], ...over,
+  sleep: [], workouts: [], foods: [], moods: [], hydration: [], journals: [], activities: [], ...over,
 });
 const meal = (date: string, meal_type: string, calories: number, protein: number) =>
   ({ date, meal_type, calories, protein, carbs: 0, fat: 0 });

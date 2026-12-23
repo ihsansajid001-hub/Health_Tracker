@@ -34,20 +34,21 @@ export async function loadHealthData(
     return data as any[];
   };
 
-  const [sleep, workouts, foods, moods, hydration, journals, profile] = await Promise.all([
+  const [sleep, workouts, foods, moods, hydration, journals, activities, profile] = await Promise.all([
     rows('sleep_logs', 'date, hours, quality'),
     rows('workout_logs', 'date, duration_minutes, calories_burned, workout_name'),
     rows('food_entries', 'date, meal_type, calories, protein, carbs, fat'),
     rows('mood_logs', 'date, mood_score, energy_level, stress_level'),
     rows('hydration_logs', 'date, water_ml, target_ml'),
     rows('journal_entries', 'date'),
+    rows('daily_activities', 'date, activities'),
     db.from('user_profiles').select('weight, tdee, daily_calorie_goal, daily_water_goal').eq('user_id', userId).maybeSingle(),
   ]);
   if (profile.error) throw new Error(`Could not load the profile: ${profile.error.message}`);
 
   const p = profile.data;
   return {
-    logs: { sleep, workouts, foods, moods, journals, hydration: hydration.filter(h => h.water_ml > 0) },
+    logs: { sleep, workouts, foods, moods, journals, hydration: hydration.filter(h => h.water_ml > 0), activities: activities.filter(a => a.activities.length > 0) },
     goals: {
       calories: p?.daily_calorie_goal || p?.tdee || 2000,
       protein: p?.weight ? Math.round(p.weight * 1.6) : 100,

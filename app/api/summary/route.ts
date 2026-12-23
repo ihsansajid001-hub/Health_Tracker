@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { authenticate, loadHealthData, readDate } from '@/lib/api/userLogs';
 import { addDays, buildSummary, scoreTrend } from '@/services/healthSummary';
+import { findPatterns } from '@/services/patterns';
 
 const HISTORY_DAYS = 90;
 
@@ -18,6 +19,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       summary: buildSummary(logs, goals, today),
       trend: scoreTrend(logs, goals, today, days),
+      patterns: findPatterns(logs),
     });
   } catch (error) {
     console.error('Summary error:', error);

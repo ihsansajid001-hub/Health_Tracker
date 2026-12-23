@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import CheckIn from '@/components/dashboard/CheckIn';
+import { StrongestLink } from '@/components/dashboard/WhatAffectsYou';
 import RecentInsights from '@/components/dashboard/RecentInsights';
 import MedicalDisclaimer from '@/components/safety/MedicalDisclaimer';
 import EmergencyButton from '@/components/safety/EmergencyButton';
@@ -126,7 +127,7 @@ function SleepCard({ summary }: { summary: HealthSummary }) {
 }
 
 export default function DashboardPage() {
-  const { summary, loading, error, reload } = useHealthSummary();
+  const { summary, patterns, loading, error, reload } = useHealthSummary();
   const [name, setName] = useState('');
   const [showDisclaimer, setShowDisclaimer] = useState(false);
 
@@ -174,6 +175,8 @@ export default function DashboardPage() {
                 <LifeScoreCard summary={summary} />
                 <SleepCard summary={summary} />
               </div>
+
+              {patterns && <StrongestLink patterns={patterns} />}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <Card>

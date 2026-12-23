@@ -11,7 +11,7 @@ const goals = { calories: 2000, protein: 100, water: 2000 };
 const sleepChallenge = CHALLENGES.find(c => c.id === 'sleep-week')!;
 const nights = (from: string, count: number, hours: number): HealthLogs => ({
   sleep: Array.from({ length: count }, (_, i) => ({ date: addDays(from, i), hours, quality: 8 })),
-  workouts: [], foods: [], moods: [], hydration: [], journals: [],
+  workouts: [], foods: [], moods: [], hydration: [], journals: [], activities: [],
 });
 
 test('a challenge only counts good days after it was joined', () => {

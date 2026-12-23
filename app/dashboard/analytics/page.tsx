@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
+import WhatAffectsYou from '@/components/dashboard/WhatAffectsYou';
 import TrendChart from '@/components/charts/TrendChart';
 import RadarChart from '@/components/charts/RadarChart';
 import { BarChart3, TrendingUp, Calendar, Target, Award, Clock } from 'lucide-react';
@@ -15,7 +16,7 @@ const LABELS = Object.entries(CATEGORY_LABELS) as [Category, string][];
 
 export default function AnalyticsPage() {
   const [timeRange, setTimeRange] = useState(30);
-  const { summary, trend, loading, error } = useHealthSummary(timeRange);
+  const { summary, trend, patterns, loading, error } = useHealthSummary(timeRange);
   const [report, setReport] = useState<WeeklyReport | null>(null);
   const [reportStatus, setReportStatus] = useState<{ busy: boolean; error: string }>({ busy: false, error: '' });
 
@@ -102,6 +103,8 @@ export default function AnalyticsPage() {
             </div>
           ))}
         </div>
+
+        {patterns && <WhatAffectsYou patterns={patterns} />}
 
         {/* Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

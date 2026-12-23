@@ -76,6 +76,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 ### Life Score and reports
 - [x] Daily check-in: sleep, mood, your day and water in four quick taps, for today or yesterday
 - [x] Life Score, trends, balance chart and streaks
+- [x] What affects you: which habits go together with a better or worse mood and sleep (`services/patterns.ts`)
 - [x] Weekly report, by AI or by rules
 - [ ] PDF export
 
@@ -131,6 +132,15 @@ They were sorted by keywords, so the shares are rough. We also looked at the sto
 - **Water:** about 33 to 35 ml per kg.
 - **Protein:** about 1.6 g per kg.
 - **BMI** is a rough screening number. It is wrong for many athletes, older people and pregnant people, so never make it the main result.
+
+## How "What affects you" works
+
+- It compares your average mood, or sleep quality, on days **with** something and days **without** it, over 90 days.
+- Each side needs at least 7 days. A day without a check-in is unknown, not a "no".
+- Sleep is compared with the day before that night.
+- A difference is shown only when it is at least 3 times bigger than normal ups and downs would explain (a Welch t-value of 3).
+- We tested it on made-up people with random days. About 1 in 100 comparisons gave a false link after 20 days, and about 1 in 230 after 90 days.
+- It never says that one thing causes the other.
 
 ## Safety rules
 

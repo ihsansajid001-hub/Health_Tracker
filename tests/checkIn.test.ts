@@ -34,7 +34,7 @@ test('no activity is listed twice', () => {
 
 test('a mood without a stress answer is scored without guessing the stress', () => {
   const day = '2026-03-10';
-  const logs = { sleep: [], workouts: [], foods: [], hydration: [], journals: [] };
+  const logs = { sleep: [], workouts: [], foods: [], hydration: [], journals: [], activities: [] };
   const goals = { calories: 2000, protein: 100, water: 2000 };
   const mind = (stress_level: number | null) =>
     scoreDay({ ...logs, moods: [{ date: day, mood_score: 6, energy_level: null, stress_level }] }, goals, day).mind;

@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchWithAuth } from '@/lib/utils/auth';
 import { formatDate } from '@/lib/utils/calculations';
 import type { DayScore, HealthSummary } from '@/services/healthSummary';
+import type { Patterns } from '@/services/patterns';
 
 /** Loads the signed-in user's scores, plus one score per day for `days` days. */
 export function useHealthSummary(days = 7) {
-  const [data, setData] = useState<{ summary: HealthSummary; trend: DayScore[] } | null>(null);
+  const [data, setData] = useState<{ summary: HealthSummary; trend: DayScore[]; patterns: Patterns } | null>(null);
   const [error, setError] = useState('');
 
   const reload = useCallback(async () => {
@@ -24,5 +25,5 @@ export function useHealthSummary(days = 7) {
 
   useEffect(() => { reload(); }, [reload]);
 
-  return { summary: data?.summary ?? null, trend: data?.trend ?? [], loading: !data && !error, error, reload };
+  return { summary: data?.summary ?? null, trend: data?.trend ?? [], patterns: data?.patterns ?? null, loading: !data && !error, error, reload };
 }

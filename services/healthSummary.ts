@@ -9,6 +9,7 @@ export interface HealthLogs {
   moods: { date: string; mood_score: number; energy_level: number | null; stress_level: number | null }[]; // mood 1-6, energy and stress 1-5
   hydration: { date: string; water_ml: number; target_ml: number }[];
   journals: { date: string }[];
+  activities: { date: string; activities: string[] }[]; // from the daily check-in
 }
 
 export interface Goals {
