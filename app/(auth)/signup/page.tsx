@@ -4,16 +4,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { AlertCircle } from 'lucide-react';
+import Logo from '@/components/landing/Logo';
 import { supabase } from '@/lib/supabase/client';
 
-const IMGS = [
-  'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=800&q=80',
-  'https://images.unsplash.com/photo-1544027993-37dbfe43562a?w=800&q=80',
-  'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&q=80',
-  'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=800&q=80',
-];
-
-const inp = "w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 text-gray-900 text-sm font-medium transition-all";
+const inp = "w-full px-4 py-3.5 bg-raised border border-line focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand text-ink text-sm font-medium transition-all";
 
 export default function SignupPage() {
   const [username, setUsername]             = useState('');
@@ -48,25 +42,18 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex">
+    <div className="min-h-screen bg-night flex">
 
-      {/* ── Left: image collage ── */}
-      <div className="hidden lg:block lg:w-[52%] relative overflow-hidden bg-gray-100">
-        <div className="absolute inset-0 grid grid-cols-2 gap-2 p-4">
-          {IMGS.map((src, i) => (
-            <div key={i} className={`rounded-2xl overflow-hidden ${i % 2 === 1 ? 'mt-10' : ''}`}>
-              <Image src={src} alt="" width={500} height={600} className="w-full h-full object-cover" />
-            </div>
-          ))}
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-gray-900/70 via-transparent to-transparent" />
+      {/* ── Left: photo ── */}
+      <div className="hidden lg:block lg:w-[52%] relative overflow-hidden bg-raised">
+        <Image src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1400&q=80" alt="" fill priority sizes="52vw" className="slow-zoom object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/20" />
         <div className="absolute bottom-0 left-0 right-0 p-10 text-white">
-          <p className="section-tag text-white/50 mb-3">// LifeScore</p>
-          <h2 className="text-4xl font-black leading-tight mb-3 tracking-tight">
+          <h2 className="text-6xl leading-none mb-4">
             Start Your
-            <br />Wellness Journey
+            <span className="block text-brand">Wellness Journey</span>
           </h2>
-          <p className="text-white/60 text-sm leading-relaxed max-w-xs">
+          <p className="text-lg leading-relaxed max-w-md">
             See how sleep, food, movement, mood and water add up to one score.
           </p>
         </div>
@@ -74,23 +61,18 @@ export default function SignupPage() {
 
       {/* ── Right: form ── */}
       <div className="flex-1 flex items-center justify-center p-8 lg:p-16 overflow-y-auto">
-        <div className="w-full max-w-md py-8">
+        <div className="animate-fade-up w-full max-w-md py-8">
 
-          <Link href="/" className="flex items-center gap-2 mb-12 w-fit group">
-            <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center group-hover:scale-105 transition-transform">
-              <span className="text-white font-black text-sm">L</span>
-            </div>
-            <span className="text-xl font-black text-gray-900 tracking-tight">LifeScore</span>
-          </Link>
+          <Logo className="mb-12 flex w-fit" />
 
-          <p className="section-tag mb-3">// Create Account</p>
-          <h1 className="text-4xl font-black text-gray-900 tracking-tight mb-2">Get Started Free</h1>
-          <p className="text-gray-400 text-sm mb-8">Start your wellness journey today — completely free!</p>
+          <p className="section-tag mb-3">Create Account</p>
+          <h1 className="text-4xl font-display text-ink mb-2">Get Started Free</h1>
+          <p className="text-muted text-base mb-8">Start your wellness journey today — completely free!</p>
 
           {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex items-start gap-3">
-              <AlertCircle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-red-600">{error}</p>
+            <div className="mb-6 p-4 bg-red-500/10 border border-red-500/40 flex items-start gap-3">
+              <AlertCircle size={16} className="text-red-400 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-red-400">{error}</p>
             </div>
           )}
 
@@ -102,24 +84,24 @@ export default function SignupPage() {
               { label: 'Confirm Password', type: 'password', value: confirmPassword, set: setConfirmPassword, placeholder: '••••••••' },
             ].map(f => (
               <div key={f.label}>
-                <label className="block text-xs font-black uppercase tracking-widest text-gray-400 mb-2">{f.label}</label>
+                <label className="block text-xs font-black uppercase tracking-widest text-muted mb-2">{f.label}</label>
                 <input type={f.type} value={f.value} onChange={e => f.set(e.target.value)} placeholder={f.placeholder} required className={inp} />
-                {f.hint && <p className="mt-1 text-xs text-gray-300">{f.hint}</p>}
+                {f.hint && <p className="mt-1 text-xs text-faint">{f.hint}</p>}
               </div>
             ))}
 
             <div className="flex items-start gap-2 pt-1">
-              <input type="checkbox" required className="mt-1 w-4 h-4 rounded border-gray-300 accent-orange-500" />
-              <label className="text-sm text-gray-400">
+              <input type="checkbox" required className="mt-1 w-4 h-4 border-line accent-brand" />
+              <label className="text-base text-muted">
                 I agree to the{' '}
-                <Link href="/terms" className="font-bold text-gray-900 hover:text-orange-500">Terms</Link>
+                <Link href="/terms" className="font-bold text-ink hover:text-brand">Terms</Link>
                 {' '}and{' '}
-                <Link href="/privacy" className="font-bold text-gray-900 hover:text-orange-500">Privacy Policy</Link>
+                <Link href="/privacy" className="font-bold text-ink hover:text-brand">Privacy Policy</Link>
               </label>
             </div>
 
             <button type="submit" disabled={loading}
-              className="w-full py-4 bg-gray-900 hover:bg-gray-700 text-white font-black rounded-full transition-all shadow-lg hover:-translate-y-0.5 disabled:opacity-50 flex items-center justify-center gap-3 mt-2">
+              className="w-full py-4 bg-brand hover:bg-brand-dark text-black font-black transition-all disabled:opacity-50 flex items-center justify-center gap-3 mt-2">
               {loading ? (
                 <><svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>Creating…</>
               ) : <>Create Account →</>}
@@ -127,12 +109,12 @@ export default function SignupPage() {
           </form>
 
           <div className="relative my-7">
-            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-100" /></div>
-            <div className="relative flex justify-center"><span className="px-4 bg-white text-xs font-bold text-gray-300 uppercase tracking-widest">or</span></div>
+            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-line" /></div>
+            <div className="relative flex justify-center"><span className="px-4 bg-surface text-xs font-bold text-faint uppercase tracking-widest">or</span></div>
           </div>
 
           <button type="button" onClick={handleGoogle}
-            className="w-full py-3.5 border border-gray-200 rounded-full font-bold text-gray-700 bg-white hover:bg-gray-50 transition-all flex items-center justify-center gap-3 text-sm">
+            className="w-full py-3.5 border border-line font-bold text-ink bg-surface hover:bg-line transition-all flex items-center justify-center gap-3 text-sm">
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -142,12 +124,12 @@ export default function SignupPage() {
             Continue with Google
           </button>
 
-          <p className="mt-8 text-center text-sm text-gray-400">
+          <p className="mt-8 text-center text-base text-muted">
             Already have an account?{' '}
-            <Link href="/login" className="font-black text-gray-900 hover:text-orange-500 transition-colors">Sign in</Link>
+            <Link href="/login" className="font-black text-ink hover:text-brand transition-colors">Sign in</Link>
           </p>
           <div className="mt-3 text-center">
-            <Link href="/" className="text-xs text-gray-300 hover:text-gray-500 transition-colors">← Back to Home</Link>
+            <Link href="/" className="text-xs text-faint hover:text-muted transition-colors">← Back to Home</Link>
           </div>
         </div>
       </div>

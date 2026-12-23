@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import SiteNav from '@/components/landing/SiteNav';
+import PageHero from '@/components/landing/PageHero';
 import Footer from '@/components/landing/Footer';
 
 const plans = [
@@ -24,67 +26,44 @@ const plans = [
 
 export default function PlansPage() {
   return (
-    <main className="min-h-screen bg-white">
-
-      <header className="flex items-center justify-between px-8 md:px-14 h-20 border-b border-gray-100">
-        <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center group-hover:scale-105 transition-transform">
-            <span className="text-white font-black text-sm">L</span>
-          </div>
-          <span className="text-xl font-black text-gray-900 tracking-tight">LifeScore</span>
-        </Link>
-        <Link href="/" className="text-sm font-bold text-gray-400 hover:text-gray-900 transition-colors">← Back to Home</Link>
-      </header>
-
-      {/* Hero */}
-      <section className="px-8 md:px-14 py-20 md:py-28 max-w-7xl mx-auto text-center">
-        <p className="section-tag mb-5 mx-auto w-fit">// Pricing Plans</p>
-        <h1 className="text-6xl md:text-8xl font-black text-gray-900 tracking-tighter leading-none mb-6">
-          Simple,
-          <br />Transparent
-          <br /><span className="text-orange-500">Pricing</span>
-        </h1>
-        <p className="text-xl text-gray-400 max-w-md mx-auto">Start free, upgrade when you're ready. No hidden fees.</p>
-      </section>
+    <main className="min-h-screen bg-night">
+      <SiteNav />
+      <PageHero title="Simple, clear" accent="pricing" text="Start free, upgrade when you're ready. No hidden fees." photo="1540497077202-7c8a3999166f" />
 
       {/* Plans */}
-      <section className="px-8 md:px-14 pb-20 md:pb-28">
+      <section className="px-6 py-20 md:py-28">
         <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-5">
           {plans.map((plan, i) => (
-            <div key={i} className={`rounded-3xl p-8 flex flex-col ${
+            <div key={i} className={`reveal p-8 flex flex-col ${
               plan.highlight
-                ? 'bg-gray-900 text-white shadow-2xl scale-105'
-                : 'bg-gray-50 border border-gray-100'
+                ? 'border-2 border-brand bg-surface md:-my-4 md:py-12'
+                : 'card'
             }`}>
               {plan.highlight && (
-                <span className="inline-flex items-center px-3 py-1 bg-orange-500 text-white text-xs font-black uppercase tracking-widest rounded-full mb-4 w-fit">
+                <span className="inline-flex items-center px-3 py-1 bg-brand text-black text-xs font-black uppercase tracking-widest mb-4 w-fit">
                   Most Popular
                 </span>
               )}
-              <h3 className={`text-xl font-black mb-1 ${plan.highlight ? 'text-white' : 'text-gray-900'}`}>{plan.name}</h3>
+              <h3 className={`text-3xl mb-1`}>{plan.name}</h3>
               <div className="flex items-end gap-1 mb-2">
-                <span className={`text-5xl font-black tabular-nums ${plan.highlight ? 'text-white' : 'text-gray-900'}`}>{plan.price}</span>
-                <span className={`text-sm font-semibold mb-2 ${plan.highlight ? 'text-white/40' : 'text-gray-300'}`}>/{plan.period}</span>
+                <span className={`text-5xl font-display tabular-nums`}>{plan.price}</span>
+                <span className={`text-sm font-semibold mb-2 text-muted`}>/{plan.period}</span>
               </div>
-              <p className={`text-sm mb-6 ${plan.highlight ? 'text-white/50' : 'text-gray-400'}`}>{plan.desc}</p>
+              <p className={`text-sm mb-6 text-muted`}>{plan.desc}</p>
               <ul className="space-y-3 flex-1 mb-8">
                 {plan.features.map((f, j) => (
                   <li key={j} className="flex items-center gap-3 text-sm">
-                    <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 ${plan.highlight ? 'bg-orange-500' : 'bg-gray-900'}`}>
-                      <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-5 h-5 flex items-center justify-center flex-shrink-0 bg-brand">
+                      <svg className="w-3 h-3 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                       </svg>
                     </div>
-                    <span className={plan.highlight ? 'text-white/70' : 'text-gray-600'}>{f}</span>
+                    <span className="text-base text-white">{f}</span>
                   </li>
                 ))}
               </ul>
               <Link href={plan.href}
-                className={`w-full py-4 font-black rounded-full text-center transition-all hover:-translate-y-0.5 ${
-                  plan.highlight
-                    ? 'bg-orange-500 hover:bg-orange-600 text-white shadow-xl shadow-orange-500/25'
-                    : 'bg-gray-900 hover:bg-gray-700 text-white shadow-lg'
-                }`}>
+                className={plan.highlight ? 'btn-primary' : 'btn-outline'}>
                 {plan.cta}
               </Link>
             </div>
@@ -92,9 +71,7 @@ export default function PlansPage() {
         </div>
       </section>
 
-      <div className="px-3 md:px-4 lg:px-5 pb-5 bg-white">
-        <div className="max-w-[1600px] mx-auto"><Footer /></div>
-      </div>
+      <Footer />
     </main>
   );
 }

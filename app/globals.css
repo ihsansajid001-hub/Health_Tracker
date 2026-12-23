@@ -41,7 +41,7 @@ html {
 @layer components {
   .section-tag { @apply inline-flex items-center text-sm font-extrabold uppercase tracking-widest text-brand; }
 
-  .card { @apply bg-white border border-gray-100; }
+  .card { @apply bg-surface border border-line; }
 
   /* ── Buttons ── */
   .btn {

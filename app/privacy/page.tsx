@@ -1,33 +1,21 @@
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import SiteNav from '@/components/landing/SiteNav';
+import Footer from '@/components/landing/Footer';
 
 export default function PrivacyPolicy() {
   return (
-    <div className="min-h-screen bg-white">
-      <header className="bg-white border-b border-gray-100 sticky top-0 z-50">
-        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center gap-2 text-gray-500 hover:text-gray-900 transition-colors font-medium text-sm">
-            <ArrowLeft size={16} />
-            Back to Home
-          </Link>
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 bg-orange-500 rounded-lg flex items-center justify-center">
-              <span className="text-white font-black text-xs">L</span>
-            </div>
-            <span className="font-black text-gray-900">LifeScore</span>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-night">
+      <SiteNav />
 
-      <main className="max-w-4xl mx-auto px-6 py-12">
+      <main className="max-w-4xl mx-auto px-6 pb-20 pt-36">
         <div className="mb-10">
-          <p className="text-xs font-black uppercase tracking-widest text-gray-400 mb-3">// Legal</p>
-          <h1 className="text-5xl font-black text-gray-900 tracking-tight mb-3">Privacy Policy</h1>
-          <p className="text-gray-400 text-sm">Last updated: <strong className="text-gray-600">January 1, 2025</strong></p>
+          <p className="section-tag mb-3">Legal</p>
+          <h1 className="text-5xl font-display text-ink mb-3">Privacy Policy</h1>
+          <p className="text-muted text-base">Last updated: <strong className="text-muted">January 1, 2025</strong></p>
         </div>
 
         <div className="prose prose-gray max-w-none space-y-8">
-          <p className="text-gray-600 leading-relaxed text-lg">
+          <p className="text-muted leading-relaxed text-lg">
             At LifeScore, we take your privacy seriously. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our wellness tracking platform.
           </p>
 
@@ -65,30 +53,31 @@ export default function PrivacyPolicy() {
               content: `We may update this Privacy Policy from time to time. We will notify you of changes by posting the new policy on this page and updating the date above. Continued use of the service constitutes acceptance.`,
             },
           ].map((section, i) => (
-            <div key={i} className="border-b border-gray-100 pb-8">
-              <h2 className="text-xl font-black text-gray-900 mb-3">{section.title}</h2>
-              <p className="text-gray-600 leading-relaxed">{section.content}</p>
+            <div key={i} className="border-b border-line pb-8">
+              <h2 className="text-xl text-ink mb-3">{section.title}</h2>
+              <p className="text-muted leading-relaxed">{section.content}</p>
             </div>
           ))}
 
-          <div className="bg-orange-50 border border-orange-100 rounded-2xl p-6">
-            <h2 className="text-xl font-black text-gray-900 mb-3">Contact Us</h2>
-            <p className="text-gray-600 mb-3">If you have questions about this Privacy Policy:</p>
-            <Link href="/contact" className="font-bold text-orange-500 hover:text-orange-600 transition-colors">
+          <div className="bg-brand/10 border border-brand/40 p-6">
+            <h2 className="text-xl text-ink mb-3">Contact Us</h2>
+            <p className="text-muted mb-3">If you have questions about this Privacy Policy:</p>
+            <Link href="/contact" className="font-bold text-brand hover:text-white transition-colors">
               Go to the contact page
             </Link>
           </div>
         </div>
 
         <div className="mt-12 flex flex-col sm:flex-row gap-4">
-          <Link href="/" className="px-8 py-3 bg-gray-900 hover:bg-gray-700 text-white font-bold rounded-full transition-colors text-center">
+          <Link href="/" className="btn-primary">
             Back to Home
           </Link>
-          <Link href="/terms" className="px-8 py-3 bg-gray-100 hover:bg-gray-200 text-gray-900 font-bold rounded-full transition-colors text-center">
+          <Link href="/terms" className="btn-outline">
             Terms of Service
           </Link>
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

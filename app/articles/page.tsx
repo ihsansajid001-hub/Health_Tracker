@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import SiteNav from '@/components/landing/SiteNav';
+import PageHero from '@/components/landing/PageHero';
 import Footer from '@/components/landing/Footer';
 
 const articles = [
@@ -13,53 +15,34 @@ const articles = [
 
 export default function ArticlesPage() {
   return (
-    <main className="min-h-screen bg-white">
-
-      <header className="flex items-center justify-between px-8 md:px-14 h-20 border-b border-gray-100">
-        <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center group-hover:scale-105 transition-transform">
-            <span className="text-white font-black text-sm">L</span>
-          </div>
-          <span className="text-xl font-black text-gray-900 tracking-tight">LifeScore</span>
-        </Link>
-        <Link href="/" className="text-sm font-bold text-gray-400 hover:text-gray-900 transition-colors">← Back to Home</Link>
-      </header>
-
-      {/* Hero */}
-      <section className="px-8 md:px-14 py-20 md:py-28 max-w-7xl mx-auto">
-        <p className="section-tag mb-5">// Blog & Articles</p>
-        <h1 className="text-6xl md:text-8xl font-black text-gray-900 tracking-tighter leading-none mb-6">
-          Wellness Tips,
-          <br />Health Science
-          <br />&amp; <span className="text-orange-500">Insights</span>
-        </h1>
-        <p className="text-xl text-gray-400 max-w-md">Evidence-based wellness content from the LifeScore team.</p>
-      </section>
+    <main className="min-h-screen bg-night">
+      <SiteNav />
+      <PageHero title="Wellness tips and" accent="health science" text="Sleep, food, movement and water, explained simply." photo="1498837167922-ddd27525d352" />
 
       {/* Articles grid */}
-      <section className="px-8 md:px-14 pb-20 md:pb-28">
+      <section className="px-6 py-20 md:py-28">
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {articles.map((a, i) => (
-              <div key={i} className="group block bg-white rounded-3xl overflow-hidden border border-gray-100 hover:border-gray-200 hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-                <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
+              <div key={i} className="reveal group block bg-surface overflow-hidden border border-line hover:border-faint transition-all duration-300">
+                <div className="relative aspect-[4/3] overflow-hidden bg-raised">
                   <Image src={a.img} alt={a.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-                  <div className="absolute top-4 right-4 w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 shadow-lg">
+                  <div className="absolute top-4 right-4 w-10 h-10 bg-brand rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300">
                     <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                     </svg>
                   </div>
                   <div className="absolute bottom-4 left-4">
-                    <span className="bg-white/20 backdrop-blur-md border border-white/25 text-white text-xs font-black px-3 py-1 rounded-full uppercase tracking-widest">
+                    <span className="bg-white/20 backdrop-blur-md border border-white/25 text-white text-xs font-black px-3 py-1 uppercase tracking-widest">
                       {a.category}
                     </span>
                   </div>
                 </div>
                 <div className="p-6">
-                  <p className="text-xs font-black uppercase tracking-widest text-gray-300 mb-2">{a.date}</p>
-                  <h3 className="font-black text-gray-900 text-lg leading-tight group-hover:text-orange-500 transition-colors">{a.title}</h3>
-                  <p className="mt-3 text-xs font-bold text-orange-500">Read article →</p>
+                  <p className="text-xs font-black uppercase tracking-widest text-faint mb-2">{a.date}</p>
+                  <h3 className="text-ink text-lg leading-tight group-hover:text-brand transition-colors">{a.title}</h3>
+                  <p className="mt-3 text-xs font-bold text-brand">Read article →</p>
                 </div>
               </div>
             ))}
@@ -67,9 +50,7 @@ export default function ArticlesPage() {
         </div>
       </section>
 
-      <div className="px-3 md:px-4 lg:px-5 pb-5 bg-white">
-        <div className="max-w-[1600px] mx-auto"><Footer /></div>
-      </div>
+      <Footer />
     </main>
   );
 }

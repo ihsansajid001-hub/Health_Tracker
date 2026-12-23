@@ -163,7 +163,7 @@ function OnboardingContent() {
           </div>
 
           {/* Form card */}
-          <div className="card p-8 mb-5">
+          <div className="bg-white border border-gray-100 p-8 mb-5">
 
             {/* Step 0: Personal Info */}
             {currentStep === 0 && (
