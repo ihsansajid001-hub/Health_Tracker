@@ -2,17 +2,19 @@ import Link from 'next/link';
 import Image from 'next/image';
 import Footer from '@/components/landing/Footer';
 
-const stats = [
-  { value: '1K+',  label: 'Active Users' },
-  { value: '98%',  label: 'Satisfaction' },
-  { value: '5',    label: 'Health Pillars' },
-  { value: '2025', label: 'Founded' },
+const REPO = 'https://github.com/ihsansajid001-hub/Health_Tracker';
+
+const facts = [
+  { value: '5',   label: 'Health areas' },
+  { value: '1',   label: 'Life Score' },
+  { value: '7',   label: 'Days behind each score' },
+  { value: '100', label: 'Highest score' },
 ];
 
-const team = [
-  { name: 'Alex Chen',   role: 'Founder & CEO',    img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80' },
-  { name: 'Sarah Kim',   role: 'Head of Design',   img: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&q=80' },
-  { name: 'Marcus Lee',  role: 'Lead Engineer',    img: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80' },
+const principles = [
+  { title: 'It never guesses', text: 'If you did not log something, you see a dash. The app does not fill the gap with an invented number.' },
+  { title: 'Your data is yours', text: 'Database rules keep your logs private to your account. Only what you post in the community is shown to other users.' },
+  { title: 'Safety comes first', text: 'Exercises, workout programs, fasting and foods are checked against the health conditions and allergies you list.' },
 ];
 
 export default function AboutPage() {
@@ -32,44 +34,44 @@ export default function AboutPage() {
 
       {/* ── Hero ── */}
       <section className="px-8 md:px-14 py-20 md:py-28 max-w-7xl mx-auto">
-        <p className="section-tag mb-5">// About Us</p>
-        <h1 className="text-6xl md:text-8xl font-black text-gray-900 tracking-tighter leading-none mb-8">
-          We Build the
-          <br />Future of
-          <br /><span className="text-orange-500">Wellness</span>
+        <p className="section-tag mb-5">// About</p>
+        <h1 className="text-5xl md:text-8xl font-black text-gray-900 tracking-tighter leading-none mb-8">
+          One Score
+          <br />for Your
+          <br /><span className="text-orange-500">Whole Day</span>
         </h1>
-        <p className="text-xl text-gray-400 max-w-xl leading-relaxed">
-          LifeScore is a comprehensive wellness platform that helps you track, understand, and improve every aspect of your health.
+        <p className="text-xl text-gray-500 max-w-xl leading-relaxed">
+          LifeScore puts sleep, fitness, food, mood and water in one place, and turns them into one number you can follow.
         </p>
       </section>
 
-      {/* ── Stats bar ── */}
+      {/* ── Facts bar ── */}
       <section className="bg-gray-900 px-8 md:px-14 py-14">
         <div className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-8">
-          {stats.map((s, i) => (
-            <div key={i} className="text-center">
-              <div className="text-5xl lg:text-6xl font-black text-white mb-2 tabular-nums">{s.value}</div>
-              <div className="text-xs font-black uppercase tracking-widest text-gray-500">{s.label}</div>
+          {facts.map(f => (
+            <div key={f.label} className="text-center">
+              <div className="text-5xl lg:text-6xl font-black text-white mb-2 tabular-nums">{f.value}</div>
+              <div className="text-xs font-black uppercase tracking-widest text-gray-400">{f.label}</div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* ── Mission ── */}
+      {/* ── Why ── */}
       <section className="px-8 md:px-14 py-20 md:py-28 max-w-7xl mx-auto">
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           <div>
-            <p className="section-tag mb-5">// Our Mission</p>
-            <h2 className="text-5xl lg:text-6xl font-black text-gray-900 tracking-tighter leading-none mb-6">
-              Empowering
-              <br />Healthier Lives
-              <br /><span className="text-orange-500">Through Data</span>
+            <p className="section-tag mb-5">// The Idea</p>
+            <h2 className="text-4xl lg:text-6xl font-black text-gray-900 tracking-tighter leading-none mb-6">
+              Six Apps
+              <br /><span className="text-orange-500">in One</span>
             </h2>
-            <p className="text-lg text-gray-400 leading-relaxed mb-8 max-w-md">
-              We believe understanding your health data is the first step to improving it. LifeScore combines AI-powered insights with intuitive tracking to give you a complete picture of your wellness journey.
+            <p className="text-lg text-gray-500 leading-relaxed mb-8 max-w-md">
+              Most health apps do one thing well, so you need one for sleep, one for food and one for workouts. LifeScore brings them
+              together and shows how your whole week adds up.
             </p>
             <Link href="/signup" className="btn-dark">
-              Start Your Journey →
+              Try It →
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -87,28 +89,30 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ── Team ── */}
+      {/* ── Principles and project ── */}
       <section className="bg-gray-50 px-8 md:px-14 py-20 md:py-28">
         <div className="max-w-7xl mx-auto">
-          <div className="mb-14">
-            <p className="section-tag mb-4">// Our Team</p>
-            <h2 className="text-5xl font-black text-gray-900 tracking-tighter">The People Behind LifeScore</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {team.map((m, i) => (
-              <div key={i} className="group">
-                <div className="relative aspect-square rounded-3xl overflow-hidden mb-5 bg-gray-200">
-                  <Image src={m.img} alt={m.name} fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
-                  <div className="absolute top-4 right-4 w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg">
-                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                    </svg>
-                  </div>
-                </div>
-                <h3 className="text-xl font-black text-gray-900">{m.name}</h3>
-                <p className="text-sm text-gray-400 font-semibold">{m.role}</p>
+          <p className="section-tag mb-4">// How It Works</p>
+          <h2 className="text-4xl md:text-5xl font-black text-gray-900 tracking-tighter mb-12">What It Is Built On</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            {principles.map(p => (
+              <div key={p.title} className="bg-white rounded-3xl p-8">
+                <h3 className="text-xl font-black text-gray-900 mb-2">{p.title}</h3>
+                <p className="text-gray-500 leading-relaxed">{p.text}</p>
               </div>
             ))}
+          </div>
+          <div className="bg-gray-900 rounded-3xl p-8 md:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <h3 className="text-2xl font-black text-white mb-2">An open source portfolio project</h3>
+              <p className="text-gray-400 max-w-xl">
+                Built with Next.js, TypeScript and Supabase. The code, the scoring rules and the list of what is not finished yet are all on GitHub.
+              </p>
+            </div>
+            <a href={REPO} target="_blank" rel="noopener noreferrer"
+              className="flex-shrink-0 text-center px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white font-black rounded-full text-sm transition-colors">
+              See the code →
+            </a>
           </div>
         </div>
       </section>

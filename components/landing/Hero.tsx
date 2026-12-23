@@ -231,36 +231,11 @@ function TopNav({ user, username, menuOpen, setMenuOpen }: { user: any; username
   );
 }
 
-/* ─── Animated count-up hook ─────────────────────────────────── */
-function useCountUp(target: number, duration = 1800, delay = 400) {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      const start = performance.now();
-      const tick = (now: number) => {
-        const elapsed = now - start;
-        const progress = Math.min(elapsed / duration, 1);
-        const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
-        setValue(Math.round(eased * target));
-        if (progress < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }, delay);
-    return () => clearTimeout(timeout);
-  }, [target, duration, delay]);
-  return value;
-}
-
 /* ─── Hero ───────────────────────────────────────────────────── */
 export default function Hero() {
   const [user, setUser]         = useState<any>(null);
   const [username, setUsername] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
-
-  // Count-up numbers — start on mount with a short delay
-  const count1k  = useCountUp(1000, 1800, 500);
-  const count98  = useCountUp(98,  1400, 600);
-  const count5   = useCountUp(5,   900,  700);
 
   useEffect(() => {
     const checkUser = async () => {
@@ -349,37 +324,19 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Bottom social proof */}
+      {/* Bottom facts */}
       <div className="border-t border-gray-100 px-8 md:px-14 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex -space-x-2">
-            {IMAGES.slice(0, 4).map((img, i) => (
-              <div key={i} className="w-9 h-9 rounded-full border-2 border-white overflow-hidden" style={{ backgroundColor: img.bg }}>
-                <Image src={img.src} alt="" width={36} height={36} className="object-cover w-full h-full" />
-              </div>
-            ))}
-          </div>
-          <div>
-            <span className="font-black text-gray-900 text-sm tabular-nums">
-              Loved by {count1k >= 1000 ? '1K' : count1k}+
-            </span>
-            <span className="text-gray-400 text-sm ml-1">wellness users</span>
-          </div>
-        </div>
+        <p className="text-sm text-gray-500">
+          <span className="font-black text-gray-900">Free and open source.</span> No guessed numbers.
+        </p>
 
         <div className="flex items-center gap-8 text-center">
-          <div>
-            <div className="text-xl font-black text-gray-900 tabular-nums">{count98}%</div>
-            <div className="text-xs text-gray-400 font-medium">Satisfaction</div>
-          </div>
-          <div>
-            <div className="text-xl font-black text-gray-900 tabular-nums">{count5}</div>
-            <div className="text-xs text-gray-400 font-medium">Health Pillars</div>
-          </div>
-          <div>
-            <div className="text-xl font-black text-gray-900">24/7</div>
-            <div className="text-xs text-gray-400 font-medium">AI Insights</div>
-          </div>
+          {[['5', 'Health areas'], ['1', 'Life Score'], ['100', 'Highest score']].map(([value, label]) => (
+            <div key={label}>
+              <div className="text-xl font-black text-gray-900 tabular-nums">{value}</div>
+              <div className="text-xs text-gray-500 font-medium">{label}</div>
+            </div>
+          ))}
         </div>
 
         <div className="hidden md:flex flex-col items-center gap-1 text-gray-400">
