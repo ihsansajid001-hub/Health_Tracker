@@ -1,69 +1,28 @@
-'use client';
+const STEPS = [
+  { title: 'Create your profile', text: 'Tell the app your goals, and any allergies or health conditions it should watch for.' },
+  { title: 'Log your day',        text: 'Add your sleep, workouts, meals, mood and water. Most entries take a few taps.' },
+  { title: 'See your score',      text: 'Your last seven days become one Life Score from 0 to 100, with a score for each area.' },
+  { title: 'Know what to fix',    text: 'Simple tips show which area is holding you back, so you know where to start.' },
+];
 
 export default function HowItWorks() {
-  const steps = [
-    {
-      number: '1',
-      title: 'Create Your Profile',
-      description: 'Sign up and complete your wellness profile. Tell us about your goals, current habits, and what areas you want to improve.',
-    },
-    {
-      number: '2',
-      title: 'Track Daily',
-      description: 'Log your mental health check-ins, workouts, meals, sleep, and hydration. Our intuitive interface makes tracking effortless.',
-    },
-    {
-      number: '3',
-      title: 'Get AI Insights',
-      description: 'Receive personalized AI recommendations. Watch your Life Score improve as you build healthier habits day by day.',
-    },
-    {
-      number: '4',
-      title: 'Grow & Improve',
-      description: 'Measure your progress, refine your habits, and reach new wellness heights with data-driven insights over time.',
-    },
-  ];
-
   return (
-    <section id="how-it-works" className="py-20 lg:py-28 px-8 sm:px-12 lg:px-16 bg-white dark:bg-gray-950 rounded-[40px] md:rounded-[56px] shadow-xl card-lift relative overflow-hidden">
-      {/* Decorative large number */}
-      <div className="absolute right-8 top-1/2 -translate-y-1/2 text-[20rem] font-black text-gray-50 dark:text-gray-900 pointer-events-none select-none leading-none">
-        4
-      </div>
-
-      <div className="max-w-7xl mx-auto relative z-10">
-        <div className="grid lg:grid-cols-2 gap-16 items-center">
-
-          {/* Left */}
-          <div>
-            <p className="section-tag mb-6">// How It Works</p>
-            <h2 className="text-5xl sm:text-6xl lg:text-7xl font-black text-gray-900 dark:text-white leading-[1.05]">
-              Your Path to
-              <br />
-              Better Health
-            </h2>
-          </div>
-
-          {/* Right – steps */}
-          <div className="space-y-6">
-            {steps.map((step, index) => (
-              <div key={index}
-                className="flex gap-5 p-6 rounded-2xl bg-gray-50 dark:bg-gray-900 hover:bg-orange-50 dark:hover:bg-blue-900/20 transition-colors group">
-                <div className={`w-12 h-12 flex-shrink-0 rounded-full flex items-center justify-center font-black text-lg shadow-lg transition-all
-                  ${index === 3
-                    ? 'bg-orange-500 text-white'
-                    : 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 group-hover:bg-orange-500 group-hover:text-white'
-                  }`}>
-                  {step.number}
-                </div>
-                <div>
-                  <h3 className="text-xl font-black text-gray-900 dark:text-white mb-1">{step.title}</h3>
-                  <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed">{step.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+    <section id="how-it-works" className="relative scroll-mt-16 overflow-clip bg-black px-6 py-20 md:py-28">
+      {/* Large faint letter behind the text */}
+      <span aria-hidden="true" className="pointer-events-none absolute -left-10 top-1/2 -translate-y-1/2 -skew-x-12 select-none font-display text-[42rem] leading-none text-[#151515]">L</span>
+      <div className="relative mx-auto max-w-7xl">
+        <h2 className="reveal text-center text-4xl md:text-5xl">How it works
+          <span className="mx-auto mt-4 block h-1 w-32 bg-brand" />
+        </h2>
+        <ol className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="reveal group relative border-l-4 border-t-4 border-brand bg-surface p-7 transition-colors duration-500 hover:bg-brand">
+              <span className="font-display text-7xl leading-none text-brand transition-colors duration-500 group-hover:text-black">{i + 1}</span>
+              <h3 className="mt-5 text-2xl transition-colors duration-500 group-hover:text-black">{s.title}</h3>
+              <p className="mt-2 text-lg leading-snug text-muted transition-colors duration-500 group-hover:text-black">{s.text}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

@@ -2,40 +2,35 @@ import type { Config } from 'tailwindcss'
 
 const config: Config = {
   content: [
-    './pages/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
     './app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
-  darkMode: 'class',
   theme: {
     extend: {
+      // The app has one dark theme. Colours are named by what they are for.
       colors: {
-        // Brand palette: orange + black
+        night:   '#000000', // page background
+        surface: '#141414', // cards
+        raised:  '#212121', // boxes and inputs inside cards
+        line:    '#303030', // borders
+        ink:     '#FFFFFF', // main text
+        muted:   '#B3B3B3', // secondary text
+        faint:   '#8F8F8F', // small hints
         brand: {
-          orange: '#F97316',  // orange-500
-          dark:   '#1A1A1A',
-          light:  '#F5F5F0',
+          DEFAULT: '#FDE800',
+          dark:    '#E3D000',
+          pale:    '#FFF27A',
         },
-        primary: {
-          50:  '#fff7ed',
-          100: '#ffedd5',
-          200: '#fed7aa',
-          300: '#fdba74',
-          400: '#fb923c',
-          500: '#f97316',  // main orange
-          600: '#ea580c',
-          700: '#c2410c',
-          800: '#9a3412',
-          900: '#7c2d12',
-        },
+        flame: '#F44416',
+        warn:  '#FF9F43',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans:    ['var(--font-body)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'Impact', 'sans-serif'],
       },
-      borderRadius: {
-        '4xl': '2rem',
-        '5xl': '2.5rem',
-      },
+      // Every "transition" class uses the same slow-ending curve.
+      transitionDuration: { DEFAULT: '300ms' },
+      transitionTimingFunction: { DEFAULT: 'cubic-bezier(0.22, 1, 0.36, 1)' },
     },
   },
   plugins: [],

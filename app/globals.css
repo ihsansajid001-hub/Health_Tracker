@@ -2,76 +2,160 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark; /* date pickers, selects and scrollbars follow the theme */
+}
+
 @layer base {
-  * { @apply border-gray-200 dark:border-gray-700; }
-  body {
-    @apply bg-white text-gray-900;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  * { @apply border-line; }
+
+  body { @apply bg-night text-ink font-sans antialiased; }
+
+  h1, h2, h3 {
+    @apply font-display uppercase;
+    font-weight: 400;
+    font-synthesis: none; /* the heading font has one weight, so never fake a bolder one */
+    letter-spacing: 0.02em;
+  }
+
+  a, button, input, select, textarea, summary, [role='button'] {
+    transition: color 0.3s var(--smooth), background-color 0.3s var(--smooth), border-color 0.3s var(--smooth),
+      box-shadow 0.3s var(--smooth), opacity 0.3s var(--smooth), transform 0.3s var(--smooth);
+  }
+
+  button:not(:disabled):active, summary:active { transform: scale(0.97); }
+  button:disabled { cursor: not-allowed; }
+
+  input:not([type='checkbox'], [type='radio'], [type='range']):hover:not(:focus),
+  select:hover:not(:focus), textarea:hover:not(:focus) { border-color: #6b6b6b; }
+
+  :focus-visible { outline: 2px solid #fde800; outline-offset: 3px; }
+  ::selection { background: #fde800; color: #000; }
+}
+
+@layer components {
+  .section-tag { @apply inline-flex items-center text-sm font-extrabold uppercase tracking-widest text-brand; }
+
+  .card { @apply bg-white border border-gray-100; }
+
+  /* ── Buttons ── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-7 py-3.5 font-extrabold text-base text-center;
+  }
+  .btn-primary { @apply btn bg-brand text-black; }
+  .btn-outline { @apply btn border-2 border-ink text-ink; }
+
+  /* A light panel slides across on hover. Every yellow link or button in the app gets it. */
+  :where(a, button).bg-brand, .btn-primary, .btn-outline, .btn-dark {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  :is(a, button).bg-brand::before, .btn-primary::before, .btn-outline::before, .btn-dark::before {
+    content: '';
+    position: absolute;
+    inset: 0 -20%;
+    z-index: -1;
+    background: #fff;
+    transform: translateX(-101%) skewX(-18deg);
+    transition: transform 0.55s var(--smooth);
+  }
+  .btn-dark { @apply btn bg-black text-white; }
+  .btn-orange { @apply btn-primary; }
+
+  @media (hover: hover) {
+    :is(a, button).bg-brand:not(:disabled):hover::before,
+    .btn-primary:hover::before, .btn-outline:hover::before, .btn-dark:hover::before { transform: translateX(0) skewX(-18deg); }
+    :is(a, button).bg-brand:not(:disabled):hover, .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 28px -10px rgb(253 232 0 / 0.55); }
+    .btn-outline:hover, .btn-dark:hover { color: #000; transform: translateY(-2px); }
+
+    /* Cards rise a little. A card holding an open pop-up stays still, because moving it would move the pop-up. */
+    :is(.card, .bg-surface.border):not(:has(.fixed)):not(.fixed *):hover {
+      border-color: #5a5400;
+      transform: translateY(-3px);
+      box-shadow: 0 18px 36px -22px rgb(253 232 0 / 0.35);
+    }
+  }
+  :is(a, button).bg-brand:not(:disabled):active, .btn-primary:active, .btn-outline:active, .btn-dark:active { transform: scale(0.97); }
+
+  .card, .bg-surface.border {
+    transition: border-color 0.4s var(--smooth), box-shadow 0.4s var(--smooth), transform 0.4s var(--smooth);
+  }
+
+  /* A line grows under text links */
+  .link-line {
+    background: linear-gradient(#fde800, #fde800) left bottom / 0 2px no-repeat;
+    padding-bottom: 4px;
+    transition: background-size 0.4s var(--smooth), color 0.3s var(--smooth);
+  }
+  .link-line:hover, .link-line[aria-current='page'] { background-size: 100% 2px; }
+
+  /* ── Shapes ── */
+  .cut-right { clip-path: polygon(0 0, 90% 0, 100% 45%, 90% 100%, 0 100%); }
+  .cut-left  { clip-path: polygon(10% 0, 100% 0, 100% 100%, 10% 100%, 0 55%); }
+  .hexagon   { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+  .stripes   { background: repeating-linear-gradient(112deg, #000 0 22px, transparent 22px 44px); }
+
+  @media (max-width: 767px) {
+    .cut-right, .cut-left { clip-path: polygon(0 0, 100% 0, 100% 90%, 50% 100%, 0 90%); }
+  }
+
+  /* Photo that slowly zooms when its block is hovered */
+  .zoom img { transition: transform 1.2s var(--smooth); }
+  .zoom:hover img, .group:hover .zoom img { transform: scale(1.06); }
+}
+
+/* ── Movement when things appear ──
+   Fill mode is "backwards" on purpose: a finished animation then leaves nothing behind
+   that could trap a full-screen pop-up inside its card. */
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(28px); } }
+@keyframes popIn  { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
+@keyframes growX  { from { transform: scaleX(0); } }
+@keyframes growY  { from { transform: scaleY(0); } }
+@keyframes drawRing { from { stroke-dasharray: 0 1000; } }
+@keyframes slowZoom { from { transform: scale(1.12); } }
+
+.animate-fade-in  { animation: fadeIn 0.5s var(--smooth) backwards; }
+.animate-fade-up,
+.animate-slide-up { animation: fadeUp 0.8s var(--smooth) backwards; }
+.bar-grow   { animation: growX 1s var(--smooth) backwards; transform-origin: left; }
+.bar-rise   { animation: growY 0.9s var(--smooth) backwards; transform-origin: bottom; }
+.ring-draw  { animation: drawRing 1.3s var(--smooth) backwards; }
+.slow-zoom  { animation: slowZoom 2.4s var(--smooth) backwards; }
+
+/* Blocks of a dashboard page come in one after another */
+.stagger > * { animation: fadeUp 0.7s var(--smooth) backwards; }
+.stagger > :nth-child(2) { animation-delay: 0.07s; }
+.stagger > :nth-child(3) { animation-delay: 0.14s; }
+.stagger > :nth-child(4) { animation-delay: 0.21s; }
+.stagger > :nth-child(5) { animation-delay: 0.28s; }
+.stagger > :nth-child(n + 6) { animation-delay: 0.35s; }
+
+/* Pop-ups fade in and their box rises */
+.fixed.inset-0 { animation: fadeIn 0.3s var(--smooth) backwards; }
+.fixed.inset-0 > div { animation: popIn 0.45s var(--smooth) backwards; }
+
+/* Blocks rise as they are scrolled into view. Browsers without this feature just show them. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: fadeUp linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
   }
 }
 
-html { scroll-behavior: smooth; }
-
-/* ── Scrollbar ── */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { @apply bg-gray-100; }
-::-webkit-scrollbar-thumb { @apply bg-gray-300 rounded-full; }
-::-webkit-scrollbar-thumb:hover { @apply bg-gray-400; }
-
-/* ── Design tokens ── */
-
-/* Section tag  (// Label) */
-.section-tag {
-  @apply inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest text-gray-400;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation: none !important; transition-duration: 0.01ms !important; }
 }
 
-/* Orange pill button */
-.btn-orange {
-  @apply inline-flex items-center gap-2 px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-full transition-colors shadow-md text-sm;
-}
-
-/* Dark pill button */
-.btn-dark {
-  @apply inline-flex items-center gap-2 px-6 py-3 bg-gray-900 hover:bg-gray-700 text-white font-bold rounded-full transition-colors shadow-md text-sm;
-}
-
-/* Ghost pill button */
-.btn-ghost {
-  @apply inline-flex items-center gap-2 px-6 py-3 border border-gray-200 text-gray-700 font-bold rounded-full hover:bg-gray-50 transition-colors text-sm;
-}
-
-/* Card */
-.card {
-  @apply bg-white rounded-3xl border border-gray-100 shadow-sm;
-}
-
-/* Arrow badge */
-.arrow-badge {
-  @apply w-9 h-9 bg-orange-500 rounded-full flex items-center justify-center flex-shrink-0 shadow-md;
-}
-
-/* ── Sticky scroll-stack ── */
-.sticky-card {
-  transform-origin: top center;
-  will-change: transform;
-  transition: transform 0.06s linear, border-radius 0.06s linear;
-}
-
-/* ── Animations ── */
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.animate-fade-up { animation: fadeUp 0.5s ease forwards; }
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-.animate-fade-in { animation: fadeIn 0.4s ease forwards; }
-
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.animate-slide-up { animation: slideUp 0.4s ease forwards; }
+::-webkit-scrollbar { width: 10px; height: 8px; }
+::-webkit-scrollbar-track { background: #000; }
+::-webkit-scrollbar-thumb { background: #3a3a3a; }
+::-webkit-scrollbar-thumb:hover { background: #fde800; }
