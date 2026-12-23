@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Search, Loader2, Package, AlertTriangle, ChevronLeft } from 'lucide-react';
+import { Search, Loader2, Package, AlertTriangle, ChevronLeft, History } from 'lucide-react';
 import { OpenFoodFactsAPI, SERVING_SIZES } from '@/lib/api/openfoodfacts';
+import { searchPastFoods, type FoodEntry, type Meal } from '@/lib/foodDiary';
 
 interface FoodItem {
   id: string;
@@ -27,9 +28,12 @@ interface FoodSearchProps {
   onSelectFood: (food: FoodItem, servingGrams: number) => void;
   userAllergies?: string[];
   initialFood?: FoodItem | null; // opens straight on this food, used after a barcode scan
+  meal: Meal;
+  pastFoods: FoodEntry[]; // your own foods come up while you type, before the database answers
+  onSelectPast: (food: FoodEntry) => void;
 }
 
-export default function FoodSearch({ onSelectFood, userAllergies = [], initialFood = null }: FoodSearchProps) {
+export default function FoodSearch({ onSelectFood, userAllergies = [], initialFood = null, meal, pastFoods, onSelectPast }: FoodSearchProps) {
   const [query, setQuery] = useState('');
   const [foods, setFoods] = useState<FoodItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -211,6 +215,8 @@ export default function FoodSearch({ onSelectFood, userAllergies = [], initialFo
   }
 
   // ── Search view ───────────────────────────────────────────────────────────
+  const past = searchPastFoods(pastFoods, query, meal);
+
   return (
     <div className="space-y-4">
       {/* Search input */}
@@ -220,7 +226,9 @@ export default function FoodSearch({ onSelectFood, userAllergies = [], initialFo
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search foods… (e.g. apple, chicken breast)"
+          placeholder="Search foods, like apple or chicken breast"
+          aria-label="Search foods"
+          autoFocus
           className="w-full pl-11 pr-4 py-3 border border-line text-sm font-medium text-ink placeholder-faint focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent bg-raised"
         />
         {loading && <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 text-brand w-4 h-4 animate-spin" />}
@@ -228,6 +236,22 @@ export default function FoodSearch({ onSelectFood, userAllergies = [], initialFo
 
       {query.length > 0 && query.length < 2 && (
         <p className="text-xs text-muted font-semibold px-1">Type at least 2 characters…</p>
+      )}
+
+      {past.length > 0 && (
+        <div>
+          <p className="mb-2 text-sm font-bold text-muted">You logged these before</p>
+          <div className="space-y-2">
+            {past.map(food => (
+              <button key={food.id} onClick={() => onSelectPast(food)}
+                className="flex w-full items-center gap-3 border border-line bg-raised p-3 text-left hover:border-brand hover:text-brand">
+                <History size={18} className="flex-shrink-0 text-brand" />
+                <span className="min-w-0 flex-1 truncate text-sm font-bold">{food.name}{food.serving_grams ? `, ${food.serving_grams} g` : ''}</span>
+                <span className="text-sm font-black">{food.calories} kcal</span>
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       {/* Results */}
@@ -275,7 +299,7 @@ export default function FoodSearch({ onSelectFood, userAllergies = [], initialFo
 
       {error && <p role="alert" className="p-3 bg-red-500/10 border border-red-500/40 text-sm font-semibold text-red-400">{error}</p>}
 
-      {query.length >= 2 && !loading && !error && foods.length === 0 && (
+      {query.length >= 2 && !loading && !error && foods.length === 0 && past.length === 0 && (
         <div className="text-center py-10">
           <Package className="w-10 h-10 text-faint mx-auto mb-3" />
           <p className="text-sm font-semibold text-muted">No results for "{query}"</p>

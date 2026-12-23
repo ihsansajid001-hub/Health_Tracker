@@ -1,367 +1,191 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { Droplet, Plus, Settings2, Trash2, X } from 'lucide-react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
-import { Droplet, Plus, Clock, Trash2, Coffee, Waves, X } from 'lucide-react';
-import { supabase } from '@/lib/supabase/client';
-import { formatDate, calculateWaterIntake } from '@/lib/utils/calculations';
-import WaterReminders from '@/components/hydration/WaterReminders';
 import GoalStats from '@/components/dashboard/GoalStats';
-import type { GoalDay } from '@/services/healthSummary';
+import CupButtons, { DrinkIcon } from '@/components/hydration/CupButtons';
+import WaterDrop from '@/components/hydration/WaterDrop';
+import WaterReminders from '@/components/hydration/WaterReminders';
+import DayStrip from '@/components/ui/DayStrip';
+import Dialog from '@/components/ui/Dialog';
+import { useToast } from '@/components/ui/Toast';
+import { useWater } from '@/lib/useWater';
+import { formatDate } from '@/lib/utils/calculations';
+import { DRINK_TYPES, MAX_DRINK_ML, addDrink, editDrink, isValidAmount, removeDrink, type Drink, type DrinkType } from '@/lib/water';
 
-interface DrinkEntry {
-  id: string;
-  type: string;
-  amount: number;
-  time: string;
-  icon: 'water' | 'tea' | 'juice';
-}
-
-const DRINK_OPTIONS = [
-  { label: 'Water', amount: 250, icon: 'water' as const, color: '#FDE800' },
-  { label: 'Water', amount: 500, icon: 'water' as const, color: '#FDE800' },
-  { label: 'Water', amount: 750, icon: 'water' as const, color: '#FDE800' },
-  { label: 'Tea', amount: 200, icon: 'tea' as const, color: '#FF6B6B' },
-  { label: 'Juice', amount: 300, icon: 'juice' as const, color: '#FFD93D' },
-];
-
-
-function DrinkIcon({ type, size = 20 }: { type: string; size?: number }) {
-  if (type === 'tea') return <Coffee size={size} className="text-red-400" />;
-  if (type === 'juice') return <Waves size={size} className="text-warn" />;
-  return <Droplet size={size} className="text-brand" />;
-}
-
-function CircularProgress({ percentage, current, target }: { percentage: number; current: number; target: number }) {
-  const size = 280;
-  const strokeWidth = 18;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const arcLength = circumference * (270 / 360);
-  const offset = arcLength - (arcLength * Math.min(percentage, 100)) / 100;
-
-  return (
-    <div className="relative flex items-center justify-center overflow-clip" style={{ width: size, height: size }}>
-      <svg width={size} height={size} style={{ transform: 'rotate(135deg)' }}>
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none"
-          stroke="#303030" strokeWidth={strokeWidth}
-          strokeDasharray={`${arcLength} ${circumference}`} strokeLinecap="round" />
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none"
-          stroke="white" strokeWidth={strokeWidth}
-          strokeDasharray={`${arcLength} ${circumference}`}
-          strokeDashoffset={offset} strokeLinecap="round"
-          style={{ transition: 'stroke-dashoffset 1.2s cubic-bezier(0.22, 1, 0.36, 1)' }} />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ paddingBottom: '24px' }}>
-        <svg width="52" height="62" viewBox="0 0 48 56" fill="none" className="mb-2">
-          <path d="M24 4 C24 4 6 22 6 34 C6 44.5 14.1 52 24 52 C33.9 52 42 44.5 42 34 C42 22 24 4 24 4Z" fill="#FDE800" />
-          <path d="M24 4 C24 4 6 22 6 34 C6 44.5 14.1 52 24 52 C33.9 52 42 44.5 42 34 C42 22 24 4 24 4Z" fill="url(#dropGrad)" opacity="0.5" />
-          <defs>
-            <linearGradient id="dropGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#FDE800" />
-              <stop offset="100%" stopColor="#FDE800" />
-            </linearGradient>
-          </defs>
-        </svg>
-        <div className="text-5xl font-display text-white leading-none tabular-nums">{current}</div>
-        <div className="text-sm text-muted font-semibold mt-1">/ {target} ml</div>
-      </div>
-    </div>
-  );
-}
+const field = 'mt-1.5 w-full border border-line bg-raised px-3 py-2.5 text-base font-bold text-ink focus:outline-none focus:ring-2 focus:ring-brand';
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 export default function HydrationPage() {
-  const [targetWater, setTargetWater] = useState(2000);
-  const [days, setDays] = useState<GoalDay[]>([]);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [customAmount, setCustomAmount] = useState('');
-  const [customType, setCustomType] = useState<'water' | 'tea' | 'juice'>('water');
-  const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
-  // The database keeps one total per day. The list of single drinks stays on this device.
-  const [history, setHistory] = useState<DrinkEntry[]>([]);
-
+  const water = useWater();
+  const { toast, say } = useToast();
   const today = formatDate(new Date());
-  const currentWater = days.find(d => d.date === today)?.value ?? 0;
-  const percentage = Math.min((currentWater / targetWater) * 100, 100);
-  const remaining = Math.max(targetWater - currentWater, 0);
-  const drinksKey = (userId: string) => `drinks_${userId}_${today}`;
+  const [day, setDay] = useState(today);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Drink | null>(null);
+  const [managing, setManaging] = useState(false);
 
-  useEffect(() => { load(); }, []);
+  const shown = water.days.find(d => d.date === day);
+  const drinks = shown?.drinks ?? [];
+  const total = shown?.water_ml ?? 0;
+  const goal = shown?.target_ml ?? water.goal;
+  const unlisted = total - drinks.reduce((sum, d) => sum + d.amount, 0);
 
-  const load = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const [profile, logs] = await Promise.all([
-      supabase.from('user_profiles').select('weight, activity_level, daily_water_goal').eq('user_id', user.id).maybeSingle(),
-      supabase.from('hydration_logs').select('date, water_ml, target_ml').eq('user_id', user.id).order('date', { ascending: false }).limit(90),
-    ]);
-    if (profile.data) setTargetWater(profile.data.daily_water_goal || calculateWaterIntake(profile.data.weight, profile.data.activity_level));
-    if (logs.error) {
-      setStatus({ ok: false, text: 'Could not load your water history' });
-      return;
-    }
-    setDays(logs.data.map(l => ({ date: l.date, value: l.water_ml, goal: l.target_ml })));
-    try { setHistory(JSON.parse(localStorage.getItem(drinksKey(user.id)) ?? '[]')); } catch { setHistory([]); }
+  const add = async (type: DrinkType, amount: number) => {
+    const drink = await water.drink(day, type, amount);
+    if (!drink) return;
+    setAdding(false);
+    say(`${amount} ml of ${type} added`, () => water.change(day, d => removeDrink(d, drink.id)));
   };
 
-  /** Saves today's new total, and only updates the screen once it is stored. */
-  const saveTotal = async (total: number, drinks: DrinkEntry[]) => {
-    setLoading(true);
-    setStatus(null);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not logged in');
-      const { error } = await supabase.from('hydration_logs').upsert(
-        { user_id: user.id, date: today, water_ml: total, target_ml: targetWater },
-        { onConflict: 'user_id,date' },
-      );
-      if (error) throw error;
-      setDays(prev => [{ date: today, value: total, goal: targetWater }, ...prev.filter(d => d.date !== today)]);
-      setHistory(drinks);
-      localStorage.setItem(drinksKey(user.id), JSON.stringify(drinks));
-      setShowAddModal(false);
-      setCustomAmount('');
-      setStatus({ ok: true, text: 'Saved' });
-    } catch {
-      setStatus({ ok: false, text: 'Not saved. Please try again.' });
-    } finally {
-      setLoading(false);
-    }
+  const remove = async (drink: Drink) => {
+    if (!(await water.change(day, d => removeDrink(d, drink.id)))) return;
+    setEditing(null);
+    say(`${drink.amount} ml of ${drink.type} deleted`, () => water.change(day, d => addDrink(d, drink)));
   };
 
-  const addDrink = (type: string, amount: number, icon: DrinkEntry['icon']) => {
-    if (!(amount > 0) || loading) return;
-    const time = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-    saveTotal(currentWater + amount, [{ id: Date.now().toString(), type, amount, time, icon }, ...history]);
-  };
-
-  const removeEntry = (id: string) => {
-    const entry = history.find(h => h.id === id);
-    if (entry && !loading) saveTotal(Math.max(0, currentWater - entry.amount), history.filter(h => h.id !== id));
+  const save = async (drink: Drink) => {
+    const before = drinks.find(d => d.id === drink.id)!;
+    if (!(await water.change(day, d => editDrink(d, drink.id, drink)))) return;
+    setEditing(null);
+    say('Drink changed', () => water.change(day, d => editDrink(d, drink.id, before)));
   };
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 stagger">
-
-        {/* Page heading */}
-        <div className="flex flex-wrap items-end justify-between gap-4 pt-2">
-          <div>
-            <h1 className="text-4xl md:text-5xl font-display text-ink">Hydration</h1>
-            <p className="text-sm text-muted mt-0.5">Track your daily water intake and stay hydrated</p>
-          </div>
-          <div className="flex items-center gap-3">
-            {status && (
-              <span role="status" className={`text-xs border px-3 py-1.5 font-bold ${status.ok ? 'bg-brand/10 text-brand border-brand/40' : 'bg-red-500/10 text-red-400 border-red-500/40'}`}>
-                {status.text}
-              </span>
-            )}
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 font-black text-sm bg-brand text-black transition-all"
-            >
-              <Plus size={16} />
-              Add Water
-            </button>
-          </div>
+      <div className="stagger space-y-5">
+        <div>
+          <h1 className="text-4xl md:text-5xl font-display text-ink">Hydration</h1>
+          <p className="mt-0.5 text-sm text-muted">One tap logs a drink. Forgot one? Pick the day and add it.</p>
         </div>
 
-        {/* Main 3-column grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {water.error && <p role="alert" className="border-l-4 border-l-red-500 bg-raised px-4 py-3 text-sm font-bold text-ink">{water.error}</p>}
 
-          {/* LEFT: Circular gauge */}
-          <div
-            className="card flex min-h-[500px] flex-col border-t-4 border-t-brand lg:col-span-1"
-          >
-            <div className="flex items-center justify-between px-6 pt-6 pb-0">
-              <div>
-                <p className="text-muted text-[11px] font-black uppercase tracking-widest">Today</p>
-                <h2 className="text-white text-lg">Water Intake</h2>
-              </div>
-              <div className="w-9 h-9 bg-brand flex items-center justify-center">
-                <Droplet size={17} className="text-black" />
-              </div>
+        <DayStrip day={day} onChange={setDay} logged={new Set(water.days.filter(d => d.water_ml > 0).map(d => d.date))} />
+
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <div className="card flex flex-col border-t-4 border-t-brand p-5">
+            <WaterDrop current={total} target={goal} />
+            <p className="mb-6 mt-2 text-center text-sm font-bold text-muted">
+              {total >= goal ? 'You reached your goal' : `${(goal - total).toLocaleString()} ml to go`}
+            </p>
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-lg text-ink">Your cups</h2>
+              <button onClick={() => setManaging(!managing)} aria-pressed={managing} className="flex items-center gap-1.5 p-1 text-sm font-bold text-muted hover:text-brand">
+                <Settings2 size={15} /> {managing ? 'Done' : 'Edit'}
+              </button>
             </div>
-
-            <div className="flex justify-center items-center flex-1 py-4">
-              <CircularProgress percentage={percentage} current={currentWater} target={targetWater} />
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 px-5 pb-4">
-              {[
-                { label: 'Consumed', value: `${currentWater}ml` },
-                { label: 'Remaining', value: `${remaining}ml` },
-                { label: 'Progress', value: `${Math.round(percentage)}%` },
-              ].map(s => (
-                <div key={s.label} className="bg-raised p-3 text-center">
-                  <p className="text-white font-black text-sm leading-none">{s.value}</p>
-                  <p className="text-muted text-[11px] font-semibold mt-0.5">{s.label}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="px-5 pb-6">
-              <p className="text-muted text-[11px] font-black uppercase tracking-widest mb-2">Quick Add</p>
-              <div className="grid grid-cols-4 gap-2">
-                {[250, 500, 750, 1000].map(ml => (
-                  <button
-                    key={ml}
-                    onClick={() => addDrink('Water', ml, 'water')}
-                    className="border border-line bg-raised py-2.5 text-sm font-black text-white hover:border-brand hover:bg-brand hover:text-black"
-                  >
-                    +{ml < 1000 ? ml : '1k'}
-                  </button>
+            {managing ? (
+              <ul className="space-y-2">
+                {water.cups.map(cup => (
+                  <li key={cup.id} className="flex items-center gap-3 border border-line bg-raised py-1 pl-3 text-sm font-bold text-ink">
+                    <DrinkIcon type={cup.type} /> <span className="min-w-0 flex-1 truncate">{cup.name}, {cup.amount} ml</span>
+                    <button onClick={() => water.saveCups(water.cups.filter(c => c.id !== cup.id))} aria-label={`Remove ${cup.name}`} className="p-2.5 text-muted hover:text-red-400"><X size={16} /></button>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            ) : <CupButtons cups={water.cups} disabled={water.busy} onDrink={cup => add(cup.type, cup.amount)} />}
+            <button onClick={() => setAdding(true)} className="mt-3 flex items-center justify-center gap-2 bg-brand py-3 text-sm font-extrabold text-black">
+              <Plus size={16} /> Another amount
+            </button>
           </div>
 
-          {/* RIGHT: Stats + Achievements */}
-          <div className="lg:col-span-2 flex flex-col gap-5">
-
+          <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
             <GoalStats
               title="Water Intake"
-              rows={days}
+              rows={water.days.map(d => ({ date: d.date, value: d.water_ml, goal: d.target_ml }))}
               format={ml => `${Math.round(ml).toLocaleString()} ml`}
               milestones={['Hydration Starter', 'Consistent Sipper', 'Hydration Hero', 'Water Champion', 'Hydration Master', 'Legend']}
             />
           </div>
         </div>
 
-        <WaterReminders />
-
-        {/* Full-width History */}
-        <div className="bg-surface border border-line overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-line">
-            <div className="flex items-center gap-2">
-              <Clock size={16} className="text-brand" />
-              <h3 className="text-ink">Today's History</h3>
-              <span className="text-xs bg-brand/10 text-brand font-black px-2 py-0.5">{history.length} {history.length === 1 ? 'drink' : 'drinks'}</span>
-            </div>
+        <div className="card p-5 md:p-6">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-2xl text-ink">Drinks</h2>
+            <span className="text-sm font-bold text-muted">{drinks.length} {drinks.length === 1 ? 'drink' : 'drinks'}</span>
           </div>
-
-          {history.length === 0 ? (
-            <div className="py-16 text-center">
-              <Droplet className="w-12 h-12 text-faint mx-auto mb-3" />
-              <p className="text-sm text-muted font-semibold">{currentWater > 0 ? 'Drinks added on another device are counted in your total' : 'No drinks logged yet today'}</p>
-              <button
-                onClick={() => setShowAddModal(true)}
-                className="mt-4 px-5 py-2 text-sm font-black bg-brand text-black"
-              >
-                {currentWater > 0 ? 'Add a drink' : 'Log your first drink'}
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-line">
-              {history.map(entry => (
-                <div key={entry.id} className="flex items-center gap-4 px-6 py-4 hover:bg-line transition-colors group">
-                  <div
-                    className="flex h-12 w-12 flex-shrink-0 items-center justify-center bg-raised">
-                    <DrinkIcon type={entry.icon} size={22} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-black text-ink text-sm">{entry.type}</p>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <Clock size={11} className="text-muted" />
-                      <p className="text-xs text-muted font-medium">{entry.time}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-black text-brand">{entry.amount} ml</span>
-                    <button
-                      onClick={() => removeEntry(entry.id)}
-                      className="lg:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity p-1.5 hover:bg-red-500/10 text-faint hover:text-red-400"
-                      aria-label="Remove entry"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
-              ))}
+          {drinks.length === 0 && unlisted === 0 && (
+            <div className="py-8 text-center">
+              <Droplet className="mx-auto mb-3 h-10 w-10 text-faint" />
+              <p className="text-sm font-semibold text-muted">No drinks logged on this day yet</p>
             </div>
           )}
+          {drinks.map(drink => (
+            <div key={drink.id} className="animate-fade-in flex items-center border-t border-line">
+              <button onClick={() => setEditing(drink)} aria-label={`Edit ${drink.amount} ml of ${drink.type}`} className="flex min-w-0 flex-1 items-center gap-4 py-3 text-left hover:text-brand">
+                <span className="text-brand"><DrinkIcon type={drink.type} size={20} /></span>
+                <span className="flex-1 font-bold capitalize">{drink.type}<span className="ml-3 text-sm font-semibold text-muted">{drink.time}</span></span>
+                <span className="font-display text-xl">{drink.amount} ml</span>
+              </button>
+              <button onClick={() => remove(drink)} aria-label={`Delete ${drink.amount} ml of ${drink.type}`} className="p-3 text-muted hover:text-red-400"><Trash2 size={16} /></button>
+            </div>
+          ))}
+          {unlisted > 0 && <p className="border-t border-line pt-3 text-sm text-muted">Another {unlisted.toLocaleString()} ml was logged earlier without separate drinks.</p>}
         </div>
 
+        <WaterReminders />
       </div>
 
-      {/* Add Water Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowAddModal(false)} />
-          <div className="relative w-full max-w-md bg-surface p-7">
-            <button
-              onClick={() => setShowAddModal(false)}
-              className="absolute top-5 right-5 w-8 h-8 bg-raised flex items-center justify-center text-muted hover:bg-line transition-colors"
-            >
-              <X size={16} />
-            </button>
-
-            <h3 className="text-xl text-ink mb-1">Add a Drink</h3>
-            <p className="text-sm text-muted mb-6">Select a preset or enter a custom amount</p>
-
-            <div className="grid grid-cols-3 gap-3 mb-5">
-              {DRINK_OPTIONS.map((opt, i) => (
-                <button
-                  key={i}
-                  onClick={() => addDrink(opt.label, opt.amount, opt.icon)}
-                  className="flex flex-col items-center gap-2 p-4 border-2 border-transparent hover:border-brand/40 transition-all"
-                  style={{ background: `${opt.color}15` }}
-                >
-                  <div className="w-10 h-10 flex items-center justify-center" style={{ background: `${opt.color}25` }}>
-                    <DrinkIcon type={opt.icon} size={20} />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-xs font-black text-ink">{opt.label}</p>
-                    <p className="text-xs text-muted font-semibold">{opt.amount} ml</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-3 mb-5">
-              <div className="flex-1 h-px bg-raised" />
-              <span className="text-xs text-muted font-semibold">or custom</span>
-              <div className="flex-1 h-px bg-raised" />
-            </div>
-
-            <div className="flex gap-2 mb-3">
-              {(['water', 'tea', 'juice'] as const).map(t => (
-                <button
-                  key={t}
-                  onClick={() => setCustomType(t)}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold capitalize transition-all border-2 ${
-                    customType === t ? 'border-brand bg-brand/10 text-brand' : 'border-line text-muted hover:border-faint'
-                  }`}
-                >
-                  <DrinkIcon type={t} size={14} />
-                  {t}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex gap-3">
-              <input
-                type="number"
-                placeholder="Amount in ml"
-                value={customAmount}
-                onChange={e => setCustomAmount(e.target.value)}
-                className="flex-1 px-4 py-3 bg-raised border border-line text-sm font-semibold text-ink placeholder-faint focus:outline-none focus:ring-2 focus:ring-brand"
-              />
-              <button
-                onClick={() => {
-                  const amt = parseInt(customAmount);
-                  if (amt > 0) addDrink(customType.charAt(0).toUpperCase() + customType.slice(1), amt, customType);
-                }}
-                disabled={!customAmount || parseInt(customAmount) <= 0}
-                className="px-6 py-3 font-black bg-brand text-black text-sm disabled:opacity-40 transition-all"
-              >
-                Add
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {adding && <DrinkForm title="Another amount" busy={water.busy} onClose={() => setAdding(false)} onSave={d => add(d.type, d.amount)}
+        onKeep={(name, type, amount) => water.saveCups([...water.cups, { id: crypto.randomUUID(), name, type, amount }])} />}
+      {editing && <DrinkForm title="Edit drink" drink={editing} busy={water.busy} onClose={() => setEditing(null)} onSave={d => save({ ...editing, ...d })} />}
+      {toast}
     </DashboardLayout>
+  );
+}
+
+interface FormProps {
+  title: string;
+  drink?: Drink;
+  busy: boolean;
+  onClose: () => void;
+  onSave: (drink: Omit<Drink, 'id'>) => void;
+  onKeep?: (name: string, type: DrinkType, amount: number) => Promise<boolean>;
+}
+
+function DrinkForm({ title, drink, busy, onClose, onSave, onKeep }: FormProps) {
+  const [type, setType] = useState<DrinkType>(drink?.type ?? 'water');
+  const [amount, setAmount] = useState(String(drink?.amount ?? ''));
+  const [time, setTime] = useState(drink?.time ?? '');
+  const [cupName, setCupName] = useState('');
+  const valid = isValidAmount(Number(amount)) && (!drink || time !== '');
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!valid || busy) return;
+    if (cupName.trim() && onKeep && !(await onKeep(cupName.trim(), type, Number(amount)))) return;
+    onSave({ type, amount: Number(amount), time });
+  };
+
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-5">
+        <div className="grid grid-cols-5 gap-2" role="group" aria-label="Kind of drink">
+          {DRINK_TYPES.map(t => (
+            <button key={t} type="button" onClick={() => setType(t)} aria-pressed={type === t}
+              className={`flex flex-col items-center gap-1.5 py-3 text-xs font-extrabold ${type === t ? 'bg-brand text-black' : 'bg-raised text-ink hover:bg-line'}`}>
+              <DrinkIcon type={t} /> {capital(t)}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block text-sm font-bold text-muted">Amount in ml
+            <input type="number" inputMode="numeric" min="1" max={MAX_DRINK_ML} step="1" value={amount} autoFocus={!drink} onChange={e => setAmount(e.target.value)} className={field} />
+          </label>
+          {drink ? (
+            <label className="block text-sm font-bold text-muted">Time
+              <input type="time" value={time} onChange={e => setTime(e.target.value)} className={field} />
+            </label>
+          ) : (
+            <label className="block text-sm font-bold text-muted">Keep as a cup? (optional)
+              <input value={cupName} maxLength={24} placeholder="Name it, like Gym bottle" onChange={e => setCupName(e.target.value)} className={field} />
+            </label>
+          )}
+        </div>
+        <button type="submit" disabled={!valid || busy} className="w-full bg-brand py-3 font-extrabold text-black disabled:opacity-40">{drink ? 'Save' : 'Add drink'}</button>
+      </form>
+    </Dialog>
   );
 }

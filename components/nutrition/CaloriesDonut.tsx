@@ -1,5 +1,7 @@
 'use client';
 
+import CountUp from '@/components/ui/CountUp';
+
 interface Props {
   eaten: number;
   goal: number;
@@ -23,9 +25,8 @@ export default function CaloriesDonut({ eaten, goal }: Props) {
       {/* Top stats */}
       <div className="flex justify-center w-full mb-4">
         <div className="text-center">
-          <p className="text-xl font-black text-ink">{eaten.toLocaleString()}</p>
-          <p className="text-xs text-muted font-semibold mt-0.5">kcal</p>
-          <p className="text-[11px] text-muted">Eaten calories</p>
+          <p className="text-xl font-black text-ink"><CountUp value={eaten} /></p>
+          <p className="text-xs text-muted font-semibold mt-0.5">kcal eaten</p>
         </div>
       </div>
 
@@ -59,8 +60,8 @@ export default function CaloriesDonut({ eaten, goal }: Props) {
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
             </svg>
           </div>
-          <p className="text-lg font-black text-ink leading-none">{left.toLocaleString()}</p>
-          <p className="text-[11px] text-muted font-semibold mt-0.5">Calories left</p>
+          <p className="text-lg font-black text-ink leading-none"><CountUp value={left} /></p>
+          <p className="text-[11px] text-muted font-semibold mt-0.5">kcal left</p>
         </div>
       </div>
 

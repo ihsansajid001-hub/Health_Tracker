@@ -1,92 +1,61 @@
 'use client';
 
-import { Plus } from 'lucide-react';
-
-interface FoodEntry {
-  name: string;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-  serving_grams: number | null;
-  meal_type: string;
-}
+import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
+import { MEALS, sumFoods, type FoodEntry, type Meal } from '@/lib/foodDiary';
 
 interface Props {
-  mealsByType: Record<string, FoodEntry[]>;
-  onAddToMeal: (meal: 'breakfast' | 'lunch' | 'dinner' | 'snack') => void;
+  foods: FoodEntry[];
+  dayBefore: FoodEntry[]; // offered as "same as the day before" when a meal is empty
+  onAdd: (meal: Meal) => void;
+  onEdit: (food: FoodEntry) => void;
+  onDelete: (food: FoodEntry) => void;
+  onCopy: (foods: FoodEntry[]) => void;
 }
 
-const MEAL_CONFIG = [
-  { key: 'breakfast', label: 'Breakfast', emoji: '🍳', color: 'bg-warn', lightBg: 'bg-warn/10', textColor: 'text-warn', border: 'border-warn/40' },
-  { key: 'lunch',     label: 'Lunch',     emoji: '🥗', color: 'bg-green-500',  lightBg: 'bg-green-500/10',  textColor: 'text-green-400',  border: 'border-green-500/40' },
-  { key: 'dinner',    label: 'Dinner',    emoji: '🍽️', color: 'bg-brand',   lightBg: 'bg-brand/10',   textColor: 'text-brand',   border: 'border-brand/40' },
-  { key: 'snack',     label: 'Snack',     emoji: '🍎', color: 'bg-brand', lightBg: 'bg-brand/10', textColor: 'text-brand', border: 'border-brand/40' },
-];
-
-export default function MealFoodDiary({ mealsByType, onAddToMeal }: Props) {
-  if (Object.keys(mealsByType).length === 0) {
-    return (
-      <div className="text-center py-10">
-        <div className="text-4xl mb-3">🥗</div>
-        <p className="text-muted font-semibold">No foods logged today</p>
-        <p className="text-sm text-muted mt-1">Use the buttons above to start tracking</p>
-      </div>
-    );
-  }
-
+/** The whole day, meal by meal. */
+export default function MealFoodDiary({ foods, dayBefore, onAdd, onEdit, onDelete, onCopy }: Props) {
   return (
-    <div className="space-y-5">
-      {MEAL_CONFIG.map(({ key, label, emoji, color, lightBg, textColor, border }) => {
-        const foods = mealsByType[key] || [];
-        if (foods.length === 0) return null;
-
-        const totalCal = foods.reduce((s, f) => s + f.calories, 0);
-
+    <div className="space-y-6">
+      {MEALS.map(({ key, label, emoji }) => {
+        const items = foods.filter(f => f.meal_type === key);
+        const before = dayBefore.filter(f => f.meal_type === key);
         return (
-          <div key={key}>
-            {/* Meal header */}
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <div className={`w-7 h-7 ${color} flex items-center justify-center text-sm`}>
-                  {emoji}
-                </div>
-                <span className="font-black text-ink">{label}</span>
-                <span className={`text-xs font-bold px-2 py-0.5 ${lightBg} ${textColor}`}>
-                  {totalCal} kcal
-                </span>
+          <section key={key} aria-label={label}>
+            <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
+              <h3 className="text-xl text-ink"><span aria-hidden="true" className="mr-2 text-base">{emoji}</span>{label}</h3>
+              <div className="flex items-center gap-3">
+                {items.length > 0 && <span className="text-sm font-bold text-muted">{sumFoods(items).calories} kcal</span>}
+                <button onClick={() => onAdd(key)} aria-label={`Add food to ${label.toLowerCase()}`} className="flex h-9 w-9 items-center justify-center bg-brand text-black"><Plus size={17} /></button>
               </div>
-              <button
-                onClick={() => onAddToMeal(key as any)}
-                className="flex items-center gap-1 text-xs font-semibold text-muted hover:text-brand transition-colors"
-              >
-                <Plus size={13} /> Add
-              </button>
             </div>
 
-            {/* Food items */}
-            <div className="space-y-2">
-              {foods.map((food, i) => (
-                <div key={i} className={`flex items-center gap-3 p-3 border ${border} ${lightBg}`}>
-                  <div className="w-10 h-10 bg-surface flex items-center justify-center text-lg flex-shrink-0">
-                    {emoji}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm text-ink truncate">{food.name}</p>
-                    <div className="flex gap-3 text-[11px] text-muted font-medium mt-0.5">
-                      <span>C {food.carbs}g</span>
-                      <span>P {food.protein}g</span>
-                      <span>F {food.fat}g</span>
-                    </div>
-                  </div>
-                  <div className="text-right flex-shrink-0">
-                    <p className="font-black text-ink text-sm">{food.calories}</p>
-                    <p className="text-[11px] text-muted">kcal</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+            {items.map(food => (
+              <div key={food.id} className="animate-fade-in group flex items-center border-b border-line">
+                <button onClick={() => onEdit(food)} aria-label={`Edit ${food.name}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left hover:text-brand">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{food.name}</span>
+                    <span className="block text-xs font-semibold text-muted">
+                      {food.serving_grams ? `${food.serving_grams} g · ` : ''}P {food.protein} · C {food.carbs} · F {food.fat}
+                    </span>
+                  </span>
+                  <span className="font-display text-xl">{food.calories}</span>
+                  <Pencil size={15} className="text-muted" />
+                </button>
+                <button onClick={() => onDelete(food)} aria-label={`Delete ${food.name}`} className="p-3 text-muted hover:text-red-400"><Trash2 size={16} /></button>
+              </div>
+            ))}
+
+            {items.length === 0 && (before.length > 0 ? (
+              <button onClick={() => onCopy(before)} className="mt-3 flex w-full items-center gap-3 border border-dashed border-line px-4 py-3 text-left text-sm hover:border-brand hover:text-brand">
+                <Copy size={16} className="flex-shrink-0 text-brand" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-extrabold">Same as the day before</span>
+                  <span className="block truncate text-xs text-muted">{before.map(f => f.name).join(', ')}</span>
+                </span>
+                <span className="font-bold text-muted">{sumFoods(before).calories} kcal</span>
+              </button>
+            ) : <p className="pt-3 text-sm text-muted">Nothing here yet</p>)}
+          </section>
         );
       })}
     </div>

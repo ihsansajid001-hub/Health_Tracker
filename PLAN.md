@@ -43,6 +43,8 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 
 ### Nutrition
 - [x] Food search and barcode number lookup
+- [x] Edit, move, delete and undo any food, on any past day
+- [x] Your usual foods in one tap, and "same as the day before" for a meal or a whole day
 - [~] Camera barcode scanning: only in browsers with built-in support, mainly Chrome on Android
 - [x] Add your own meal or recipe totals
 - [x] Calories, protein, carbs and fat against your goals
@@ -63,7 +65,8 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [ ] Sleep stories
 
 ### Hydration
-- [x] Quick add and personal goal
+- [x] One-tap cups, your own cup sizes, personal goal
+- [x] Every drink saved to your account. Change, delete or undo it, also on past days
 - [x] Trends, streaks and milestones
 - [x] Reminders while the app is open
 - [ ] Reminders when the app is closed (needs a service worker)
@@ -97,6 +100,19 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - Badges, levels and rewards
 - Offline use, more languages and larger text
 - Paid plans. The `/plans` page shows Pro and Team prices, but there are no payments and those features are not separate.
+
+## What people want from these apps
+
+In December 2026 we read public store reviews: 17,946 on the App Store (44 apps, US) and 1,489 on Google Play (47 apps).
+They were sorted by keywords, so the shares are rough. We also looked at the store screenshots and feature lists of those Google Play apps.
+
+| What people complain about most | What we do about it |
+| --- | --- |
+| Price and paywalls (30% of low App Store reviews) | Everything works for free |
+| Lost data, updates that hide things | Entries live in your account, and the past stays editable |
+| Slow logging, no way to fix a mistake | One-tap repeats, edit and undo |
+| Too many numbers, too much AI | One score first. AI only runs when you ask |
+| Guilt, streak pressure | Kind words, and rest is allowed |
 
 ## What to build next
 
@@ -173,7 +189,7 @@ The basic steps are in the [README](README.md).
 
 ### Database
 - **New project:** run `supabase/complete_schema.sql` in the Supabase SQL Editor.
-- **Older project:** if the database already has the other tables, run only `supabase/add_community_and_planner.sql`.
+- **Older project:** if the database already has the other tables, run `supabase/add_community_and_planner.sql` if it has no `community_posts` table, then `supabase/add_new_features.sql`.
 
 ### Google login
 1. In [Google Cloud Console](https://console.cloud.google.com/), create an OAuth client ID for a web app.

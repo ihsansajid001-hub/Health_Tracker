@@ -128,6 +128,12 @@ html {
 .ring-draw  { animation: drawRing 1.3s var(--smooth) backwards; }
 .slow-zoom  { animation: slowZoom 2.4s var(--smooth) backwards; }
 
+/* The water drop: the level glides up while two waves keep rolling */
+.water-level { transition: transform 1.4s var(--smooth); }
+.water-wave { animation: roll 3.2s linear infinite; }
+.water-wave-back { animation-duration: 5s; animation-direction: reverse; }
+@keyframes roll { to { transform: translateX(-100px); } }
+
 /* Blocks of a dashboard page come in one after another */
 .stagger > * { animation: fadeUp 0.7s var(--smooth) backwards; }
 .stagger > :nth-child(2) { animation-delay: 0.07s; }

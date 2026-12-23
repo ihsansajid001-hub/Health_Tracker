@@ -9,6 +9,8 @@ Built with Next.js 16, TypeScript, Tailwind CSS and Supabase (PostgreSQL).
 - **Log your day:** sleep, workouts, food, mood, journal entries and water.
 - **See one score:** each area gets a score for the last 7 days, and together they make your Life Score.
 - **Follow your progress:** streaks, trends for up to 90 days and a balance chart.
+- **Fix anything:** edit, move, delete or undo any food or drink, on any past day.
+- **Log fast:** your usual foods and cups in one tap, or copy the day before.
 - **Plan and look up food:** search Open Food Facts, plan the week's meals and get allergen warnings.
 - **Exercise with care:** exercises that don't suit your listed health conditions are blocked.
 - **Follow a plan:** three workout programs and four meditation courses that remember where you are.
@@ -57,7 +59,7 @@ npm test
 npm run lint
 ```
 
-The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup, exercise safety, workout programs, fasting, meditations and sound.
+The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup, the food diary, water, exercise safety, workout programs, fasting, meditations and sound.
 
 ## Project layout
 

@@ -158,6 +158,7 @@ CREATE TABLE hydration_settings (
   reminder_start_time TIME DEFAULT '07:00',
   reminder_end_time TIME DEFAULT '22:00',
   preferred_container_size INTEGER DEFAULT 500,
+  cups JSONB, -- your own cup sizes
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -183,6 +184,7 @@ CREATE TABLE hydration_logs (
   date DATE NOT NULL,
   water_ml INTEGER NOT NULL,
   target_ml INTEGER NOT NULL,
+  drinks JSONB NOT NULL DEFAULT '[]', -- every single drink of the day
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   UNIQUE(user_id, date)
 );
