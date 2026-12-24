@@ -1,138 +1,156 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Dumbbell, Pencil, Play, Repeat } from 'lucide-react';
+import EditWorkout from '@/components/fitness/EditWorkout';
+import { draftFrom, loadDraft, type Draft } from '@/components/fitness/StrengthWorkout';
 import SafetyNote from '@/components/safety/SafetyNote';
 import { restNote } from '@/lib/safety/kindLimits';
-import { supabase } from '@/lib/supabase/client';
+import type { WorkoutStore } from '@/lib/useWorkouts';
 import { formatDate } from '@/lib/utils/calculations';
+import { QUICK_TYPES, countSets, showSet, volume, type Workout } from '@/lib/workouts';
 import { addDays } from '@/services/healthSummary';
 
-interface Workout { id: string; date: string; workout_name: string | null; workout_type: string; duration_minutes: number }
+interface Props {
+  store: WorkoutStore;
+  onStart: (draft: Draft) => void;
+  say: (text: string, undo?: () => void) => void;
+  complain: (text: string) => void;
+}
 
-const TYPES = ['Cardio', 'Strength', 'Yoga', 'Sports', 'Walking', 'Other'];
-const EMPTY = { type: 'Cardio', minutes: '30' };
-
-export default function ActivityLog() {
+export default function ActivityLog({ store, onStart, say, complain }: Props) {
+  const { workouts, loading, failed, userId, save, remove } = store;
   const today = formatDate(new Date());
-  const [workouts, setWorkouts] = useState<Workout[]>([]);
-  const [form, setForm] = useState({ ...EMPTY, date: today });
+  const [type, setType] = useState('Walking');
+  const [own, setOwn] = useState('');
+  const [minutes, setMinutes] = useState('30');
+  const [date, setDate] = useState(today);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [editing, setEditing] = useState<Workout | null>(null);
+  const [shown, setShown] = useState(8);
 
-  useEffect(() => { load(); }, []);
+  const unfinished = userId ? loadDraft(userId) : null;
+  // The last different strength workouts, ready to do again
+  const routines = useMemo(() => {
+    const seen = new Set<string>();
+    return workouts.filter(w => w.lifts.length > 0 && !seen.has(w.workout_name ?? '') && seen.add(w.workout_name ?? '')).slice(0, 3);
+  }, [workouts]);
 
-  const load = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data, error } = await supabase.from('workout_logs')
-      .select('id, date, workout_name, workout_type, duration_minutes')
-      .eq('user_id', user.id).gte('date', addDays(formatDate(new Date()), -90))
-      .order('date', { ascending: false }).order('created_at', { ascending: false });
-    if (error) setError('Could not load your workouts.');
-    else setWorkouts(data);
-  };
-
-  const save = async (e: React.FormEvent) => {
+  const log = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving || !userId) return;
     setSaving(true);
-    setError('');
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not logged in');
-      const { error } = await supabase.from('workout_logs').insert({
-        user_id: user.id, date: form.date, workout_type: form.type.toLowerCase(), workout_name: form.type, duration_minutes: Number(form.minutes),
-      });
-      if (error) throw error;
-      setForm({ ...EMPTY, date: today });
-      await load();
-    } catch {
-      setError('Not saved. Please try again.');
-    } finally {
-      setSaving(false);
-    }
+    const name = type === 'Other' ? own.trim() || 'Workout' : type;
+    const workout: Workout = { id: crypto.randomUUID(), date, workout_type: type.toLowerCase(), workout_name: name, duration_minutes: Number(minutes), lifts: [] };
+    if (await save(workout)) say(`${name} saved`, () => remove(workout.id));
+    else complain('Not saved. Please try again.');
+    setSaving(false);
   };
 
-  const remove = async (id: string) => {
-    const { error } = await supabase.from('workout_logs').delete().eq('id', id);
-    if (error) setError('Could not delete that workout.');
-    else setWorkouts(prev => prev.filter(w => w.id !== id));
+  const erase = async (workout: Workout) => {
+    if (!(await remove(workout.id))) { complain('Not deleted. Please try again.'); return; }
+    setEditing(null);
+    say('Workout deleted', async () => { if (!(await save(workout))) complain('Could not bring it back. Please try again.'); });
   };
 
   const week = Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(today, i - 6);
-    return { date, minutes: workouts.filter(w => w.date === date).reduce((s, w) => s + w.duration_minutes, 0) };
+    const d = addDays(today, i - 6);
+    return { date: d, minutes: workouts.filter(w => w.date === d).reduce((s, w) => s + w.duration_minutes, 0) };
   });
-  const weekMinutes = week.reduce((s, d) => s + d.minutes, 0);
   const highest = Math.max(60, ...week.map(d => d.minutes));
-  const input = 'w-full mt-1 px-3 py-2.5 bg-raised border border-line text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand';
-  const card = 'bg-surface border border-line p-5';
+  const active = week.filter(d => d.minutes > 0).length;
+  const input = 'mt-1.5 w-full border border-line bg-raised px-3 py-2.5 text-base font-bold text-ink focus:border-brand focus:outline-none';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <SafetyNote note={restNote(workouts.map(w => w.date), today)} />
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className={`${card} lg:col-span-2`}>
-          <h2 className="text-ink mb-5">Minutes, last 7 days</h2>
-          <div className="flex items-end gap-3">
+
+      <section className="card border-t-4 border-t-brand p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-5">
+          <Dumbbell size={34} className="text-brand" />
+          <div className="min-w-0 flex-1 basis-56">
+            <h2 className="text-3xl text-ink">{unfinished ? 'You have an open workout' : 'Lift something'}</h2>
+            <p className="text-sm text-muted">{unfinished ? 'Everything you typed is still there.' : 'Write down sets, reps and weight. You always see what you did last time.'}</p>
+          </div>
+          <button type="button" disabled={!userId || loading} onClick={() => onStart(unfinished ?? draftFrom(userId, '', []))} className="btn-primary gap-2 px-7 py-3.5 disabled:opacity-50">
+            <Play size={17} fill="currentColor" /> {unfinished ? 'Continue' : 'Start workout'}
+          </button>
+        </div>
+        {!unfinished && routines.length > 0 && (
+          <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-5">
+            <span className="mr-1 text-sm font-bold text-muted">Do again</span>
+            {routines.map(w => (
+              <button key={w.id} type="button" onClick={() => onStart(draftFrom(userId, w.workout_name ?? '', w.lifts))} className="flex items-center gap-2 bg-raised px-4 py-2 text-sm font-extrabold text-ink hover:bg-brand hover:text-black">
+                <Repeat size={14} /> {w.workout_name}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <form onSubmit={log} className="card min-w-0 space-y-4 p-5 sm:p-6">
+          <h2 className="text-2xl text-ink">Log anything else</h2>
+          <div className="flex flex-wrap gap-2">
+            {[...QUICK_TYPES, 'Other'].map(t => (
+              <button key={t} type="button" aria-pressed={type === t} onClick={() => setType(t)} className={`px-3.5 py-2 text-sm font-extrabold active:scale-95 ${type === t ? 'bg-brand text-black' : 'bg-raised text-muted hover:text-ink'}`}>{t}</button>
+            ))}
+          </div>
+          {type === 'Other' && <label className="block text-sm font-bold text-muted">What did you do?<input required maxLength={60} value={own} onChange={e => setOwn(e.target.value)} className={input} /></label>}
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm font-bold text-muted">Minutes<input type="number" min="1" max="600" required value={minutes} onChange={e => setMinutes(e.target.value)} className={input} /></label>
+            <label className="block text-sm font-bold text-muted">Day<input type="date" max={today} required value={date} onChange={e => setDate(e.target.value)} className={input} /></label>
+          </div>
+          <button disabled={saving || !userId} className="btn-primary w-full justify-center py-3 disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
+        </form>
+
+        <section className="card flex min-w-0 flex-col p-5 sm:p-6">
+          <h2 className="text-2xl text-ink">Last 7 days</h2>
+          <p className="mb-4 text-sm text-muted">
+            <span className="font-extrabold text-ink">{week.reduce((s, d) => s + d.minutes, 0)}</span> of 150 minutes · {active} active and {7 - active} rest {7 - active === 1 ? 'day' : 'days'}
+          </p>
+          <div className="mt-auto flex items-end gap-2">
             {week.map(d => (
               <div key={d.date} className="flex-1 text-center">
-                <span className="text-xs font-black text-muted">{d.minutes || ''}</span>
-                <div className="h-32 flex items-end mt-1">
-                  <div className={`w-full ${d.minutes ? 'bg-brand' : 'bg-raised'}`} style={{ height: d.minutes ? `${Math.max((d.minutes / highest) * 100, 4)}%` : 4 }} />
+                <span className="text-xs font-extrabold text-muted">{d.minutes || ''}</span>
+                <div className="mt-1 flex h-32 items-end">
+                  <div className={`bar-rise w-full ${d.minutes ? 'bg-brand' : 'bg-raised'}`} style={{ height: d.minutes ? `${Math.max((d.minutes / highest) * 100, 4)}%` : 4 }} />
                 </div>
                 <span className="text-xs font-bold text-muted">{new Date(`${d.date}T00:00:00`).toLocaleDateString('en', { weekday: 'short' })}</span>
               </div>
             ))}
           </div>
-        </div>
-
-        <form onSubmit={save} className={`${card} space-y-3`}>
-          <h2 className="text-ink">Log a workout</h2>
-          <label className="block text-xs font-bold text-muted">Type
-            <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })} className={input}>{TYPES.map(t => <option key={t}>{t}</option>)}</select>
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block text-xs font-bold text-muted">Minutes
-              <input type="number" min="1" max="600" required value={form.minutes} onChange={e => setForm({ ...form, minutes: e.target.value })} className={input} />
-            </label>
-            <label className="block text-xs font-bold text-muted">Date
-              <input type="date" max={today} required value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} className={input} />
-            </label>
-          </div>
-          {error && <p role="alert" className="text-sm font-semibold text-red-400">{error}</p>}
-          <button disabled={saving} className="w-full py-3 bg-brand hover:bg-brand-dark disabled:opacity-50 text-black text-sm font-black transition-colors">{saving ? 'Saving…' : 'Save workout'}</button>
-        </form>
+        </section>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          { label: 'Minutes this week', value: `${weekMinutes} of 150` },
-          { label: 'Active days', value: `${week.filter(d => d.minutes > 0).length} of 7` },
-          { label: 'Rest days', value: `${week.filter(d => d.minutes === 0).length} of 7` },
-        ].map(s => (
-          <div key={s.label} className={card}>
-            <p className="text-xs font-bold text-muted">{s.label}</p>
-            <p className="text-xl sm:text-2xl font-black text-ink mt-1">{s.value}</p>
-          </div>
-        ))}
-      </div>
+      <section className="card p-5 sm:p-6">
+        <h2 className="mb-2 text-2xl text-ink">Your workouts</h2>
+        {failed && <p role="alert" className="text-sm font-bold text-red-400">Your workouts could not be loaded. <button type="button" onClick={store.reload} className="underline">Try again</button></p>}
+        {!failed && !loading && workouts.length === 0 && <p className="text-sm text-muted">Nothing here yet. A ten-minute walk is a good first one.</p>}
+        <ul className="divide-y divide-line">
+          {workouts.slice(0, shown).map(w => (
+            <li key={w.id}>
+              <button type="button" onClick={() => setEditing(w)} className="group flex w-full items-start gap-3 py-3.5 text-left hover:pl-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-extrabold capitalize text-ink group-hover:text-brand">{w.workout_name || w.workout_type}</span>
+                  <span className="text-sm text-muted">
+                    {new Date(`${w.date}T00:00:00`).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}
+                    {w.lifts.length > 0 && ` · ${countSets(w.lifts)} sets${volume(w.lifts) > 0 ? ` · ${Math.round(volume(w.lifts)).toLocaleString()} kg moved` : ''}`}
+                  </span>
+                  {w.lifts.map((l, i) => (
+                    <span key={i} className="mt-1 block text-sm text-muted"><span className="font-bold text-ink">{l.name}</span> {l.sets.map(showSet).join(', ')}</span>
+                  ))}
+                </span>
+                <span className="font-display text-2xl text-ink">{w.duration_minutes}<span className="ml-1 font-body text-xs font-bold text-muted">min</span></span>
+                <Pencil size={15} className="mt-2 text-muted group-hover:text-brand" aria-label="Change" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        {workouts.length > shown && <button type="button" onClick={() => setShown(shown + 20)} className="mt-3 w-full bg-raised py-3 text-sm font-extrabold text-ink hover:text-brand">Show more</button>}
+      </section>
 
-      <div className={card}>
-        <h2 className="text-ink mb-3">Recent workouts</h2>
-        {workouts.length === 0 ? <p className="text-sm text-muted">Nothing logged yet.</p> : (
-          <ul className="divide-y divide-line">
-            {workouts.slice(0, 8).map(w => (
-              <li key={w.id} className="flex items-center gap-3 py-3">
-                <span className="flex-1 text-sm font-bold text-ink capitalize">{w.workout_name || w.workout_type}</span>
-                <span className="text-xs text-muted">{new Date(`${w.date}T00:00:00`).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</span>
-                <span className="text-sm font-black text-ink">{w.duration_minutes} min</span>
-                <button onClick={() => remove(w.id)} aria-label="Delete workout" className="p-1.5 text-muted hover:text-red-400"><Trash2 size={14} /></button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {editing && <EditWorkout workout={editing} onSave={save} onDelete={() => erase(editing)} onClose={() => setEditing(null)} />}
     </div>
   );
 }

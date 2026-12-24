@@ -85,6 +85,7 @@ CREATE TABLE workout_logs (
   workout_name VARCHAR(100),
   duration_minutes INTEGER NOT NULL,
   exercises_completed INTEGER DEFAULT 0,
+  lifts JSONB NOT NULL DEFAULT '[]', -- [{ name, sets: [{ kg, reps }] }]
   calories_burned INTEGER,
   difficulty_level VARCHAR(20),
   notes TEXT,

@@ -16,6 +16,7 @@ Built with Next.js 16, TypeScript, Tailwind CSS and Supabase (PostgreSQL).
 - **Fix anything:** edit, move, delete or undo any food or drink, on any past day.
 - **Log fast:** your usual foods and cups in one tap, or copy the day before.
 - **Plan and look up food:** search Open Food Facts, plan the week's meals and get allergen warnings.
+- **Track your lifts:** sets, reps and weight next to what you did last time, with personal bests and progress charts.
 - **Exercise with care:** exercises that don't suit your listed health conditions are blocked.
 - **Follow a plan:** three workout programs and four meditation courses that remember where you are.
 - **Wind down:** sleep sounds made in the browser, with a timer.
@@ -63,7 +64,7 @@ npm test
 npm run lint
 ```
 
-The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup, the food diary, water, the check-in, habit links, safety notes, data export, exercise safety, workout programs, fasting, meditations and sound.
+The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup, the food diary, water, the check-in, habit links, safety notes, data export, exercise safety, strength workouts, workout programs, fasting, meditations and sound.
 
 ## Project layout
 

@@ -33,7 +33,9 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [ ] Alerts for signs of sleep apnea, insomnia or too little sleep
 
 ### Fitness
-- [x] Workout log with weekly minutes
+- [x] Workout log with weekly minutes. Workouts can be added for past days, changed, deleted and brought back
+- [x] Strength workouts: sets, reps and weight, with last time's numbers, personal bests and a rest timer. An unfinished workout survives closing the page
+- [x] Progress charts for every exercise, and an optional body weight trend (7-day average)
 - [x] Exercise library with instructions
 - [x] Unsuitable exercises blocked for listed health conditions
 - [x] Rest timer

@@ -134,6 +134,10 @@ html {
 .water-wave-back { animation-duration: 5s; animation-direction: reverse; }
 @keyframes roll { to { transform: translateX(-100px); } }
 
+/* Rows that scroll sideways, without a visible bar */
+.scrollbar-hide { scrollbar-width: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+
 /* Settings: hide calories, weight and BMI */
 html[data-hide-numbers] .body-number { display: none !important; }
 

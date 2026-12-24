@@ -8,14 +8,22 @@ import ExerciseLibrary from '@/components/fitness/ExerciseLibrary';
 import WorkoutPrograms from '@/components/fitness/WorkoutPrograms';
 import RestTimer from '@/components/fitness/RestTimer';
 import ExerciseAnimation from '@/components/fitness/ExerciseAnimation';
-import { Dumbbell, BookOpen, Timer, TrendingUp } from 'lucide-react';
+import { Activity, BookOpen, Dumbbell, Timer, TrendingUp } from 'lucide-react';
 import ActivityLog from '@/components/fitness/ActivityLog';
+import LiftProgress from '@/components/fitness/LiftProgress';
+import StrengthWorkout, { type Draft } from '@/components/fitness/StrengthWorkout';
+import WeightLog from '@/components/fitness/WeightLog';
+import { useToast } from '@/components/ui/Toast';
+import { useWorkouts } from '@/lib/useWorkouts';
 
-type Tab = 'activity' | 'library' | 'programs' | 'timer';
+type Tab = 'activity' | 'progress' | 'library' | 'programs' | 'timer';
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function FitnessPage() {
   const [tab, setTab] = useState<Tab>('activity');
+  const [session, setSession] = useState<Draft | null>(null);
+  const store = useWorkouts();
+  const { toast, say, complain } = useToast();
   const [exercise, setExercise] = useState<string | null>(null);
   const [conditions, setConditions] = useState<string[] | null>(null);
   const [conditionsFailed, setConditionsFailed] = useState(false);
@@ -31,11 +39,31 @@ export default function FitnessPage() {
   }, []);
 
   const TABS: { id: Tab; label: string; icon: any }[] = [
-    { id: 'activity', label: 'Activity',         icon: TrendingUp },
+    { id: 'activity', label: 'Activity',         icon: Activity },
+    { id: 'progress', label: 'Progress',         icon: TrendingUp },
     { id: 'library',  label: 'Exercise Library', icon: BookOpen },
     { id: 'programs', label: 'Programs',         icon: Dumbbell },
     { id: 'timer',    label: 'Rest Timer',       icon: Timer },
   ];
+
+  const openTab = (next: Tab) => {
+    setTab(next);
+    if (next === 'activity') store.reload(); // a program may have added a workout
+  };
+
+  if (session) return (
+    <DashboardLayout>
+      <div className="mx-auto max-w-2xl">
+        <StrengthWorkout start={session} workouts={store.workouts} conditions={conditions ?? []} onSave={store.save}
+          onLeave={() => setSession(null)} onDiscard={() => setSession(null)}
+          onDone={(workout, records) => {
+            setSession(null);
+            window.scrollTo({ top: 0 });
+            say(records.length ? `Saved. New best: ${records.join(', ')}` : 'Workout saved', () => store.remove(workout.id));
+          }} />
+      </div>
+    </DashboardLayout>
+  );
 
   return (
     <DashboardLayout>
@@ -52,8 +80,8 @@ export default function FitnessPage() {
         {/* ── Tab bar ── */}
         <div className="flex gap-2 mb-5 overflow-x-auto pb-0.5 scrollbar-hide">
           {TABS.map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-4 py-2 font-bold text-[13px] whitespace-nowrap transition-all ${
+            <button key={t.id} onClick={() => openTab(t.id)} aria-pressed={tab === t.id}
+              className={`flex flex-shrink-0 items-center gap-2 px-4 py-2 font-bold text-[13px] whitespace-nowrap transition-all ${
                 tab === t.id
                   ? 'bg-brand text-black'
                   : 'bg-surface text-muted border border-line hover:border-faint hover:text-ink'
@@ -67,7 +95,14 @@ export default function FitnessPage() {
         {/* ══════════════════════════════════════════════════════════════════
             ACTIVITY
         ══════════════════════════════════════════════════════════════════ */}
-        {tab === 'activity' && <ActivityLog />}
+        {tab === 'activity' && <ActivityLog store={store} onStart={setSession} say={say} complain={complain} />}
+
+        {tab === 'progress' && (
+          <div className="space-y-5">
+            <LiftProgress workouts={store.workouts} />
+            <WeightLog userId={store.userId} />
+          </div>
+        )}
 
         {/* ══════════════════════════════════════════════════════════════════
             EXERCISE LIBRARY
@@ -123,6 +158,7 @@ export default function FitnessPage() {
         )}
 
       </div>
+      {toast}
     </DashboardLayout>
   );
 }

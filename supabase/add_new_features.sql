@@ -74,3 +74,6 @@ LANGUAGE sql SECURITY DEFINER SET search_path = ''
 AS $$ DELETE FROM auth.users WHERE id = auth.uid() $$;
 REVOKE EXECUTE ON FUNCTION delete_my_account() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION delete_my_account() TO authenticated;
+
+-- Sets, reps and weights: [{ name, sets: [{ kg, reps }] }]
+ALTER TABLE workout_logs ADD COLUMN IF NOT EXISTS lifts JSONB NOT NULL DEFAULT '[]';
