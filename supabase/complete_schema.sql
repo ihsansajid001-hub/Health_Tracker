@@ -30,6 +30,7 @@ CREATE TABLE user_profiles (
   current_medications TEXT,
   pregnancy_status VARCHAR(20),
   onboarding_completed BOOLEAN DEFAULT FALSE,
+  hide_numbers BOOLEAN NOT NULL DEFAULT FALSE, -- hides calories, weight and BMI
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -477,7 +478,6 @@ CREATE TABLE community_posts (
 );
 CREATE INDEX idx_community_posts_created ON community_posts(created_at DESC);
 ALTER TABLE community_posts ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Logged-in users can read posts" ON community_posts FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Users can add own posts" ON community_posts FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can delete own posts" ON community_posts FOR DELETE TO authenticated USING (auth.uid() = user_id);
 
@@ -504,3 +504,48 @@ ALTER TABLE community_likes ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Logged-in users can read likes" ON community_likes FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Users can add own likes" ON community_likes FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can remove own likes" ON community_likes FOR DELETE TO authenticated USING (auth.uid() = user_id);
+
+-- Reports: one per person per post. Nobody can read who reported what
+CREATE TABLE community_reports (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  post_id UUID REFERENCES community_posts(id) ON DELETE CASCADE NOT NULL,
+  reason VARCHAR(20) NOT NULL CHECK (reason IN ('unkind', 'spam', 'unsafe', 'other')),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(post_id, user_id)
+);
+ALTER TABLE community_reports ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can manage own reports" ON community_reports FOR ALL TO authenticated USING (auth.uid() = user_id);
+
+-- Blocks: you no longer see that person's posts
+CREATE TABLE community_blocks (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  blocked_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  blocked_name VARCHAR(30),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(user_id, blocked_id)
+);
+ALTER TABLE community_blocks ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can manage own blocks" ON community_blocks FOR ALL TO authenticated USING (auth.uid() = user_id);
+
+-- A post is hidden from everyone after three different people reported it
+CREATE OR REPLACE FUNCTION post_is_hidden(post UUID) RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$ SELECT count(*) >= 3 FROM public.community_reports WHERE post_id = post $$;
+
+-- You always see your own posts. You don't see posts you reported, people you blocked, or hidden posts
+CREATE POLICY "Logged-in users can read posts" ON community_posts FOR SELECT TO authenticated USING (
+  auth.uid() = user_id OR NOT (
+    post_is_hidden(id)
+    OR EXISTS (SELECT 1 FROM community_reports r WHERE r.post_id = community_posts.id AND r.user_id = auth.uid())
+    OR EXISTS (SELECT 1 FROM community_blocks b WHERE b.blocked_id = community_posts.user_id AND b.user_id = auth.uid())
+  )
+);
+
+-- Deletes the caller's own account. Every table goes with it, because each one points at the account
+CREATE OR REPLACE FUNCTION delete_my_account() RETURNS VOID
+LANGUAGE sql SECURITY DEFINER SET search_path = ''
+AS $$ DELETE FROM auth.users WHERE id = auth.uid() $$;
+REVOKE EXECUTE ON FUNCTION delete_my_account() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION delete_my_account() TO authenticated;

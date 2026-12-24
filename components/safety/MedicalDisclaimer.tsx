@@ -128,11 +128,11 @@ export default function MedicalDisclaimer({ onAccept, onDecline }: MedicalDiscla
             <p className="text-sm">
               <strong>Crisis Resources:</strong> If you're experiencing a mental health crisis:
               <br />
-              • National Suicide Prevention Lifeline: 988
+              • Suicide & Crisis Lifeline (US): 988
               <br />
               • Crisis Text Line: Text HOME to 741741
               <br />
-              • National Eating Disorders Association: 1-800-931-2237
+              • ANAD eating disorders helpline (US, weekdays): 1-888-375-7767
             </p>
           </div>
         </div>

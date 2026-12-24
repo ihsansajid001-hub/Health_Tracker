@@ -34,15 +34,18 @@ export default function CustomFood({ mealType, onAdd, onClose }: Props) {
   const [eaten, setEaten] = useState('1');
 
   const share = Number(eaten) / Number(servings);
-  const valid = name.trim() !== '' && totals.calories !== '' && Number.isFinite(share) && share > 0;
+  const valid = name.trim() !== '' && Object.values(totals).some(v => v !== '') && Number.isFinite(share) && share > 0;
   const eatenAmount = (key: keyof typeof totals) => Math.round((Number(totals[key]) || 0) * share * 10) / 10;
+  const eatenCalories = Math.round(totals.calories === ''
+    ? eatenAmount('protein') * 4 + eatenAmount('carbs') * 4 + eatenAmount('fat') * 9
+    : eatenAmount('calories'));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!valid) return;
     onAdd({
       name: name.trim(),
-      calories: Math.round(eatenAmount('calories')),
+      calories: eatenCalories,
       protein: eatenAmount('protein'),
       carbs: eatenAmount('carbs'),
       fat: eatenAmount('fat'),
@@ -69,10 +72,10 @@ export default function CustomFood({ mealType, onAdd, onClose }: Props) {
             <input value={name} onChange={e => setName(e.target.value)} maxLength={200} placeholder="e.g. Chicken curry" className={`${inputClass} mt-1.5`} />
           </label>
 
-          <p className="text-xs text-muted">Enter the totals for the whole recipe.</p>
+          <p className="text-xs text-muted">Enter the totals for the whole recipe. Without calories, we work them out from protein, carbs and fat.</p>
           <div className="grid grid-cols-2 gap-3">
             {NUTRIENTS.map(n => (
-              <label key={n.key} className="block text-xs font-bold text-muted">{n.label}
+              <label key={n.key} className={`${n.key === 'calories' ? 'body-number ' : ''}block text-xs font-bold text-muted`}>{n.label}
                 <input type="number" min="0" max="9999" step="any" value={totals[n.key]}
                   onChange={e => setTotals({ ...totals, [n.key]: e.target.value })} className={`${inputClass} mt-1.5`} />
               </label>
@@ -86,8 +89,8 @@ export default function CustomFood({ mealType, onAdd, onClose }: Props) {
           </div>
 
           {valid && (
-            <p className="p-3 bg-brand/10 text-sm font-semibold text-brand">
-              This adds {Math.round(eatenAmount('calories'))} kcal to {mealType}.
+            <p className="body-number p-3 bg-brand/10 text-sm font-semibold text-brand">
+              This adds {eatenCalories} kcal to {mealType}.
             </p>
           )}
 

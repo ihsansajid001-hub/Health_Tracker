@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
+import SafetyNote from '@/components/safety/SafetyNote';
+import { restNote } from '@/lib/safety/kindLimits';
 import { supabase } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils/calculations';
-import { addDays, calculateStreak } from '@/services/healthSummary';
+import { addDays } from '@/services/healthSummary';
 
 interface Workout { id: string; date: string; workout_name: string | null; workout_type: string; duration_minutes: number }
 
@@ -63,12 +65,12 @@ export default function ActivityLog() {
   });
   const weekMinutes = week.reduce((s, d) => s + d.minutes, 0);
   const highest = Math.max(60, ...week.map(d => d.minutes));
-  const streak = calculateStreak(workouts.map(w => w.date), today).current;
   const input = 'w-full mt-1 px-3 py-2.5 bg-raised border border-line text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand';
   const card = 'bg-surface border border-line p-5';
 
   return (
     <div className="space-y-4">
+      <SafetyNote note={restNote(workouts.map(w => w.date), today)} />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className={`${card} lg:col-span-2`}>
           <h2 className="text-ink mb-5">Minutes, last 7 days</h2>
@@ -107,7 +109,7 @@ export default function ActivityLog() {
         {[
           { label: 'Minutes this week', value: `${weekMinutes} of 150` },
           { label: 'Active days', value: `${week.filter(d => d.minutes > 0).length} of 7` },
-          { label: 'Days in a row', value: String(streak) },
+          { label: 'Rest days', value: `${week.filter(d => d.minutes === 0).length} of 7` },
         ].map(s => (
           <div key={s.label} className={card}>
             <p className="text-xs font-bold text-muted">{s.label}</p>

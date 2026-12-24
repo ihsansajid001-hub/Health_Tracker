@@ -5,11 +5,13 @@ import { Droplet, Plus, Settings2, Trash2, X } from 'lucide-react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import GoalStats from '@/components/dashboard/GoalStats';
 import CupButtons, { DrinkIcon } from '@/components/hydration/CupButtons';
+import SafetyNote from '@/components/safety/SafetyNote';
 import WaterDrop from '@/components/hydration/WaterDrop';
 import WaterReminders from '@/components/hydration/WaterReminders';
 import DayStrip from '@/components/ui/DayStrip';
 import Dialog from '@/components/ui/Dialog';
 import { useToast } from '@/components/ui/Toast';
+import { waterNote } from '@/lib/safety/kindLimits';
 import { useWater } from '@/lib/useWater';
 import { formatDate } from '@/lib/utils/calculations';
 import { DRINK_TYPES, MAX_DRINK_ML, addDrink, editDrink, isValidAmount, removeDrink, type Drink, type DrinkType } from '@/lib/water';
@@ -61,6 +63,8 @@ export default function HydrationPage() {
         </div>
 
         {water.error && <p role="alert" className="border-l-4 border-l-red-500 bg-raised px-4 py-3 text-sm font-bold text-ink">{water.error}</p>}
+
+        {shown && <SafetyNote note={waterNote(shown, day === today ? new Date().toTimeString().slice(0, 5) : null)} />}
 
         <DayStrip day={day} onChange={setDay} logged={new Set(water.days.filter(d => d.water_ml > 0).map(d => d.date))} />
 

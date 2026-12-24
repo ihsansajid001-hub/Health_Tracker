@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import { Settings, User, Shield, HeartPulse, Save, CheckCircle } from 'lucide-react';
+import HideNumbers from '@/components/settings/HideNumbers';
+import PrivacyData from '@/components/settings/PrivacyData';
 import HealthConditions from '@/components/safety/HealthConditions';
 import { supabase } from '@/lib/supabase/client';
 import { calculateBMI, calculateBMR, calculateMaintenanceCalories } from '@/lib/utils/calculations';
@@ -12,7 +14,7 @@ interface UserProfile { username: string; full_name: string; age: number; gender
 const settingsTabs = [
   { id: 'profile', label: 'Profile', icon: User },
   { id: 'health', label: 'Health & allergies', icon: HeartPulse },
-  { id: 'privacy', label: 'Privacy', icon: Shield },
+  { id: 'privacy', label: 'Privacy & data', icon: Shield },
 ];
 
 export default function SettingsPage() {
@@ -40,8 +42,8 @@ export default function SettingsPage() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      // Health conditions are saved by their own tab, so this older copy must not overwrite them.
-      const { medical_conditions: _, ...fields } = profile as UserProfile & { medical_conditions?: string[] };
+      // Health conditions and hidden numbers are saved by their own tab, so this older copy must not overwrite them.
+      const { medical_conditions: _, hide_numbers: __, ...fields } = profile as UserProfile & { medical_conditions?: string[]; hide_numbers?: boolean };
       const bmr = calculateBMR(profile);
       const tdee = calculateMaintenanceCalories(bmr, profile.activity_level);
       const { error } = await supabase.from('user_profiles').update({ ...fields, bmi: calculateBMI(profile.weight, profile.height), bmr, tdee, updated_at: new Date().toISOString() }).eq('user_id', user.id);
@@ -107,7 +109,7 @@ export default function SettingsPage() {
             ))}
           </div>
 
-          <div className="p-8">
+          <div className="p-5 md:p-8">
             {activeTab === 'profile' && profile && (
               <form onSubmit={handleProfileUpdate} className="space-y-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -121,7 +123,7 @@ export default function SettingsPage() {
                     { label: 'Daily Calorie Goal', key: 'daily_calorie_goal', type: 'number' },
                     { label: 'Daily Water Goal (ml)', key: 'daily_water_goal', type: 'number' },
                   ].map(f => (
-                    <div key={f.key}>
+                    <div key={f.key} className={/weight|calorie/.test(f.key) ? 'body-number' : ''}>
                       <label className="block text-sm font-bold text-ink mb-2">{f.label}</label>
                       <input type={f.type} step={f.step} value={(profile as any)[f.key] || ''} onChange={e => setProfile({ ...profile, [f.key]: f.type === 'number' ? parseFloat(e.target.value) : e.target.value })} className={inputClass} />
                     </div>
@@ -155,16 +157,9 @@ export default function SettingsPage() {
               </form>
             )}
 
-            {activeTab === 'health' && <HealthConditions />}
+            {activeTab === 'health' && <><HideNumbers /><HealthConditions /></>}
 
-            {activeTab === 'privacy' && (
-              <div>
-                <p className="text-[11px] font-black uppercase tracking-widest text-muted mb-4">Privacy</p>
-                <div className="p-5 bg-raised">
-                  <p className="text-sm text-muted leading-relaxed">Only your account can read your logs. If AI reports are set up, pressing “Create report” on the Analytics page sends your scores, streak, average sleep and workout minutes to Groq. Your name, notes and journal are never sent.</p>
-                </div>
-              </div>
-            )}
+            {activeTab === 'privacy' && <PrivacyData />}
 
           </div>
         </div>

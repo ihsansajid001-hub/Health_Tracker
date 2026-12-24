@@ -1,11 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Heart, MessageCircle, Trash2 } from 'lucide-react';
+import { Flag, Heart, MessageCircle, Trash2, UserX } from 'lucide-react';
+import Dialog from '@/components/ui/Dialog';
+import { useToast } from '@/components/ui/Toast';
 import { supabase } from '@/lib/supabase/client';
 
 interface Post { id: string; user_id: string; username: string | null; content: string; created_at: string }
 interface Like { post_id: string; user_id: string }
+
+const REASONS = [
+  { id: 'unkind', label: 'It is unkind or bullying' },
+  { id: 'unsafe', label: 'It could harm someone’s health' },
+  { id: 'spam', label: 'It is spam or an advert' },
+  { id: 'other', label: 'Something else' },
+];
 
 const MAX_LENGTH = 500;
 const PAGE_SIZE = 50;
@@ -17,6 +26,8 @@ export default function Feed() {
   const [text, setText] = useState('');
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState('');
+  const [flagged, setFlagged] = useState<Post | null>(null);
+  const { toast, say, complain } = useToast();
 
   const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -68,6 +79,29 @@ export default function Feed() {
     if (likeError) { setLikes(before); setError('Your like was not saved. Please try again.'); }
   };
 
+  // The database keeps reported posts and blocked people out of the list, so undoing only needs a reload
+  const report = async (post: Post, reason: string) => {
+    const { error: failed } = await supabase.from('community_reports').insert({ user_id: userId, post_id: post.id, reason });
+    if (failed) { complain('Not saved. Please try again.'); return; }
+    setFlagged(null);
+    setPosts(p => p?.filter(x => x.id !== post.id) ?? null);
+    say('Thank you. You won’t see this post again', async () => {
+      await supabase.from('community_reports').delete().eq('post_id', post.id).eq('user_id', userId);
+      load();
+    });
+  };
+
+  const block = async (post: Post) => {
+    const { error: failed } = await supabase.from('community_blocks').insert({ user_id: userId, blocked_id: post.user_id, blocked_name: post.username });
+    if (failed) { complain('Not saved. Please try again.'); return; }
+    setFlagged(null);
+    setPosts(p => p?.filter(x => x.user_id !== post.user_id) ?? null);
+    say(`You blocked ${post.username ?? 'this person'}`, async () => {
+      await supabase.from('community_blocks').delete().eq('blocked_id', post.user_id).eq('user_id', userId);
+      load();
+    });
+  };
+
   return (
     <div className="space-y-4">
       <form onSubmit={addPost} className="bg-surface border border-line p-6">
@@ -107,6 +141,9 @@ export default function Feed() {
                 <p className="font-black text-ink text-sm truncate">{name}</p>
                 <p className="text-xs text-muted">{new Date(post.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>
               </div>
+              {post.user_id !== userId && (
+                <button onClick={() => setFlagged(post)} aria-label={`Report or block ${name}`} className="p-2 text-muted hover:text-brand"><Flag size={16} /></button>
+              )}
               {post.user_id === userId && (
                 <button onClick={() => deletePost(post.id)} aria-label="Delete post" className="p-2 text-muted hover:text-red-400 transition-colors"><Trash2 size={16} /></button>
               )}
@@ -119,6 +156,21 @@ export default function Feed() {
           </article>
         );
       })}
+
+      {flagged && (
+        <Dialog title="Report or block" onClose={() => setFlagged(null)}>
+          <p className="mb-3 text-sm text-muted">What is wrong with this post? Nobody is told who reported it.</p>
+          <div className="space-y-2">
+            {REASONS.map(r => (
+              <button key={r.id} onClick={() => report(flagged, r.id)} className="block w-full border border-line bg-raised px-4 py-3 text-left font-bold text-ink hover:border-brand hover:pl-6">{r.label}</button>
+            ))}
+          </div>
+          <button onClick={() => block(flagged)} className="mt-5 flex w-full items-center justify-center gap-2 border-2 border-line py-3 font-extrabold text-ink hover:border-brand hover:text-brand">
+            <UserX size={17} /> Block {flagged.username ?? 'this person'}
+          </button>
+        </Dialog>
+      )}
+      {toast}
     </div>
   );
 }

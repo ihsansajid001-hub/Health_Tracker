@@ -8,6 +8,8 @@ Built with Next.js 16, TypeScript, Tailwind CSS and Supabase (PostgreSQL).
 
 - **Check in with four taps:** sleep, mood, what was in your day and water.
 - **See what affects you:** which habits go together with better mood and sleep. It only speaks up when the difference is bigger than chance, and random data is part of the tests.
+- **Stay in control of your data:** download it, delete it, or hide calories and weight completely.
+- **Get kind safety notes:** about too much water, too little rest or too little food. They inform and never shame.
 - **Log your day:** sleep, workouts, food, mood, journal entries and water.
 - **See one score:** each area gets a score for the last 7 days, and together they make your Life Score.
 - **Follow your progress:** streaks, trends for up to 90 days and a balance chart.
@@ -61,7 +63,7 @@ npm test
 npm run lint
 ```
 
-The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup, the food diary, water, the check-in, habit links, exercise safety, workout programs, fasting, meditations and sound.
+The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup, the food diary, water, the check-in, habit links, safety notes, data export, exercise safety, workout programs, fasting, meditations and sound.
 
 ## Project layout
 

@@ -152,7 +152,7 @@ export default function MealPlanner({ onLogMeal }: Props) {
                             </button>
                           </div>
                         </div>
-                        <p className={`text-[11px] font-semibold ${c.text} opacity-70`}>{meal.calories} kcal</p>
+                        <p className={`body-number text-[11px] font-semibold ${c.text} opacity-70`}>{meal.calories} kcal</p>
                         {isToday && (
                           <button onClick={() => onLogMeal(meal)} className={`mt-1 text-[11px] font-black underline ${c.text}`}>I ate this</button>
                         )}
@@ -161,7 +161,7 @@ export default function MealPlanner({ onLogMeal }: Props) {
                   })
                 )}
                 {dayMeals.length > 0 && (
-                  <p className="text-[11px] text-muted font-bold text-center pt-1">{totals.calories} kcal total</p>
+                  <p className="body-number text-[11px] text-muted font-bold text-center pt-1">{totals.calories} kcal total</p>
                 )}
               </div>
             </div>
@@ -204,7 +204,7 @@ export default function MealPlanner({ onLogMeal }: Props) {
                   { key: 'carbs',    label: 'Carbs (g)' },
                   { key: 'fat',      label: 'Fat (g)' },
                 ].map(({ key, label }) => (
-                  <div key={key}>
+                  <div key={key} className={key === 'calories' ? 'body-number' : ''}>
                     <label className="block text-xs font-bold text-muted mb-1.5">{label}</label>
                     <input type="number" value={(form as any)[key] || ''} onChange={e => setForm(p => ({ ...p, [key]: parseInt(e.target.value) || 0 }))} className="w-full px-3 py-2.5 border border-line text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand bg-raised" />
                   </div>

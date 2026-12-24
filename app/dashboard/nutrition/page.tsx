@@ -12,11 +12,13 @@ import FoodSearch from '@/components/nutrition/FoodSearch';
 import MacroBar from '@/components/nutrition/MacroBar';
 import MealFoodDiary from '@/components/nutrition/MealFoodDiary';
 import MealPlanner from '@/components/nutrition/MealPlanner';
+import SafetyNote from '@/components/safety/SafetyNote';
 import CountUp from '@/components/ui/CountUp';
 import DayStrip from '@/components/ui/DayStrip';
 import { useToast } from '@/components/ui/Toast';
 import { dayLabel, weekOf } from '@/lib/days';
 import { MEALS, copyFoods, mealForHour, sumFoods, usualFoods, type FoodEntry, type Meal, type NewFood } from '@/lib/foodDiary';
+import { eatingNote } from '@/lib/safety/kindLimits';
 import { supabase } from '@/lib/supabase/client';
 import { useHealthSummary } from '@/lib/useHealthSummary';
 import { formatDate } from '@/lib/utils/calculations';
@@ -50,6 +52,7 @@ export default function NutritionPage() {
   const [editing, setEditing] = useState<FoodEntry | null>(null);
   const [scannedFood, setScannedFood] = useState<any>(null);
   const [allergies, setAllergies] = useState<string[]>([]);
+  const [gender, setGender] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Whatever protein leaves over is split evenly between carbs (4 kcal/g) and fat (9 kcal/g).
@@ -75,10 +78,14 @@ export default function NutritionPage() {
 
   useEffect(() => {
     loadFoods(addDays(formatDate(new Date()), -30));
-    currentUserId()
-      .then(id => supabase.from('nutrition_settings').select('allergies').eq('user_id', id).maybeSingle())
-      .then(({ data }) => setAllergies(data?.allergies ?? []))
-      .catch(() => {});
+    currentUserId().then(async id => {
+      const [settings, profile] = await Promise.all([
+        supabase.from('nutrition_settings').select('allergies').eq('user_id', id).maybeSingle(),
+        supabase.from('user_profiles').select('gender').eq('user_id', id).maybeSingle(),
+      ]);
+      setAllergies(settings.data?.allergies ?? []);
+      setGender(profile.data?.gender ?? null);
+    }).catch(() => {});
   }, [loadFoods]);
 
   const openDay = (date: string) => {
@@ -211,6 +218,10 @@ export default function NutritionPage() {
           <p className="mt-0.5 text-sm text-muted">Tap a food to log it again. Tap anything in your diary to change it.</p>
         </div>
 
+        <SafetyNote note={eatingNote(entries, gender, today)}>
+          <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-extrabold text-brand underline">Find someone to talk to</a>
+        </SafetyNote>
+
         <DayStrip day={day} onChange={openDay} logged={loggedDays} />
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
@@ -236,9 +247,9 @@ export default function NutritionPage() {
                   <div className="flex flex-wrap gap-2">
                     {usual.map(food => (
                       <button key={food.id} disabled={busy} onClick={() => addFoods(copyFoods([food], day, meal))}
-                        aria-label={`Add ${food.name} to ${meal}, ${food.calories} calories`}
+                        aria-label={`Add ${food.name} to ${meal}`}
                         className="flex max-w-full items-center gap-2 border border-line bg-raised px-3 py-2 text-sm font-bold text-ink hover:border-brand hover:text-brand disabled:opacity-50">
-                        <span className="text-brand">+</span><span className="truncate">{food.name}</span><span className="text-xs text-muted">{food.calories}</span>
+                        <span className="text-brand">+</span><span className="truncate">{food.name}</span><span className="body-number text-xs text-muted">{food.calories}</span>
                       </button>
                     ))}
                   </div>
@@ -261,8 +272,8 @@ export default function NutritionPage() {
             </div>
           </div>
 
-          <div className="min-w-0 space-y-5">
-            <div className="card p-6">
+          <div className="flex min-w-0 flex-col gap-5">
+            <div className="card body-number p-6">
               <h2 className="mb-4 text-2xl text-ink">Calories</h2>
               <CaloriesDonut eaten={totals.calories} goal={calorieGoal} />
             </div>

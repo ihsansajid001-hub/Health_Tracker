@@ -38,7 +38,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [x] Unsuitable exercises blocked for listed health conditions
 - [x] Rest timer
 - [x] Programs (30-day beginner, 21-day abs, 28-day HIIT) with a workout for every day. Unsuitable moves are left out
-- [~] Overtraining check: the rules are in `lib/safety/overtrainingDetection.ts`, but no page uses them yet
+- [x] A kind reminder to rest after 6 active days in a row
 - [ ] Voice coach and rep counter
 
 ### Nutrition
@@ -51,10 +51,11 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [x] Weekly meal planner
 - [x] Fasting timer that keeps going when the page is closed, with safety checks
 - [x] Allergen warnings
-- [~] Sugar, sodium, protein and caffeine limits: the rules are in `lib/safety/nutritionLimits.ts`, but no page uses them yet
+- [x] A kind note, with a link to help, after several days with very little food
+- [ ] Sugar, sodium and caffeine limits (the food diary does not save these yet)
 - [ ] Recipe import from a link
 - [ ] Shopping list from the meal plan
-- [ ] Support for people with a history of eating disorders, such as hiding calories and weight
+- [x] Hide calories, weight and BMI everywhere, with one switch in Settings
 
 ### Mind
 - [x] Mood, stress, energy and anxiety log, for any past day. Only the mood is required
@@ -71,11 +72,11 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [x] Reminders while the app is open
 - [ ] Reminders when the app is closed (needs a service worker)
 - [ ] Goals that change with the weather or activity
-- [ ] Warning at 4 litres and stop at 5 litres a day
+- [x] Warnings at 4 and 5 litres a day, and above 1 litre in an hour. You can still log the drink, so the diary stays true
 
 ### Life Score and reports
 - [x] Daily check-in: sleep, mood, your day and water in four quick taps, for today or yesterday
-- [x] Life Score, trends, balance chart and streaks
+- [x] Life Score, trends, balance chart and streaks. One rest day a week does not break a streak
 - [x] What affects you: which habits go together with a better or worse mood and sleep (`services/patterns.ts`)
 - [x] Weekly report, by AI or by rules
 - [ ] PDF export
@@ -83,7 +84,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 ### Community
 - [x] Posts and likes
 - [x] Challenges that follow your own logs
-- [ ] Reporting and blocking. **Build this before inviting people you don't know.**
+- [x] Report a post or block a person. After three reports a post is hidden from everyone. There is no page for a moderator yet
 - [ ] Comments, friends, groups and leaderboards
 
 ### Account
@@ -91,7 +92,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [x] Three-step setup after sign-up
 - [x] Settings for profile, goals, health conditions and allergies
 - [~] A longer 13-step setup exists at `/onboarding/complete`, but nothing links to it
-- [ ] Download or delete your data
+- [x] Download your data (one line per day, or everything), delete all logs, or delete the account
 - [ ] Course, program and fasting progress on every device (today it is kept in one browser)
 - [ ] Imperial units
 
@@ -118,11 +119,9 @@ They were sorted by keywords, so the shares are rough. We also looked at the sto
 
 ## What to build next
 
-1. Warn at 4 litres of water and stop at 5 litres.
-2. Show the overtraining and nutrition limits on their pages.
-3. Add reporting and blocking to the community.
-4. Let people download and delete their data.
-5. Check the breathing and CBT screens.
+1. Check the breathing and CBT screens.
+2. Add a page where a moderator can see reported posts.
+3. Save sugar, sodium and caffeine with each food, then show their limits.
 
 ## How goals are calculated
 
@@ -150,6 +149,7 @@ These came from the research in the old guides. They have not been reviewed by a
 - Say it is a wellness app, not a medical device. Never claim to diagnose, treat or cure.
 - Show the disclaimer before first use.
 - Keep crisis help easy to reach. In the US: call or text 988, or text HOME to 741741.
+- Check every helpline number at least once a year. The old eating disorder line (NEDA) closed in 2023, so the app now lists [ANAD](https://nationaleatingdisorders.org/help-support/contact-helpline).
 - Tell people to stop and get help for chest pain, fainting, trouble breathing or severe pain.
 - Use kind language. Never write "burn off", "cheat meal" or "bad food".
 
@@ -159,7 +159,7 @@ These came from the research in the old guides. They have not been reviewed by a
 | --- | --- |
 | Calories | At least 1,200 (women) or 1,500 (men), and never more than 1,000 below daily need |
 | Weight loss | 0.5 to 1 kg a week |
-| Water | Warn at 4 L, stop at 5 L, alert above 1 L an hour |
+| Water | Note at 4 L, strong warning at 5 L, alert above 1 L an hour |
 | Added sugar | 25 g (women), 36 g (men) |
 | Sodium | 2,300 mg, or 1,500 mg with high blood pressure |
 | Protein | Warn at 2.5 g per kg, alert at 3.5 g per kg, 0.8 g per kg with kidney disease |

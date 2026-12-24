@@ -134,6 +134,9 @@ html {
 .water-wave-back { animation-duration: 5s; animation-direction: reverse; }
 @keyframes roll { to { transform: translateX(-100px); } }
 
+/* Settings: hide calories, weight and BMI */
+html[data-hide-numbers] .body-number { display: none !important; }
+
 /* Blocks of a dashboard page come in one after another */
 .stagger > * { animation: fadeUp 0.7s var(--smooth) backwards; }
 .stagger > :nth-child(2) { animation-delay: 0.07s; }

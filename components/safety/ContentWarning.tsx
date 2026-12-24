@@ -67,7 +67,7 @@ export default function ContentWarning({ type, message, onProceed, onGoBack }: C
             <ul className="space-y-1">
               <li>• Crisis Text Line: Text HOME to 741741</li>
               <li>• National Suicide Prevention: 988</li>
-              <li>• NEDA Hotline: 1-800-931-2237</li>
+              <li>• ANAD eating disorders helpline (US): 1-888-375-7767</li>
             </ul>
           </div>
         </div>

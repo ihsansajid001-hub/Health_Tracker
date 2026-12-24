@@ -109,7 +109,7 @@ export default function ExerciseLibrary({ userConditions = [], onStartExercise }
                       <p className="text-[13px] font-black text-ink">{ex.duration}s</p>
                     </div>
                   </div>
-                  <div className="bg-brand/10 px-3 py-2 flex items-center gap-1.5">
+                  <div className="body-number bg-brand/10 px-3 py-2 flex items-center gap-1.5">
                     <Flame size={11} className="text-brand flex-shrink-0" />
                     <div>
                       <p className="text-[9px] font-black uppercase text-brand">Calories</p>

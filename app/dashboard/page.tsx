@@ -182,7 +182,7 @@ export default function DashboardPage() {
                 <Card>
                   <CardTitle icon={Utensils} title="Food today" href="/dashboard/nutrition" />
                   <div className="space-y-3">
-                    <ProgressBar label="Calories" value={summary.nutrition.calories} goal={summary.goals.calories} unit="kcal" />
+                    <div className="body-number"><ProgressBar label="Calories" value={summary.nutrition.calories} goal={summary.goals.calories} unit="kcal" /></div>
                     <ProgressBar label="Protein" value={summary.nutrition.protein} goal={summary.goals.protein} unit="g" />
                     <ProgressBar label="Carbs" value={summary.nutrition.carbs} unit="g" />
                     <ProgressBar label="Fat" value={summary.nutrition.fat} unit="g" />
@@ -212,7 +212,7 @@ export default function DashboardPage() {
                 <Card className="flex items-center gap-4">
                   <div className="w-14 h-14 bg-brand flex items-center justify-center flex-shrink-0"><Flame size={26} className="text-black" /></div>
                   <div className="flex-1">
-                    <p className="text-xs font-bold text-muted">Current streak</p>
+                    <p className="text-xs font-bold text-muted">Current streak. One rest day a week is fine</p>
                     <p className="text-3xl font-display text-ink tabular-nums">{summary.streak.current} <span className="text-base text-muted font-semibold">{summary.streak.current === 1 ? 'day' : 'days'}</span></p>
                   </div>
                   <div className="text-right">

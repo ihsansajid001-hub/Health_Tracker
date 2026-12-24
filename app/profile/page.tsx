@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Logo from '@/components/landing/Logo';
+import { applyHideNumbers } from '@/lib/hideNumbers';
 import { supabase } from '@/lib/supabase/client';
 import { User, Mail, Calendar, Activity, Target, Moon, Zap, Edit2, Save, X, ArrowLeft, LogOut, CheckCircle, AlertCircle } from 'lucide-react';
 
@@ -28,7 +29,7 @@ export default function ProfilePage() {
       if (!session?.user) { window.location.replace('/login'); return; }
       setUser(session.user);
       const { data: p } = await supabase.from('user_profiles').select('*').eq('user_id', session.user.id).single();
-      if (p) { setProfile(p); setEditedProfile(p); }
+      if (p) { applyHideNumbers(p.hide_numbers); setProfile(p); setEditedProfile(p); }
       else { window.location.replace('/onboarding'); }
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
@@ -135,7 +136,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Health Metrics — read-only calculated values */}
-        <div className="grid grid-cols-3 gap-4 mb-5">
+        <div className="body-number grid grid-cols-3 gap-4 mb-5">
           {[
             { label: 'BMI',            value: profile?.bmi,                  unit: '',    bg: 'bg-brand/10',  text: 'text-brand' },
             { label: 'BMR',            value: profile?.bmr,                  unit: ' cal', bg: 'bg-raised',   text: 'text-ink' },
@@ -160,7 +161,7 @@ export default function ProfilePage() {
               { label: 'Height (cm)', key: 'height', type: 'number', display: `${profile?.height} cm` },
               { label: 'Weight (kg)', key: 'weight', type: 'number', display: `${profile?.weight} kg` },
             ].map(f => (
-              <div key={f.key}>
+              <div key={f.key} className={f.key === 'weight' ? 'body-number' : ''}>
                 <label className="block text-xs font-black uppercase tracking-widest text-muted mb-2">{f.label}</label>
                 {editing ? (
                   <input type={f.type} value={editedProfile?.[f.key] || ''} onChange={e => setEditedProfile({ ...editedProfile, [f.key]: parseFloat(e.target.value) })} className={inp} />

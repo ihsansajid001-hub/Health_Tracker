@@ -23,3 +23,54 @@ CREATE TABLE IF NOT EXISTS daily_activities (
 ALTER TABLE daily_activities ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Users can manage own daily activities" ON daily_activities;
 CREATE POLICY "Users can manage own daily activities" ON daily_activities FOR ALL USING (auth.uid() = user_id);
+
+-- Hides calories, weight and BMI
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS hide_numbers BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Reports: one per person per post. Nobody can read who reported what
+CREATE TABLE IF NOT EXISTS community_reports (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  post_id UUID REFERENCES community_posts(id) ON DELETE CASCADE NOT NULL,
+  reason VARCHAR(20) NOT NULL CHECK (reason IN ('unkind', 'spam', 'unsafe', 'other')),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(post_id, user_id)
+);
+ALTER TABLE community_reports ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can manage own reports" ON community_reports;
+CREATE POLICY "Users can manage own reports" ON community_reports FOR ALL TO authenticated USING (auth.uid() = user_id);
+
+-- Blocks: you no longer see that person's posts
+CREATE TABLE IF NOT EXISTS community_blocks (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  blocked_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  blocked_name VARCHAR(30),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(user_id, blocked_id)
+);
+ALTER TABLE community_blocks ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can manage own blocks" ON community_blocks;
+CREATE POLICY "Users can manage own blocks" ON community_blocks FOR ALL TO authenticated USING (auth.uid() = user_id);
+
+-- A post is hidden from everyone after three different people reported it
+CREATE OR REPLACE FUNCTION post_is_hidden(post UUID) RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$ SELECT count(*) >= 3 FROM public.community_reports WHERE post_id = post $$;
+
+-- You always see your own posts. You don't see posts you reported, people you blocked, or hidden posts
+DROP POLICY IF EXISTS "Logged-in users can read posts" ON community_posts;
+CREATE POLICY "Logged-in users can read posts" ON community_posts FOR SELECT TO authenticated USING (
+  auth.uid() = user_id OR NOT (
+    post_is_hidden(id)
+    OR EXISTS (SELECT 1 FROM community_reports r WHERE r.post_id = community_posts.id AND r.user_id = auth.uid())
+    OR EXISTS (SELECT 1 FROM community_blocks b WHERE b.blocked_id = community_posts.user_id AND b.user_id = auth.uid())
+  )
+);
+
+-- Deletes the caller's own account. Every table goes with it, because each one points at the account
+CREATE OR REPLACE FUNCTION delete_my_account() RETURNS VOID
+LANGUAGE sql SECURITY DEFINER SET search_path = ''
+AS $$ DELETE FROM auth.users WHERE id = auth.uid() $$;
+REVOKE EXECUTE ON FUNCTION delete_my_account() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION delete_my_account() TO authenticated;

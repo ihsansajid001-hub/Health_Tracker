@@ -169,13 +169,21 @@ export function scoreTrend(logs: HealthLogs, goals: Goals, today: string, days: 
 
 // ── Streaks ────────────────────────────────────────────────────────────────
 
-/** A streak survives until a full day is missed, so it still counts before today's first log. */
-export function calculateStreak(dates: Iterable<string>, today: string): { current: number; longest: number } {
+/**
+ * A streak survives until a full day is missed, so it still counts before today's first log.
+ * With `restDays`, one missed day in any 7 is a rest day: it isn't counted, but it doesn't end the streak either.
+ */
+export function calculateStreak(dates: Iterable<string>, today: string, restDays = false): { current: number; longest: number } {
   const logged = new Set(dates);
   const runEndingOn = (date: string) => {
     let length = 0;
-    while (logged.has(addDays(date, -length))) length++;
-    return length;
+    let lastRest = -7;
+    for (let back = 0; ; back++) {
+      if (logged.has(addDays(date, -back))) { length++; continue; }
+      const canRest = restDays && back - lastRest >= 7 && logged.has(addDays(date, -back - 1));
+      if (!canRest) return length;
+      lastRest = back;
+    }
   };
   const runEnds = [...logged].filter(d => !logged.has(addDays(d, 1)));
   return {
@@ -202,7 +210,7 @@ export function buildSummary(logs: HealthLogs, goals: Goals, today: string): Hea
     goals,
     scores: scoreDay(logs, goals, today),
     previousOverall: scoreDay(logs, goals, addDays(today, -7)).overall,
-    streak: calculateStreak(Object.values(logs).flat().map(row => row.date), today),
+    streak: calculateStreak(Object.values(logs).flat().map(row => row.date), today, true),
     sleep: {
       avgHours: average(sleep.map(s => s.hours)),
       avgQuality: average(sleep.map(s => s.quality)),

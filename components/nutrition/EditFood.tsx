@@ -53,7 +53,7 @@ export default function EditFood({ food, onSave, onDelete, onClose }: Props) {
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {NUTRIENTS.map(n => (
-            <label key={n.key} className="block text-sm font-bold text-muted">{n.label}
+            <label key={n.key} className={`${n.key === 'calories' ? 'body-number ' : ''}block text-sm font-bold text-muted`}>{n.label}
               <input type="number" min="0" max="9999" step="any" value={draft[n.key]} onChange={e => setDraft({ ...draft, [n.key]: Number(e.target.value) })} className={field} />
             </label>
           ))}

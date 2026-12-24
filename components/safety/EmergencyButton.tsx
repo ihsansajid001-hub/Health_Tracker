@@ -20,12 +20,12 @@ export default function EmergencyButton() {
       {/* Emergency Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-surface max-w-md w-full">
+          <div className="bg-surface max-w-md w-full max-h-[90vh] overflow-y-auto">
             {/* Header */}
             <div className="bg-red-700 p-6 relative">
               <button
                 onClick={() => setShowModal(false)}
-                className="absolute top-4 right-4 text-white hover:bg-white/20 rounded-full p-1"
+                aria-label="Close" className="absolute top-4 right-4 text-white hover:bg-white/20 rounded-full p-1"
               >
                 <X size={24} />
               </button>
@@ -41,13 +41,13 @@ export default function EmergencyButton() {
             <div className="p-6 space-y-4">
               <div className="bg-red-500/10 border-l-4 border-red-500 p-4">
                 <p className="font-semibold text-red-400">
-                  🚨 If this is a medical emergency, call 911 immediately
+                  🚨 In an emergency, call 911 (US) or your local emergency number
                 </p>
               </div>
 
               <div className="space-y-3">
                 <h3 className="text-ink">
-                  Crisis Hotlines:
+                  Help in the US
                 </h3>
 
                 <a
@@ -86,22 +86,26 @@ export default function EmergencyButton() {
                 </div>
 
                 <a
-                  href="tel:18009312237"
+                  href="tel:18883757767"
                   className="block p-4 bg-green-500/10 hover:bg-green-500/10 transition-colors"
                 >
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-semibold text-ink">
-                        Eating Disorders Hotline
+                        Eating Disorders Helpline
                       </p>
                       <p className="text-sm text-muted">
-                        NEDA Support
+                        ANAD, weekdays 9am to 9pm Central
                       </p>
                     </div>
                     <div className="text-sm font-bold text-green-400">
-                      1-800-931-2237
+                      1-888-375-7767
                     </div>
                   </div>
+                </a>
+
+                <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" className="block bg-brand p-4 text-center font-extrabold text-black">
+                  Find help in another country
                 </a>
 
                 <a

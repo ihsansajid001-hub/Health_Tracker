@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import Logo from '@/components/landing/Logo';
 import { supabase } from '@/lib/supabase/client';
+import { applyHideNumbers, applySavedHideNumbers } from '@/lib/hideNumbers';
 import { remindIfDue } from '@/lib/reminders';
 
 const NAV = [
@@ -30,13 +31,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [profile, setProfile] = useState<any>(null);
 
   useEffect(() => {
+    applySavedHideNumbers();
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) return;
-      supabase.from('user_profiles').select('username').eq('user_id', user.id).single()
-        .then(({ data }) => setProfile({
-          username: data?.username || user.email?.split('@')[0] || 'User',
-          email: user.email,
-        }));
+      supabase.from('user_profiles').select('username, hide_numbers').eq('user_id', user.id).single()
+        .then(({ data }) => {
+          if (data) applyHideNumbers(data.hide_numbers);
+          setProfile({ username: data?.username || user.email?.split('@')[0] || 'User', email: user.email });
+        });
     });
   }, []);
 

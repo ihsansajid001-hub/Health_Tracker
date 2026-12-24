@@ -191,7 +191,7 @@ export default function FoodSearch({ onSelectFood, userAllergies = [], initialFo
               { label: 'Sugar', value: `${nutrition.sugar}g`, color: 'text-brand' },
               { label: 'Sodium', value: `${nutrition.sodium}mg`, color: 'text-muted' },
             ].map(({ label, value, color }) => (
-              <div key={label} className="flex justify-between items-center py-1 border-b border-line last:border-0">
+              <div key={label} className={`${label === 'Calories' ? 'body-number ' : ''}flex justify-between items-center py-1 border-b border-line last:border-0`}>
                 <span className="text-xs text-muted font-semibold">{label}</span>
                 <span className={`text-xs font-black ${color}`}>{value}</span>
               </div>
@@ -247,7 +247,7 @@ export default function FoodSearch({ onSelectFood, userAllergies = [], initialFo
                 className="flex w-full items-center gap-3 border border-line bg-raised p-3 text-left hover:border-brand hover:text-brand">
                 <History size={18} className="flex-shrink-0 text-brand" />
                 <span className="min-w-0 flex-1 truncate text-sm font-bold">{food.name}{food.serving_grams ? `, ${food.serving_grams} g` : ''}</span>
-                <span className="text-sm font-black">{food.calories} kcal</span>
+                <span className="body-number text-sm font-black">{food.calories} kcal</span>
               </button>
             ))}
           </div>
@@ -288,8 +288,8 @@ export default function FoodSearch({ onSelectFood, userAllergies = [], initialFo
                   </div>
                 </div>
                 <div className="text-right flex-shrink-0">
-                  <p className="font-black text-brand text-sm">{food.nutrition.calories}</p>
-                  <p className="text-[11px] text-muted">kcal/100g</p>
+                  <p className="body-number font-black text-brand text-sm">{food.nutrition.calories}</p>
+                  <p className="body-number text-[11px] text-muted">kcal/100g</p>
                 </div>
               </button>
             );

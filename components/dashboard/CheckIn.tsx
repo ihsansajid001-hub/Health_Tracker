@@ -6,12 +6,14 @@ import {
   Plane, Plus, Smartphone, Smile, Sofa, Thermometer, Trees, User, Users, Utensils, Wine, Zap, type LucideIcon,
 } from 'lucide-react';
 import CupButtons from '@/components/hydration/CupButtons';
+import SafetyNote from '@/components/safety/SafetyNote';
 import CountUp from '@/components/ui/CountUp';
 import Dialog from '@/components/ui/Dialog';
 import { useToast } from '@/components/ui/Toast';
 import {
   ACTIVITY_GROUPS, ACTIVITY_LABELS, feelingFor, MOODS, SLEEP_FEELINGS, stepHours, STEPS, stepsDone, type Activity, type Step,
 } from '@/lib/checkIn';
+import { waterNote } from '@/lib/safety/kindLimits';
 import { useCheckIn } from '@/lib/useCheckIn';
 import { useWater } from '@/lib/useWater';
 import { formatDate } from '@/lib/utils/calculations';
@@ -225,6 +227,7 @@ export default function CheckIn({ score, onSaved }: { score: number | null; onSa
                 <h3 className="text-2xl text-ink">How much did you drink?</h3>
                 <p className="mb-5 text-sm text-muted"><span className="font-display text-3xl text-brand"><CountUp value={waterMl} /></span> of {(waterDay?.target_ml ?? water.goal).toLocaleString()} ml {when}</p>
                 <CupButtons cups={water.cups} disabled={water.busy} onDrink={drink} />
+                {waterDay && <div className="mt-4"><SafetyNote note={waterNote(waterDay, date === today ? new Date().toTimeString().slice(0, 5) : null)} /></div>}
               </>
             )}
 
