@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Calendar, Edit3, Save, Plus, BookOpen, Heart, Star, Target } from 'lucide-react';
+import { useToast } from '@/components/ui/Toast';
 import { supabase } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils/calculations';
 
@@ -60,6 +61,7 @@ const JOURNAL_PROMPTS = [
 ];
 
 export default function Journal() {
+  const { toast, complain } = useToast();
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [currentEntry, setCurrentEntry] = useState<JournalEntry>({
     date: formatDate(new Date()),
@@ -162,7 +164,7 @@ export default function Journal() {
       await loadEntries();
     } catch (error) {
       console.error('Error saving journal entry:', error);
-      alert('Your journal entry was not saved. Please try again.');
+      complain('Your journal entry was not saved. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -446,6 +448,7 @@ export default function Journal() {
           </>
         )}
       </button>
+      {toast}
     </div>
   );
 }

@@ -159,7 +159,7 @@ export default function StrengthWorkout({ start, workouts, conditions, onSave, o
       <button type="button" onClick={() => setLeaving(true)} className="mx-auto block p-2 text-sm font-bold text-muted hover:text-red-400">Throw this workout away</button>
 
       {restUntil !== null && rest > 0 && (
-        <div role="timer" aria-label="Rest" className="animate-fade-up fixed bottom-24 left-4 right-4 z-30 mx-auto max-w-md overflow-hidden bg-raised shadow-2xl lg:bottom-6 lg:left-64">
+        <div role="timer" aria-label="Rest" className="animate-fade-up fixed bottom-20 left-4 right-4 z-30 mx-auto max-w-md overflow-hidden bg-raised shadow-2xl lg:bottom-6 lg:left-64">
           <div className="h-1 origin-left bg-brand transition-transform duration-500 ease-linear" style={{ transform: `scaleX(${Math.min(rest / REST_SECONDS, 1)})` }} />
           <div className="flex items-center gap-3 px-5 py-3">
             <p className="flex-1 font-bold text-muted">Rest <span className="ml-2 font-display text-3xl text-ink">{clock(rest)}</span></p>

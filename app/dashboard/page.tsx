@@ -7,7 +7,6 @@ import CheckIn from '@/components/dashboard/CheckIn';
 import { StrongestLink } from '@/components/dashboard/WhatAffectsYou';
 import RecentInsights from '@/components/dashboard/RecentInsights';
 import MedicalDisclaimer from '@/components/safety/MedicalDisclaimer';
-import EmergencyButton from '@/components/safety/EmergencyButton';
 import { supabase } from '@/lib/supabase/client';
 import { useHealthSummary } from '@/lib/useHealthSummary';
 import { CATEGORY_LABELS, Category, HealthSummary } from '@/services/healthSummary';
@@ -144,7 +143,6 @@ export default function DashboardPage() {
   return (
     <>
       {showDisclaimer && <MedicalDisclaimer onAccept={() => setShowDisclaimer(false)} onDecline={() => { window.location.href = '/'; }} />}
-      <EmergencyButton />
 
       <DashboardLayout>
         <div className="space-y-5 stagger">

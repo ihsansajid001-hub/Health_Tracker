@@ -1,6 +1,7 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Nunito_Sans, Squada_One } from 'next/font/google';
 import './globals.css';
+import AppStart from '@/components/providers/AppStart';
 import { AuthProvider } from '@/components/providers/AuthProvider';
 
 const body = Nunito_Sans({
@@ -13,6 +14,8 @@ const display = Squada_One({
   variable: '--font-display',
   weight: '400',
 });
+
+export const viewport: Viewport = { themeColor: '#000000', viewportFit: 'cover' };
 
 export const metadata: Metadata = {
   title: 'LifeScore - AI-Powered Wellness Platform',
@@ -27,6 +30,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${body.variable} ${display.variable}`}>
+        <AppStart />
         <AuthProvider>
           {children}
         </AuthProvider>

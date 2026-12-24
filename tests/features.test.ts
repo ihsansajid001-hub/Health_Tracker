@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { CHALLENGES, challengeProgress } from '../services/challenges.ts';
 import type { HealthLogs } from '../services/healthSummary.ts';
 import { addDays } from '../services/healthSummary.ts';
-import { isReminderDue } from '../lib/reminders.ts';
+import { isCheckInDue, isReminderDue } from '../lib/reminderRules.ts';
 import { OpenFoodFactsAPI } from '../lib/api/openfoodfacts.ts';
 import { checkExerciseSafety } from '../lib/safety/medicalConditions.ts';
 
@@ -23,6 +23,15 @@ test('a challenge only counts good days after it was joined', () => {
 test('a challenge can be completed, or run out of time', () => {
   assert.equal(challengeProgress(sleepChallenge, '2026-03-01', nights('2026-03-01', 7, 8), goals, '2026-03-07').status, 'complete');
   assert.deepEqual(challengeProgress(sleepChallenge, '2026-03-01', nights('2026-03-01', 2, 8), goals, '2026-03-15'), { done: 2, daysLeft: 0, status: 'ended' });
+});
+
+test('the check-in reminder comes once a day, from the chosen time on', () => {
+  const settings = { enabled: true, time: '20:00' };
+  const at = (h: number) => new Date(2026, 2, 10, h, 5);
+  assert.equal(isCheckInDue(settings, null, '2026-03-10', at(19)), false);
+  assert.equal(isCheckInDue(settings, '2026-03-09', '2026-03-10', at(21)), true);
+  assert.equal(isCheckInDue(settings, '2026-03-10', '2026-03-10', at(21)), false);
+  assert.equal(isCheckInDue({ ...settings, enabled: false }, null, '2026-03-10', at(21)), false);
 });
 
 test('water reminders respect the interval and the hours', () => {

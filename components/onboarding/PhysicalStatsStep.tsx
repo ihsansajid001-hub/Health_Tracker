@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 interface Props {
   data: any;
   setData: (data: any) => void;
@@ -6,6 +8,7 @@ interface Props {
 }
 
 export default function PhysicalStatsStep({ data, setData, onNext, onBack }: Props) {
+  const [problem, setProblem] = useState('');
   const calculateBMI = () => {
     if (!data.height || !data.weight) return null;
     const heightM = data.height / 100;
@@ -23,7 +26,7 @@ export default function PhysicalStatsStep({ data, setData, onNext, onBack }: Pro
 
   const handleNext = () => {
     if (!data.height || !data.weight) {
-      alert('Please enter your height and weight');
+      setProblem('Please enter your height and weight');
       return;
     }
     onNext();
@@ -100,6 +103,8 @@ export default function PhysicalStatsStep({ data, setData, onNext, onBack }: Pro
           Only if your goal is weight-related
         </p>
       </div>
+
+      {problem && <p role="alert" className="border-l-4 border-l-red-500 bg-raised px-4 py-3 text-sm font-bold text-ink">{problem}</p>}
 
       <div className="flex space-x-3 pt-4">
         <button

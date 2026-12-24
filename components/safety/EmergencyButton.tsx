@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Phone, X, AlertTriangle } from 'lucide-react';
 
 export default function EmergencyButton() {
@@ -8,23 +9,18 @@ export default function EmergencyButton() {
 
   return (
     <>
-      {/* Floating Emergency Button */}
-      <button
-        onClick={() => setShowModal(true)}
-        className="fixed bottom-6 right-6 z-40 w-14 h-14 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center transition-all"
-        aria-label="Emergency Resources"
-      >
-        <Phone size={24} />
+      <button type="button" onClick={() => setShowModal(true)} className="flex w-full items-center gap-3.5 border-t border-line px-6 py-4 font-extrabold text-red-400 hover:bg-red-600 hover:text-white">
+        <Phone size={19} /> Get help now
       </button>
 
-      {/* Emergency Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      {/* Drawn on the page itself, because the side menu moves */}
+      {showModal && createPortal(
+        <div role="dialog" aria-modal="true" aria-label="Emergency resources" onKeyDown={e => e.key === 'Escape' && setShowModal(false)} className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
           <div className="bg-surface max-w-md w-full max-h-[90vh] overflow-y-auto">
             {/* Header */}
             <div className="bg-red-700 p-6 relative">
               <button
-                onClick={() => setShowModal(false)}
+                autoFocus onClick={() => setShowModal(false)}
                 aria-label="Close" className="absolute top-4 right-4 text-white hover:bg-white/20 rounded-full p-1"
               >
                 <X size={24} />
@@ -152,7 +148,8 @@ export default function EmergencyButton() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

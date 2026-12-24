@@ -76,6 +76,7 @@ export default function CompleteOnboarding() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<OnboardingStep>('welcome');
   const [loading, setLoading] = useState(false);
+  const [problem, setProblem] = useState('');
   const [data, setData] = useState<Partial<OnboardingData>>({
     units_system: 'metric',
     gender: 'male',
@@ -233,7 +234,7 @@ export default function CompleteOnboarding() {
       router.push('/dashboard');
     } catch (error) {
       console.error('Onboarding error:', error);
-      alert('Failed to complete onboarding. Please try again.');
+      setProblem('Failed to complete onboarding. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -258,6 +259,7 @@ export default function CompleteOnboarding() {
         )}
 
         <div className="bg-surface p-8">
+          {problem && <p role="alert" className="mb-6 border-l-4 border-l-red-500 bg-raised px-4 py-3 text-sm font-bold text-ink">{problem}</p>}
           {currentStep === 'welcome' && <WelcomeStep onNext={nextStep} />}
           {currentStep === 'username' && <UsernameStep data={data} setData={setData} onNext={nextStep} onBack={prevStep} />}
           {currentStep === 'basic-profile' && <BasicProfileStep data={data} setData={setData} onNext={nextStep} onBack={prevStep} />}

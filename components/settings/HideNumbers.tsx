@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Switch from '@/components/ui/Switch';
 import { useToast } from '@/components/ui/Toast';
 import { applyHideNumbers } from '@/lib/hideNumbers';
 import { supabase } from '@/lib/supabase/client';
@@ -34,10 +35,7 @@ export default function HideNumbers() {
         <h2 className="text-2xl text-ink">Hide calories, weight and BMI</h2>
         <p className="mt-1 text-sm text-muted">For anyone who feels better without these numbers. You can still log food, and turn it off at any time.</p>
       </div>
-      <button type="button" role="switch" aria-checked={on ?? false} aria-label="Hide calories, weight and BMI" disabled={on === null} onClick={toggle}
-        className={`relative h-8 w-14 flex-shrink-0 rounded-full disabled:opacity-50 ${on ? 'bg-brand' : 'bg-line'}`}>
-        <span className={`absolute left-1 top-1 h-6 w-6 rounded-full transition-transform ${on ? 'translate-x-6 bg-black' : 'bg-white'}`} />
-      </button>
+      <Switch on={on ?? false} label="Hide calories, weight and BMI" disabled={on === null} onToggle={toggle} />
       {toast}
     </div>
   );

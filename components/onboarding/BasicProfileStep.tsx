@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 interface Props {
   data: any;
   setData: (data: any) => void;
@@ -6,6 +8,7 @@ interface Props {
 }
 
 export default function BasicProfileStep({ data, setData, onNext, onBack }: Props) {
+  const [problem, setProblem] = useState('');
   const calculateAge = (dob: string) => {
     const today = new Date();
     const birthDate = new Date(dob);
@@ -24,11 +27,11 @@ export default function BasicProfileStep({ data, setData, onNext, onBack }: Prop
 
   const handleNext = () => {
     if (!data.date_of_birth || !data.gender) {
-      alert('Please fill in all required fields');
+      setProblem('Please fill in all required fields');
       return;
     }
     if (data.age < 13) {
-      alert('You must be at least 13 years old to use this app');
+      setProblem('You must be at least 13 years old to use this app');
       return;
     }
     onNext();
@@ -102,6 +105,8 @@ export default function BasicProfileStep({ data, setData, onNext, onBack }: Prop
           ))}
         </div>
       </div>
+
+      {problem && <p role="alert" className="border-l-4 border-l-red-500 bg-raised px-4 py-3 text-sm font-bold text-ink">{problem}</p>}
 
       <div className="flex space-x-3 pt-4">
         <button

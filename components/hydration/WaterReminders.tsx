@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
-import { DEFAULT_REMINDERS, loadReminders, saveReminders, type ReminderSettings } from '@/lib/reminders';
+import Switch from '@/components/ui/Switch';
+import { DEFAULT_REMINDERS, allowNotifications, loadReminders, saveReminders } from '@/lib/reminders';
+import type { ReminderSettings } from '@/lib/reminderRules';
 
 const INTERVALS = [
   { minutes: 60, label: 'Every hour' },
@@ -27,30 +29,22 @@ export default function WaterReminders() {
   };
 
   const toggle = async () => {
-    setMessage('');
-    if (settings.enabled) { update({ enabled: false }); return; }
-    if (!('Notification' in window)) { setMessage('This browser does not support notifications.'); return; }
-    if (await Notification.requestPermission() !== 'granted') {
-      setMessage('Notifications are blocked. Allow them for this site in your browser settings, then try again.');
-      return;
-    }
-    update({ enabled: true });
+    const problem = settings.enabled ? '' : await allowNotifications();
+    setMessage(problem);
+    if (!problem) update({ enabled: !settings.enabled });
   };
 
   return (
     <div className="bg-surface border border-line p-6">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Bell size={18} className="text-brand" />
+          <Bell size={18} className="flex-shrink-0 text-brand" />
           <div>
             <h3 className="text-ink">Water reminders</h3>
-            <p className="text-xs text-muted">They appear while LifeScore is open in a tab on this device.</p>
+            <p className="text-xs text-muted">They stop when you reach your goal. LifeScore has to stay open on this device, in the background is fine.</p>
           </div>
         </div>
-        <button role="switch" aria-checked={settings.enabled} aria-label="Water reminders" onClick={toggle}
-          className={`relative w-12 h-7 rounded-full transition-colors flex-shrink-0 ${settings.enabled ? 'bg-brand' : 'bg-raised'}`}>
-          <span className={`absolute top-1 left-1 w-5 h-5 bg-surface rounded-full transition-transform ${settings.enabled ? 'translate-x-5' : ''}`} />
-        </button>
+        <Switch on={settings.enabled} label="Water reminders" onToggle={toggle} />
       </div>
 
       {settings.enabled && (

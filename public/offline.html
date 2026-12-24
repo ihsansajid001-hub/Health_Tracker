@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline - LifeScore</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #000; color: #fff; font: 16px/1.5 system-ui, sans-serif; text-align: center; }
+  main { padding: 24px; max-width: 360px; }
+  img { width: 88px; height: 88px; }
+  h1 { font-size: 32px; line-height: 1.1; margin: 24px 0 8px; }
+  p { color: #b3b3b3; margin: 0 0 28px; }
+  button { background: #fde800; color: #000; border: 0; padding: 14px 32px; font: 800 16px system-ui, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icon-192.png" alt="">
+  <h1>No connection</h1>
+  <p>Your data is safe. LifeScore needs the internet to show it and to save new logs.</p>
+  <button onclick="location.reload()">Try again</button>
+</main>
+<script>addEventListener('online', () => location.reload())</script>
+</body>
+</html>

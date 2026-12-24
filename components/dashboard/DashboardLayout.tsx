@@ -7,6 +7,8 @@ import {
   LayoutDashboard, Moon as SleepIcon, Dumbbell, Apple, Brain,
   Droplet, BarChart3, Settings, Menu, X, Home, Users,
 } from 'lucide-react';
+import OfflineBar from '@/components/dashboard/OfflineBar';
+import EmergencyButton from '@/components/safety/EmergencyButton';
 import Logo from '@/components/landing/Logo';
 import { supabase } from '@/lib/supabase/client';
 import { applyHideNumbers, applySavedHideNumbers } from '@/lib/hideNumbers';
@@ -23,6 +25,14 @@ const NAV = [
   { name: 'Community',  href: '/dashboard/community',   icon: Users },
   { name: 'Settings',   href: '/dashboard/settings',    icon: Settings },
   { name: 'Home',       href: '/',                      icon: Home },
+];
+
+// The four things people do most, always under the thumb
+const TABS = [
+  { name: 'Today',   href: '/dashboard',           icon: LayoutDashboard },
+  { name: 'Food',    href: '/dashboard/nutrition', icon: Apple },
+  { name: 'Water',   href: '/dashboard/hydration', icon: Droplet },
+  { name: 'Fitness', href: '/dashboard/fitness',   icon: Dumbbell },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -52,7 +62,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {open && <div className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setOpen(false)} />}
 
       {/* ── Side menu ── */}
-      <aside className={`fixed left-0 top-0 z-50 flex h-full w-60 flex-col border-r border-line bg-black transition-transform duration-500 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`fixed left-0 top-0 z-50 flex h-full w-60 flex-col border-r border-line bg-black transition-[transform,visibility] duration-500 lg:visible lg:translate-x-0 ${open ? 'translate-x-0' : 'invisible -translate-x-full'}`}>
         <div className="flex items-center justify-between px-5 pb-6 pt-7">
           <Logo />
           <button onClick={() => setOpen(false)} aria-label="Close menu" className="text-muted hover:text-white lg:hidden">
@@ -64,7 +74,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {NAV.map(item => {
             const active = pathname === item.href;
             return (
-              <Link key={item.name} href={item.href} aria-current={active ? 'page' : undefined}
+              <Link key={item.name} href={item.href} aria-current={active ? 'page' : undefined} onClick={() => setOpen(false)}
                 className={`group flex items-center gap-3.5 px-6 py-3 font-extrabold ${
                   active ? 'bg-brand text-black' : 'text-white hover:bg-surface hover:pl-8 hover:text-brand'
                 }`}>
@@ -75,6 +85,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           })}
         </nav>
 
+        <EmergencyButton />
         {profile && (
           <Link href="/profile" className="flex items-center gap-3 border-t border-line p-4 hover:bg-surface">
             <Initial name={profile.username} />
@@ -90,18 +101,34 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:ml-60">
         {/* Phone top bar */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-black px-5 py-3 lg:hidden">
-          <button onClick={() => setOpen(true)} aria-label="Open menu" className="-ml-2 p-2 text-white hover:text-brand">
-            <Menu size={24} />
-          </button>
           <Logo />
           <Link href="/profile" aria-label="Your profile"><Initial name={profile?.username} /></Link>
         </header>
 
-        <main className="flex-1 px-5 pb-28 pt-6 md:px-8 lg:pt-8">{children}</main>
+        <OfflineBar />
+        <main className="flex-1 px-5 pb-32 pt-6 md:px-8 lg:pb-28 lg:pt-8">{children}</main>
+
+        {/* Phone tabs */}
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-black pb-[env(safe-area-inset-bottom)] lg:hidden">
+          {TABS.map(t => {
+            const active = pathname === t.href;
+            return (
+              <Link key={t.name} href={t.href} aria-current={active ? 'page' : undefined} className={`${tab} ${active ? 'text-brand' : 'text-muted'}`}>
+                <span className={`absolute inset-x-3 top-0 h-1 origin-center bg-brand transition-transform duration-300 ${active ? 'scale-x-100' : 'scale-x-0'}`} />
+                <t.icon size={22} />{t.name}
+              </Link>
+            );
+          })}
+          <button type="button" onClick={() => setOpen(true)} aria-label="More pages" aria-expanded={open} className={`${tab} ${TABS.some(t => t.href === pathname) ? 'text-muted' : 'text-brand'}`}>
+            <Menu size={22} />More
+          </button>
+        </nav>
       </div>
     </div>
   );
 }
+
+const tab = 'relative flex flex-col items-center gap-1 pb-2 pt-3 text-xs font-extrabold transition active:scale-90';
 
 function Initial({ name = 'U' }: { name?: string }) {
   return <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center bg-brand font-display text-xl text-black">{name.charAt(0).toUpperCase()}</span>;

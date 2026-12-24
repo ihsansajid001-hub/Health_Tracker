@@ -2,7 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import DashboardLayout from '@/components/dashboard/DashboardLayout';
-import { Settings, User, Shield, HeartPulse, Save, CheckCircle } from 'lucide-react';
+import { Settings, User, Shield, Bell, HeartPulse, Save, CheckCircle } from 'lucide-react';
+import WaterReminders from '@/components/hydration/WaterReminders';
+import CheckInReminder from '@/components/settings/CheckInReminder';
+import InstallApp from '@/components/settings/InstallApp';
 import HideNumbers from '@/components/settings/HideNumbers';
 import PrivacyData from '@/components/settings/PrivacyData';
 import HealthConditions from '@/components/safety/HealthConditions';
@@ -14,6 +17,7 @@ interface UserProfile { username: string; full_name: string; age: number; gender
 const settingsTabs = [
   { id: 'profile', label: 'Profile', icon: User },
   { id: 'health', label: 'Health & allergies', icon: HeartPulse },
+  { id: 'app', label: 'App & reminders', icon: Bell },
   { id: 'privacy', label: 'Privacy & data', icon: Shield },
 ];
 
@@ -95,10 +99,10 @@ export default function SettingsPage() {
 
         <div className="bg-surface border border-line overflow-hidden">
           {/* Tab nav */}
-          <div className="flex border-b border-line overflow-x-auto">
+          <div className="scrollbar-hide flex border-b border-line overflow-x-auto">
             {settingsTabs.map(t => (
               <button key={t.id} onClick={() => setActiveTab(t.id)}
-                className={`flex items-center gap-2 px-6 py-4 text-sm font-bold whitespace-nowrap border-b-2 transition-all ${
+                className={`flex items-center flex-shrink-0 gap-2 px-6 py-4 text-sm font-bold whitespace-nowrap border-b-2 transition-all ${
                   activeTab === t.id
                     ? 'border-brand text-brand'
                     : 'border-transparent text-muted hover:text-ink'
@@ -159,6 +163,7 @@ export default function SettingsPage() {
 
             {activeTab === 'health' && <><HideNumbers /><HealthConditions /></>}
 
+            {activeTab === 'app' && <div className="space-y-5"><InstallApp /><CheckInReminder /><WaterReminders /></div>}
             {activeTab === 'privacy' && <PrivacyData />}
 
           </div>

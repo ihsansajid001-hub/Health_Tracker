@@ -71,8 +71,9 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [x] One-tap cups, your own cup sizes, personal goal
 - [x] Every drink saved to your account. Change, delete or undo it, also on past days
 - [x] Trends, streaks and milestones
-- [x] Reminders while the app is open
-- [ ] Reminders when the app is closed (needs a service worker)
+- [x] Water and check-in reminders while the app is open or in the background. They skip what you already did
+- [ ] Reminders when the app is closed (needs a push server)
+- [x] Installable on a phone, with tabs at the bottom and a page for when there is no connection. Health data is never stored offline
 - [ ] Goals that change with the weather or activity
 - [x] Warnings at 4 and 5 litres a day, and above 1 litre in an hour. You can still log the drink, so the diary stays true
 
@@ -103,7 +104,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - Apple Health, Google Fit and wearables
 - Medication reminders and health records
 - Badges, levels and rewards
-- Offline use, more languages and larger text
+- Logging without a connection, more languages and larger text
 - Paid plans. The `/plans` page shows Pro and Team prices, but there are no payments and those features are not separate.
 
 ## What people want from these apps

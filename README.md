@@ -16,6 +16,7 @@ Built with Next.js 16, TypeScript, Tailwind CSS and Supabase (PostgreSQL).
 - **Fix anything:** edit, move, delete or undo any food or drink, on any past day.
 - **Log fast:** your usual foods and cups in one tap, or copy the day before.
 - **Plan and look up food:** search Open Food Facts, plan the week's meals and get allergen warnings.
+- **Use it like an app:** install it on your phone, move around with your thumb, and get reminders that stay quiet once you are done.
 - **Track your lifts:** sets, reps and weight next to what you did last time, with personal bests and progress charts.
 - **Exercise with care:** exercises that don't suit your listed health conditions are blocked.
 - **Follow a plan:** three workout programs and four meditation courses that remember where you are.
@@ -79,8 +80,9 @@ tests/        Automated tests
 
 ## Not finished yet
 
-- Community posts can't be reported yet, so don't open it to strangers.
-- Water reminders only appear while the app is open.
+- Reported posts are hidden after three reports, but there is no page for a moderator yet.
+- Reminders only appear while the app is open or in the background. Reaching a closed app needs a push server.
+- Logging needs an internet connection.
 - The full feature list, with what is and isn't built, is in [PLAN.md](PLAN.md).
 
 LifeScore is not medical advice.
