@@ -54,11 +54,11 @@ test('one rest day a week keeps the streak, two do not', () => {
 test('the CSV has one line per day, adds up the day and leaves unknowns empty', () => {
   const csv = dailyCsv({
     sleep_logs: [{ date: '2026-03-02', hours: '7.5', quality: 8 }],
-    food_entries: [{ date: '2026-03-01', calories: 400, protein: 10.1 }, { date: '2026-03-01', calories: 300, protein: 0.2 }],
+    food_entries: [{ date: '2026-03-01', calories: 400, protein: 10.1, sugar: 0, sodium_mg: 120 }, { date: '2026-03-01', calories: 300, protein: 0.2 }],
     daily_activities: [{ date: '2026-03-02', activities: ['friends', 'music'] }],
   });
   const [head, first, second] = csv.split('\r\n');
-  assert.equal(head, 'date,sleep_hours,sleep_quality,mood,water_ml,workout_minutes,calories,protein,carbs,fat,activities');
-  assert.equal(first, '2026-03-01,,,,,,700,10.3,0,0,');
-  assert.equal(second, '2026-03-02,7.5,8,,,,,,,,friends; music');
+  assert.equal(head, 'date,sleep_hours,sleep_quality,mood,water_ml,workout_minutes,calories,protein,carbs,fat,sugar,sodium_mg,caffeine_mg,activities');
+  assert.equal(first, '2026-03-01,,,,,,700,10.3,0,0,0,120,,');
+  assert.equal(second, '2026-03-02,7.5,8,,,,,,,,,,,friends; music');
 });

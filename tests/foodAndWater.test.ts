@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dayLabel, weekOf } from '../lib/days.ts';
-import { copyFoods, mealForHour, scaleFood, searchPastFoods, sumFoods, usualFoods, type FoodEntry } from '../lib/foodDiary.ts';
+import { copyFoods, mealForHour, scaleFood, searchPastFoods, sumExtra, sumFoods, usualFoods, type FoodEntry } from '../lib/foodDiary.ts';
+import { caffeineInDrinks, foodLimits } from '../lib/safety/foodLimits.ts';
 import { addDrink, editDrink, isValidAmount, removeDrink, type Drink, type WaterDay } from '../lib/water.ts';
 
 let id = 0;
 const food = (over: Partial<FoodEntry> = {}): FoodEntry => ({
-  id: `f${++id}`, date: '2026-03-10', meal_type: 'breakfast', name: 'Oats', calories: 300, protein: 10.5, carbs: 50, fat: 6, serving_grams: 80, ...over,
+  id: `f${++id}`, date: '2026-03-10', meal_type: 'breakfast', name: 'Oats', calories: 300, protein: 10.5, carbs: 50, fat: 6, serving_grams: 80, sugar: 1, sodium_mg: 5, caffeine_mg: null, ...over,
 });
 
 test('a week starts on Monday, also across a new year', () => {
@@ -67,4 +68,23 @@ test('water: adding, changing and deleting keep an old total without a list', ()
 
 test('impossible drink amounts are refused', () => {
   assert.deepEqual([0, -5, 1.5, NaN, 3001, 1, 3000].map(isValidAmount), [false, false, false, false, false, true, true]);
+});
+
+test('unknown sugar, sodium and caffeine never become 0', () => {
+  const foods = [food({ sugar: 1.1 }), food({ sugar: null }), food({ sugar: 2.2 })];
+  assert.deepEqual(sumExtra(foods, 'sugar'), { total: 3.3, unknown: 1 });
+  assert.deepEqual(sumExtra(foods, 'caffeine_mg'), { total: 0, unknown: 3 });
+  const double = scaleFood(food({ sugar: 4.25, sodium_mg: 101 }), 2);
+  assert.deepEqual([double.sugar, double.sodium_mg, double.caffeine_mg], [8.5, 202, null]);
+  const [copy] = copyFoods([food({ sugar: 0, sodium_mg: null })], '2026-03-11');
+  assert.deepEqual([copy.sugar, copy.sodium_mg], [0, null]);
+});
+
+test('daily limits follow health conditions, and are only for adults', () => {
+  assert.deepEqual(foodLimits(30, []), { sugar: 90, sodium_mg: 2300, caffeine_mg: 400 });
+  assert.equal(foodLimits(30, ['hypertension'])!.sodium_mg, 1500);
+  assert.equal(foodLimits(30, ['pregnancy'])!.caffeine_mg, 200);
+  assert.equal(foodLimits(17, []), null);
+  const cup = (type: Drink['type'], amount: number): Drink => ({ id: type, type, amount, time: '09:00' });
+  assert.equal(caffeineInDrinks([cup('coffee', 200), cup('tea', 220), cup('water', 500)]), 140);
 });

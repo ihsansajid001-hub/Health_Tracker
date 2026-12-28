@@ -155,3 +155,14 @@ REVOKE EXECUTE ON FUNCTION reported_posts() FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION moderate_post(UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION reported_posts() TO authenticated;
 GRANT EXECUTE ON FUNCTION moderate_post(UUID, TEXT) TO authenticated;
+
+-- Sugar, sodium and caffeine for each food. Empty means "not known"
+ALTER TABLE food_entries ADD COLUMN IF NOT EXISTS sugar DECIMAL(7,2);
+ALTER TABLE food_entries ADD COLUMN IF NOT EXISTS sodium_mg INTEGER;
+ALTER TABLE food_entries ADD COLUMN IF NOT EXISTS caffeine_mg INTEGER;
+
+-- Pregnancy from the sign-up questions was kept where the safety checks don't look. Move it to the health conditions, once
+UPDATE user_profiles SET
+  medical_conditions = array_append(COALESCE(medical_conditions, '{}'), CASE pregnancy_status WHEN 'pregnant' THEN 'pregnancy' ELSE 'breastfeeding' END),
+  pregnancy_status = NULL
+WHERE pregnancy_status IN ('pregnant', 'breastfeeding');

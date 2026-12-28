@@ -6,6 +6,7 @@ import DashboardLayout from '@/components/dashboard/DashboardLayout';
 import BarcodeScanner from '@/components/nutrition/BarcodeScanner';
 import CaloriesDonut from '@/components/nutrition/CaloriesDonut';
 import CustomFood from '@/components/nutrition/CustomFood';
+import DayLimits from '@/components/nutrition/DayLimits';
 import EditFood from '@/components/nutrition/EditFood';
 import FastingTimer from '@/components/nutrition/FastingTimer';
 import FoodSearch from '@/components/nutrition/FoodSearch';
@@ -17,7 +18,8 @@ import CountUp from '@/components/ui/CountUp';
 import DayStrip from '@/components/ui/DayStrip';
 import { useToast } from '@/components/ui/Toast';
 import { dayLabel, weekOf } from '@/lib/days';
-import { MEALS, copyFoods, mealForHour, sumFoods, usualFoods, type FoodEntry, type Meal, type NewFood } from '@/lib/foodDiary';
+import { MEALS, copyFoods, mealForHour, scaleFood, sumFoods, usualFoods, type FoodEntry, type Meal, type NewFood } from '@/lib/foodDiary';
+import { foodLimits } from '@/lib/safety/foodLimits';
 import { eatingNote } from '@/lib/safety/kindLimits';
 import { supabase } from '@/lib/supabase/client';
 import { useHealthSummary } from '@/lib/useHealthSummary';
@@ -52,7 +54,7 @@ export default function NutritionPage() {
   const [editing, setEditing] = useState<FoodEntry | null>(null);
   const [scannedFood, setScannedFood] = useState<any>(null);
   const [allergies, setAllergies] = useState<string[]>([]);
-  const [gender, setGender] = useState<string | null>(null);
+  const [profile, setProfile] = useState<{ gender: string | null; age: number | null; medical_conditions: string[] | null } | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Whatever protein leaves over is split evenly between carbs (4 kcal/g) and fat (9 kcal/g).
@@ -81,10 +83,10 @@ export default function NutritionPage() {
     currentUserId().then(async id => {
       const [settings, profile] = await Promise.all([
         supabase.from('nutrition_settings').select('allergies').eq('user_id', id).maybeSingle(),
-        supabase.from('user_profiles').select('gender').eq('user_id', id).maybeSingle(),
+        supabase.from('user_profiles').select('gender, age, medical_conditions').eq('user_id', id).maybeSingle(),
       ]);
       setAllergies(settings.data?.allergies ?? []);
-      setGender(profile.data?.gender ?? null);
+      setProfile(profile.data);
     }).catch(() => {});
   }, [loadFoods]);
 
@@ -115,8 +117,8 @@ export default function NutritionPage() {
     setEntries(prev => prev.filter(e => !ids.includes(e.id)));
   };
 
-  const update = async (userId: string, { id, date, meal_type, name, calories, protein, carbs, fat, serving_grams }: FoodEntry) => {
-    const values = { date, meal_type, name, calories, protein, carbs, fat, serving_grams };
+  const update = async (userId: string, { id, date, meal_type, name, calories, protein, carbs, fat, serving_grams, sugar, sodium_mg, caffeine_mg }: FoodEntry) => {
+    const values = { date, meal_type, name, calories, protein, carbs, fat, serving_grams, sugar, sodium_mg, caffeine_mg };
     const { error } = await supabase.from('food_entries').update(values).eq('user_id', userId).eq('id', id);
     if (error) throw error;
     setEntries(prev => prev.map(e => (e.id === id ? { ...e, ...values } : e)));
@@ -193,16 +195,14 @@ export default function NutritionPage() {
                 <FoodSearch key={scannedFood?.id} initialFood={scannedFood} userAllergies={allergies} meal={meal} pastFoods={entries}
                   onSelectPast={food => addFoods(copyFoods([food], day, meal))}
                   onSelectFood={(food, grams) => {
-                    const part = (per100: number) => Math.round(per100 * grams / 10) / 10;
-                    addFoods([{
-                      date: day, meal_type: meal, name: food.name, serving_grams: grams, calories: Math.round(part(food.nutrition.calories)),
-                      protein: part(food.nutrition.protein), carbs: part(food.nutrition.carbs), fat: part(food.nutrition.fat),
-                    }]);
+                    const { calories, protein, carbs, fat, sugar, sodium, caffeine } = food.nutrition;
+                    const per100 = { date: day, meal_type: meal, name: food.name, calories, protein, carbs, fat, sugar, sodium_mg: sodium, caffeine_mg: caffeine, serving_grams: 100 };
+                    addFoods([scaleFood(per100, grams / 100)]);
                   }} />
               </div>
             </div>
           )}
-          {view === 'planner' && <MealPlanner onLogMeal={m => addFoods([{ date: today, name: m.name, calories: m.calories, protein: m.protein, carbs: m.carbs, fat: m.fat, serving_grams: null, meal_type: m.meal_type }])} />}
+          {view === 'planner' && <MealPlanner onLogMeal={m => addFoods([{ date: today, name: m.name, calories: m.calories, protein: m.protein, carbs: m.carbs, fat: m.fat, serving_grams: null, sugar: null, sodium_mg: null, caffeine_mg: null, meal_type: m.meal_type }])} />}
           {view === 'fasting' && <FastingTimer />}
         </div>
         {toast}
@@ -218,7 +218,7 @@ export default function NutritionPage() {
           <p className="mt-0.5 text-sm text-muted">Tap a food to log it again. Tap anything in your diary to change it.</p>
         </div>
 
-        <SafetyNote note={eatingNote(entries, gender, today)}>
+        <SafetyNote note={eatingNote(entries, profile?.gender ?? null, today)}>
           <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-extrabold text-brand underline">Find someone to talk to</a>
         </SafetyNote>
 
@@ -284,6 +284,8 @@ export default function NutritionPage() {
               <MacroBar label="Carbs" value={totals.carbs} goal={carbsGoal} unit="g" color="bg-brand" />
               <MacroBar label="Fat" value={totals.fat} goal={fatGoal} unit="g" color="bg-warn" />
             </div>
+
+            <DayLimits foods={foods} drinks={waterDay?.drinks ?? []} limits={foodLimits(profile?.age ?? null, profile?.medical_conditions ?? [])} />
 
             <div className="card p-6">
               <div className="flex items-center justify-between gap-3">

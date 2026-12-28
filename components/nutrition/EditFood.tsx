@@ -18,12 +18,16 @@ const NUTRIENTS = [
   { key: 'calories', label: 'Calories' }, { key: 'protein', label: 'Protein (g)' },
   { key: 'carbs', label: 'Carbs (g)' }, { key: 'fat', label: 'Fat (g)' },
 ] as const;
+const EXTRAS = [{ key: 'sugar', label: 'Sugar (g)' }, { key: 'sodium_mg', label: 'Sodium (mg)' }, { key: 'caffeine_mg', label: 'Caffeine (mg)' }] as const;
 const field = 'mt-1.5 w-full bg-raised border border-line px-3 py-2.5 text-base font-bold text-ink focus:outline-none focus:ring-2 focus:ring-brand';
+
+const whole = (n: number | null) => (n == null ? null : Math.round(n));
 
 /** Fix a logged food: its amount, numbers, meal or day. */
 export default function EditFood({ food, onSave, onDelete, onClose }: Props) {
   const [draft, setDraft] = useState(food);
   const valid = draft.name.trim() !== '' && draft.date !== '' && NUTRIENTS.every(n => Number.isFinite(draft[n.key]) && draft[n.key] >= 0 && draft[n.key] <= 9999)
+    && EXTRAS.every(n => draft[n.key] == null || (draft[n.key]! >= 0 && draft[n.key]! <= 99999))
     && (draft.serving_grams === null || draft.serving_grams > 0);
 
   // Always worked out from the saved food, so changing the amount back gives the old numbers back.
@@ -31,7 +35,7 @@ export default function EditFood({ food, onSave, onDelete, onClose }: Props) {
 
   return (
     <Dialog title="Edit food" onClose={onClose}>
-      <form onSubmit={e => { e.preventDefault(); if (valid) onSave({ ...draft, name: draft.name.trim(), calories: Math.round(draft.calories) }); }} className="space-y-5">
+      <form onSubmit={e => { e.preventDefault(); if (valid) onSave({ ...draft, name: draft.name.trim(), calories: Math.round(draft.calories), sodium_mg: whole(draft.sodium_mg), caffeine_mg: whole(draft.caffeine_mg) }); }} className="space-y-5">
         <label className="block text-sm font-bold text-muted">Name
           <input value={draft.name} maxLength={200} onChange={e => setDraft({ ...draft, name: e.target.value })} className={field} />
         </label>
@@ -58,6 +62,18 @@ export default function EditFood({ food, onSave, onDelete, onClose }: Props) {
             </label>
           ))}
         </div>
+
+        <details>
+          <summary className="cursor-pointer text-sm font-bold text-brand">Sugar, sodium and caffeine</summary>
+          <div className="mt-3 grid grid-cols-3 gap-3">
+            {EXTRAS.map(n => (
+              <label key={n.key} className="flex flex-col justify-between text-sm font-bold text-muted">{n.label}
+                <input type="number" min="0" max="99999" step="any" placeholder="?" value={draft[n.key] ?? ''}
+                  onChange={e => setDraft({ ...draft, [n.key]: e.target.value === '' ? null : Number(e.target.value) })} className={field} />
+              </label>
+            ))}
+          </div>
+        </details>
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-sm font-bold text-muted">Meal

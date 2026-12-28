@@ -117,6 +117,9 @@ CREATE TABLE food_entries (
   carbs DECIMAL(6,2) DEFAULT 0,
   fat DECIMAL(6,2) DEFAULT 0,
   serving_grams INTEGER, -- empty for meals typed in by hand
+  sugar DECIMAL(7,2), -- grams. Empty here means "not known", not 0
+  sodium_mg INTEGER,
+  caffeine_mg INTEGER,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 

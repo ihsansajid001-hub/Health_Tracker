@@ -16,6 +16,7 @@ export interface FoodProduct {
     sugars_100g?: number;
     sodium_100g?: number;
     salt_100g?: number;
+    caffeine_100g?: number;
   };
   allergens?: string;
   allergens_tags?: string[];
@@ -43,6 +44,16 @@ function asText(value: string | string[] | undefined): string {
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Anyone can edit this database. A missing or impossible amount means "not known", never 0. */
+const known = (grams: number | undefined, most: number): number | null =>
+  (typeof grams === 'number' && grams >= 0 && grams <= most ? grams : null);
+const roundKnown = (n: number | null) => (n === null ? null : round1(n));
+const inMg = (grams: number | null) => (grams === null ? null : Math.round(grams * 1000));
+
+/** Salt is about 40% sodium. Some labels only give the salt. */
+const sodiumOf = ({ sodium_100g, salt_100g }: FoodProduct['nutriments']) =>
+  inMg(known(sodium_100g ?? (salt_100g === undefined ? undefined : salt_100g / 2.5), 40));
 
 export class OpenFoodFactsAPI {
   // Search for foods by name
@@ -143,9 +154,10 @@ export class OpenFoodFactsAPI {
         protein: round1(product.nutriments.proteins_100g || 0),
         carbs: round1(product.nutriments.carbohydrates_100g || 0),
         fat: round1(product.nutriments.fat_100g || 0),
-        fiber: round1(product.nutriments.fiber_100g || 0),
-        sugar: round1(product.nutriments.sugars_100g || 0),
-        sodium: Math.round((product.nutriments.sodium_100g || 0) * 1000), // grams to milligrams
+        fiber: roundKnown(known(product.nutriments.fiber_100g, 100)),
+        sugar: roundKnown(known(product.nutriments.sugars_100g, 100)),
+        sodium: sodiumOf(product.nutriments), // mg
+        caffeine: inMg(known(product.nutriments.caffeine_100g, 10)), // mg
       },
       allergens: product.allergens_tags || [],
       servingSize: this.getSuggestedServingSize(product),

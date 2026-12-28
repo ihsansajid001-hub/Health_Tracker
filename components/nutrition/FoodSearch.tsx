@@ -16,9 +16,10 @@ interface FoodItem {
     protein: number;
     carbs: number;
     fat: number;
-    fiber: number;
-    sugar: number;
-    sodium: number;
+    fiber: number | null; // empty when the database does not know
+    sugar: number | null;
+    sodium: number | null;
+    caffeine: number | null;
   };
   allergens: string[];
   servingSize: number;
@@ -87,14 +88,16 @@ export default function FoodSearch({ onSelectFood, userAllergies = [], initialFo
 
   const calcNutrition = (food: FoodItem, grams: number) => {
     const f = grams / 100;
+    const amount = (per100: number | null, unit: string) => (per100 === null ? 'Not known' : `${unit === 'mg' ? Math.round(per100 * f) : Math.round(per100 * f * 10) / 10}${unit}`);
     return {
       calories: Math.round(food.nutrition.calories * f),
       protein: Math.round(food.nutrition.protein * f * 10) / 10,
       carbs: Math.round(food.nutrition.carbs * f * 10) / 10,
       fat: Math.round(food.nutrition.fat * f * 10) / 10,
-      fiber: Math.round(food.nutrition.fiber * f * 10) / 10,
-      sugar: Math.round(food.nutrition.sugar * f * 10) / 10,
-      sodium: Math.round(food.nutrition.sodium * f * 10) / 10,
+      fiber: amount(food.nutrition.fiber, 'g'),
+      sugar: amount(food.nutrition.sugar, 'g'),
+      sodium: amount(food.nutrition.sodium, 'mg'),
+      caffeine: amount(food.nutrition.caffeine, 'mg'),
     };
   };
 
@@ -187,9 +190,10 @@ export default function FoodSearch({ onSelectFood, userAllergies = [], initialFo
               { label: 'Protein', value: `${nutrition.protein}g`, color: 'text-brand' },
               { label: 'Carbs', value: `${nutrition.carbs}g`, color: 'text-warn' },
               { label: 'Fat', value: `${nutrition.fat}g`, color: 'text-brand' },
-              { label: 'Fiber', value: `${nutrition.fiber}g`, color: 'text-green-400' },
-              { label: 'Sugar', value: `${nutrition.sugar}g`, color: 'text-brand' },
-              { label: 'Sodium', value: `${nutrition.sodium}mg`, color: 'text-muted' },
+              { label: 'Fiber', value: nutrition.fiber, color: 'text-green-400' },
+              { label: 'Sugar', value: nutrition.sugar, color: 'text-brand' },
+              { label: 'Sodium', value: nutrition.sodium, color: 'text-muted' },
+              { label: 'Caffeine', value: nutrition.caffeine, color: 'text-muted' },
             ].map(({ label, value, color }) => (
               <div key={label} className={`${label === 'Calories' ? 'body-number ' : ''}flex justify-between items-center py-1 border-b border-line last:border-0`}>
                 <span className="text-xs text-muted font-semibold">{label}</span>

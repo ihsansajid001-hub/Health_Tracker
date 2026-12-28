@@ -16,7 +16,13 @@ export interface NewFood {
   carbs: number;
   fat: number;
   serving_grams: number | null;
+  // Empty means "not known", which is not the same as 0
+  sugar: number | null;
+  sodium_mg: number | null;
+  caffeine_mg: number | null;
 }
+
+export type Extra = 'sugar' | 'sodium_mg' | 'caffeine_mg';
 
 export interface FoodEntry extends NewFood {
   id: string;
@@ -31,6 +37,13 @@ export function sumFoods(foods: NewFood[]) {
   return { calories: Math.round(total('calories')), protein: round1(total('protein')), carbs: round1(total('carbs')), fat: round1(total('fat')) };
 }
 
+/** Adds up what is known, and counts the foods that did not say. */
+export function sumExtra(foods: NewFood[], key: Extra): { total: number; unknown: number } {
+  const known = foods.filter(f => f[key] != null);
+  const total = known.reduce((sum, f) => sum + Number(f[key]), 0);
+  return { total: key === 'sugar' ? round1(total) : Math.round(total), unknown: foods.length - known.length };
+}
+
 /** The meal people usually eat at this hour, so the right one is already chosen. */
 export function mealForHour(hour: number): Meal {
   if (hour >= 4 && hour < 11) return 'breakfast';
@@ -38,6 +51,8 @@ export function mealForHour(hour: number): Meal {
   if (hour >= 17 && hour < 22) return 'dinner';
   return 'snack';
 }
+
+const scaled = (value: number | null, factor: number, round: (n: number) => number) => (value == null ? null : round(value * factor));
 
 /** The same food in a different amount: twice the amount has twice the calories. */
 export function scaleFood<T extends NewFood>(food: T, factor: number): T {
@@ -47,7 +62,10 @@ export function scaleFood<T extends NewFood>(food: T, factor: number): T {
     protein: round1(food.protein * factor),
     carbs: round1(food.carbs * factor),
     fat: round1(food.fat * factor),
-    serving_grams: food.serving_grams === null ? null : Math.round(food.serving_grams * factor),
+    serving_grams: scaled(food.serving_grams, factor, Math.round),
+    sugar: scaled(food.sugar, factor, round1),
+    sodium_mg: scaled(food.sodium_mg, factor, Math.round),
+    caffeine_mg: scaled(food.caffeine_mg, factor, Math.round),
   };
 }
 
@@ -56,6 +74,7 @@ export function copyFoods(foods: NewFood[], date: string, meal?: Meal): NewFood[
   return foods.map(f => ({
     date, meal_type: meal ?? f.meal_type, name: f.name, calories: f.calories,
     protein: f.protein, carbs: f.carbs, fat: f.fat, serving_grams: f.serving_grams,
+    sugar: f.sugar ?? null, sodium_mg: f.sodium_mg ?? null, caffeine_mg: f.caffeine_mg ?? null,
   }));
 }
 

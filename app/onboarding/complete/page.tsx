@@ -72,6 +72,8 @@ interface OnboardingData {
   pregnancy_status?: string;
 }
 
+const CONDITION_FOR: Record<string, string[]> = { pregnant: ['pregnancy'], breastfeeding: ['breastfeeding'] };
+
 export default function CompleteOnboarding() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<OnboardingStep>('welcome');
@@ -181,9 +183,9 @@ export default function CompleteOnboarding() {
         daily_calorie_goal: Math.round(daily_calorie_goal),
         daily_water_goal: Math.round(daily_water_goal),
         units_system: data.units_system,
-        medical_conditions: data.medical_conditions || [],
+        // The safety checks only look at the conditions, so pregnancy belongs there too
+        medical_conditions: [...(data.medical_conditions || []), ...(CONDITION_FOR[data.pregnancy_status ?? ''] ?? [])],
         current_medications: data.current_medications || null,
-        pregnancy_status: data.pregnancy_status || null,
         onboarding_completed: true,
       });
 

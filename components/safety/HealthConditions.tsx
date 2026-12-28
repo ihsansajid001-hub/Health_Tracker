@@ -39,7 +39,7 @@ function Choices({ title, options, selected, onChange }: {
       <legend className="text-sm font-bold text-ink mb-3">{title}</legend>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
         {options.map(o => (
-          <label key={o.value} className="flex items-center gap-2.5 p-3 bg-raised border border-line text-sm font-semibold text-ink cursor-pointer has-[:checked]:border-orange-400 has-[:checked]:bg-orange-50">
+          <label key={o.value} className="flex items-center gap-2.5 p-3 bg-raised border border-line text-sm font-semibold text-ink cursor-pointer has-[:checked]:border-brand has-[:checked]:bg-brand/10">
             <input type="checkbox" className="accent-brand" checked={selected.includes(o.value)}
               onChange={e => onChange(e.target.checked ? [...selected, o.value] : selected.filter(v => v !== o.value))} />
             {o.label}
@@ -86,8 +86,8 @@ export default function HealthConditions() {
   return (
     <div className="space-y-7">
       <p className="text-sm text-muted leading-relaxed">
-        Pick anything that applies to you. The exercise library then blocks unsuitable exercises, and food search warns
-        you about listed allergens. Only your account can read this.
+        Pick anything that applies to you. The exercise library then blocks unsuitable exercises, food search warns
+        you about listed allergens, and your sodium and caffeine limits adapt. Only your account can read this.
       </p>
       {conditions && (
         <>

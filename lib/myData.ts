@@ -45,9 +45,10 @@ export function dailyCsv(data: MyData): string {
   for (const r of data.hydration_logs ?? []) add(r, 'water_ml', r.water_ml);
   for (const r of data.workout_logs ?? []) add(r, 'workout_minutes', r.duration_minutes);
   for (const r of data.food_entries ?? []) for (const n of ['calories', 'protein', 'carbs', 'fat']) add(r, n, r[n]);
+  for (const r of data.food_entries ?? []) for (const n of ['sugar', 'sodium_mg', 'caffeine_mg']) if (r[n] != null) add(r, n, r[n]); // unknown stays empty
   for (const r of data.daily_activities ?? []) on(r).activities = (r.activities as string[]).join('; ');
 
-  const columns = ['sleep_hours', 'sleep_quality', 'mood', 'water_ml', 'workout_minutes', 'calories', 'protein', 'carbs', 'fat', 'activities'];
+  const columns = ['sleep_hours', 'sleep_quality', 'mood', 'water_ml', 'workout_minutes', 'calories', 'protein', 'carbs', 'fat', 'sugar', 'sodium_mg', 'caffeine_mg', 'activities'];
   return [
     ['date', ...columns].join(','),
     ...[...days].sort(([a], [b]) => a.localeCompare(b)).map(([date, d]) => [date, ...columns.map(c => d[c] ?? '')].join(',')),

@@ -9,6 +9,9 @@ export interface CustomFoodEntry {
   protein: number;
   carbs: number;
   fat: number;
+  sugar: number | null;
+  sodium_mg: number | null;
+  caffeine_mg: number | null;
 }
 
 interface Props {
@@ -23,6 +26,7 @@ const NUTRIENTS = [
   { key: 'carbs', label: 'Carbs (g)' },
   { key: 'fat', label: 'Fat (g)' },
 ] as const;
+const EXTRAS = [{ key: 'sugar', label: 'Sugar (g)' }, { key: 'sodium_mg', label: 'Sodium (mg)' }, { key: 'caffeine_mg', label: 'Caffeine (mg)' }] as const;
 
 const inputClass = 'w-full px-4 py-2.5 bg-raised border border-line text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand';
 
@@ -30,12 +34,15 @@ const inputClass = 'w-full px-4 py-2.5 bg-raised border border-line text-sm font
 export default function CustomFood({ mealType, onAdd, onClose }: Props) {
   const [name, setName] = useState('');
   const [totals, setTotals] = useState({ calories: '', protein: '', carbs: '', fat: '' });
+  const [extras, setExtras] = useState({ sugar: '', sodium_mg: '', caffeine_mg: '' });
   const [servings, setServings] = useState('1');
   const [eaten, setEaten] = useState('1');
 
   const share = Number(eaten) / Number(servings);
   const valid = name.trim() !== '' && Object.values(totals).some(v => v !== '') && Number.isFinite(share) && share > 0;
   const eatenAmount = (key: keyof typeof totals) => Math.round((Number(totals[key]) || 0) * share * 10) / 10;
+  // Left empty means "not known", so it is not saved as 0
+  const eatenExtra = (key: keyof typeof extras) => (extras[key] === '' ? null : Math.round(Number(extras[key]) * share * (key === 'sugar' ? 10 : 1)) / (key === 'sugar' ? 10 : 1));
   const eatenCalories = Math.round(totals.calories === ''
     ? eatenAmount('protein') * 4 + eatenAmount('carbs') * 4 + eatenAmount('fat') * 9
     : eatenAmount('calories'));
@@ -49,6 +56,9 @@ export default function CustomFood({ mealType, onAdd, onClose }: Props) {
       protein: eatenAmount('protein'),
       carbs: eatenAmount('carbs'),
       fat: eatenAmount('fat'),
+      sugar: eatenExtra('sugar'),
+      sodium_mg: eatenExtra('sodium_mg'),
+      caffeine_mg: eatenExtra('caffeine_mg'),
     });
   };
 
@@ -87,6 +97,17 @@ export default function CustomFood({ mealType, onAdd, onClose }: Props) {
               <input type="number" min="0.5" max="100" step="0.5" value={eaten} onChange={e => setEaten(e.target.value)} className={`${inputClass} mt-1.5`} />
             </label>
           </div>
+
+          <details>
+            <summary className="cursor-pointer text-sm font-bold text-brand">Sugar, sodium and caffeine (if you know them)</summary>
+            <div className="mt-3 grid grid-cols-3 gap-3">
+              {EXTRAS.map(n => (
+                <label key={n.key} className="flex flex-col justify-between text-xs font-bold text-muted">{n.label}
+                  <input type="number" min="0" max="99999" step="any" value={extras[n.key]} onChange={e => setExtras({ ...extras, [n.key]: e.target.value })} className={`${inputClass} mt-1.5`} />
+                </label>
+              ))}
+            </div>
+          </details>
 
           {valid && (
             <p className="body-number p-3 bg-brand/10 text-sm font-semibold text-brand">

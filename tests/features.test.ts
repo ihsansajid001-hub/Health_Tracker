@@ -52,6 +52,12 @@ test('food from both lookups is read correctly', () => {
   assert.equal(food.nutrition.calories, 89);
   assert.equal(food.nutrition.sodium, 1); // grams become milligrams
   assert.equal(food.brand, 'Chiquita');
+  assert.deepEqual([food.nutrition.sugar, food.nutrition.caffeine], [null, null]); // not in the database: not known
+  const read = (nutriments: object) => OpenFoodFactsAPI.formatProduct({ code: '3', product_name: 'Drink', nutriments }).nutrition;
+  assert.equal(read({ caffeine_100g: 0.032 }).caffeine, 32);
+  assert.equal(read({ caffeine_100g: 32 }).caffeine, null); // someone typed milligrams as grams
+  assert.equal(read({ salt_100g: 1 }).sodium, 400);
+  assert.equal(read({ sugars_100g: 0 }).sugar, 0);
   assert.equal(OpenFoodFactsAPI.formatProduct({ code: '2', product_name: 'Spread', brands: 'Nutella', nutriments: {} }).brand, 'Nutella');
 });
 

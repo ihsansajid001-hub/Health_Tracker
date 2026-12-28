@@ -54,7 +54,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [x] Fasting timer that keeps going when the page is closed, with safety checks
 - [x] Allergen warnings
 - [x] A kind note, with a link to help, after several days with very little food
-- [ ] Sugar, sodium and caffeine limits (the food diary does not save these yet)
+- [x] Sugar, sodium and caffeine for each food, with daily limits that follow your health conditions. The page says when a food did not come with these numbers
 - [ ] Recipe import from a link
 - [ ] Shopping list from the meal plan
 - [x] Hide calories, weight and BMI everywhere, with one switch in Settings
@@ -124,7 +124,7 @@ They were sorted by keywords, so the shares are rough. We also looked at the sto
 
 ## What to build next
 
-1. Save sugar, sodium and caffeine with each food, then show their limits.
+1. Keep course, program and fasting progress on every device.
 
 ## How goals are calculated
 
@@ -163,10 +163,10 @@ These came from the research in the old guides. They have not been reviewed by a
 | Calories | At least 1,200 (women) or 1,500 (men), and never more than 1,000 below daily need |
 | Weight loss | 0.5 to 1 kg a week |
 | Water | Note at 4 L, strong warning at 5 L, alert above 1 L an hour |
-| Added sugar | 25 g (women), 36 g (men) |
-| Sodium | 2,300 mg, or 1,500 mg with high blood pressure |
+| All sugar | 90 g, the [reference on food labels](https://www.nhs.uk/live-well/eat-well/food-types/how-does-sugar-in-our-diet-affect-our-health/). The stricter limits for added sugar are not used, because labels rarely say how much was added |
+| Sodium | [2,300 mg, or 1,500 mg with high blood pressure](https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/sodium/how-much-sodium-should-i-eat-per-day) |
 | Protein | Warn at 2.5 g per kg, alert at 3.5 g per kg, 0.8 g per kg with kidney disease |
-| Caffeine | 400 mg, or 200 mg when pregnant |
+| Caffeine | [400 mg, or 200 mg when pregnant or breastfeeding](https://www.efsa.europa.eu/en/topics/topic/caffeine). Coffee counts as 90 mg in 200 ml, black tea as 50 mg in 220 ml |
 | Headphones | 60% volume for 60 minutes |
 | Exercise | 1 to 2 rest days a week, alert after 6 days in a row |
 
