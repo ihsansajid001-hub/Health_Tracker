@@ -550,3 +550,17 @@ LANGUAGE sql SECURITY DEFINER SET search_path = ''
 AS $$ DELETE FROM auth.users WHERE id = auth.uid() $$;
 REVOKE EXECUTE ON FUNCTION delete_my_account() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION delete_my_account() TO authenticated;
+
+-- Guided CBT exercises: private, and only saved when someone chooses to
+CREATE TABLE cbt_entries (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  date DATE NOT NULL,
+  technique VARCHAR(40) NOT NULL,
+  answers TEXT[] NOT NULL,
+  before_score INTEGER CHECK (before_score BETWEEN 1 AND 10),
+  after_score INTEGER CHECK (after_score BETWEEN 1 AND 10),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+ALTER TABLE cbt_entries ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can manage own CBT entries" ON cbt_entries FOR ALL TO authenticated USING (auth.uid() = user_id);

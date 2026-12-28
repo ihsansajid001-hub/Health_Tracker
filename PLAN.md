@@ -63,7 +63,8 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [x] Mood, stress, energy and anxiety log, for any past day. Only the mood is required
 - [x] Journal with writing prompts
 - [x] Meditations and four courses, with a timer, written guidance and optional reading aloud
-- [~] Breathing and CBT exercises: the screens exist, but they have not been checked in detail
+- [x] Five breathing exercises with a circle that follows your breath. You choose the length, and it ends by itself
+- [x] Six guided CBT exercises, one question at a time, with a rating before and after. Saving is a choice, and only your account can read it
 - [ ] A daily plan for morning, afternoon and evening
 - [ ] Sleep stories
 
@@ -122,9 +123,8 @@ They were sorted by keywords, so the shares are rough. We also looked at the sto
 
 ## What to build next
 
-1. Check the breathing and CBT screens.
-2. Add a page where a moderator can see reported posts.
-3. Save sugar, sodium and caffeine with each food, then show their limits.
+1. Add a page where a moderator can see reported posts.
+2. Save sugar, sodium and caffeine with each food, then show their limits.
 
 ## How goals are calculated
 

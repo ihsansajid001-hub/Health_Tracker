@@ -1,210 +1,110 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Play, Pause, RotateCcw } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Pause, Play, RotateCcw } from 'lucide-react';
 import breathingData from '@/data/breathing-exercises.json';
+import { breathAt, roundsFor, type Phase } from '@/lib/breathing';
+import { chime, prepareChime } from '@/lib/sound';
+
+type Exercise = (typeof breathingData.exercises)[number];
+
+const TEXT: Record<Phase, string> = { inhale: 'Breathe in', hold1: 'Hold', exhale: 'Breathe out', hold2: 'Hold' };
+const LENGTHS = [1, 3, 5, 10];
+
+/** In through one side, out through the other, then the other way round. */
+const nostril = (phase: Phase, round: number) => ((phase === 'inhale') === (round % 2 === 1) ? 'left side' : 'right side');
 
 export default function BreathingExercise() {
-  const [selectedExercise, setSelectedExercise] = useState(breathingData.exercises[0]);
-  const [isActive, setIsActive] = useState(false);
-  const [phase, setPhase] = useState<'inhale' | 'hold1' | 'exhale' | 'hold2'>('inhale');
-  const [countdown, setCountdown] = useState(selectedExercise.pattern.inhale);
-  const [cyclesCompleted, setCyclesCompleted] = useState(0);
+  const [exercise, setExercise] = useState<Exercise>(breathingData.exercises[0]);
+  const [minutes, setMinutes] = useState(exercise.minutes);
+  const [startedAt, setStartedAt] = useState<number | null>(null); // empty while paused
+  const [before, setBefore] = useState(0); // milliseconds done before the last pause
+  const [now, setNow] = useState(0);
+
+  const rounds = roundsFor(exercise.pattern, minutes);
+  const elapsed = before + (startedAt === null ? 0 : Math.max(0, now - startedAt));
+  const breath = breathAt(exercise.pattern, rounds, elapsed);
+  const running = startedAt !== null && !breath.done;
+  const begun = elapsed > 0 || running;
 
   useEffect(() => {
-    if (!isActive) return;
+    if (startedAt === null) return;
+    const timer = setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      if (!breathAt(exercise.pattern, rounds, before + time - startedAt).done) return;
+      clearInterval(timer);
+      chime();
+    }, 100);
+    return () => clearInterval(timer);
+  }, [startedAt, before, exercise, rounds]);
 
-    const interval = setInterval(() => {
-      setCountdown(prev => {
-        if (prev <= 1) {
-          // Move to next phase
-          switch (phase) {
-            case 'inhale':
-              if (selectedExercise.pattern.hold1 > 0) {
-                setPhase('hold1');
-                return selectedExercise.pattern.hold1;
-              } else {
-                setPhase('exhale');
-                return selectedExercise.pattern.exhale;
-              }
-            case 'hold1':
-              setPhase('exhale');
-              return selectedExercise.pattern.exhale;
-            case 'exhale':
-              if (selectedExercise.pattern.hold2 > 0) {
-                setPhase('hold2');
-                return selectedExercise.pattern.hold2;
-              } else {
-                setPhase('inhale');
-                setCyclesCompleted(c => c + 1);
-                return selectedExercise.pattern.inhale;
-              }
-            case 'hold2':
-              setPhase('inhale');
-              setCyclesCompleted(c => c + 1);
-              return selectedExercise.pattern.inhale;
-          }
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [isActive, phase, selectedExercise]);
-
-  const startExercise = () => {
-    setIsActive(true);
-    setPhase('inhale');
-    setCountdown(selectedExercise.pattern.inhale);
-    setCyclesCompleted(0);
+  const reset = () => { setStartedAt(null); setBefore(0); };
+  const start = () => {
+    prepareChime();
+    if (breath.done) setBefore(0);
+    const time = Date.now();
+    setNow(time);
+    setStartedAt(time);
   };
+  const pause = () => { setBefore(elapsed); setStartedAt(null); };
 
-  const pauseExercise = () => {
-    setIsActive(false);
-  };
-
-  const resetExercise = () => {
-    setIsActive(false);
-    setPhase('inhale');
-    setCountdown(selectedExercise.pattern.inhale);
-    setCyclesCompleted(0);
-  };
-
-  const getPhaseText = () => {
-    switch (phase) {
-      case 'inhale': return 'Breathe In';
-      case 'hold1': return 'Hold';
-      case 'exhale': return 'Breathe Out';
-      case 'hold2': return 'Hold';
-    }
-  };
+  const big = begun && !breath.done && (breath.phase === 'inhale' || breath.phase === 'hold1');
+  const alternate = 'alternate' in exercise;
+  const label = breath.done ? 'Well done' : begun ? TEXT[breath.phase] : 'Ready?';
 
   return (
     <div className="space-y-6">
-      {/* Exercise Selection */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        {breathingData.exercises.map(exercise => (
-          <button
-            key={exercise.id}
-            onClick={() => {
-              setSelectedExercise(exercise);
-              resetExercise();
-            }}
-            className={`p-4 text-left transition-all ${
-              selectedExercise.id === exercise.id
-                ? 'bg-brand text-black'
-                : 'bg-surface text-ink hover:bg-brand/10'
-            }`}
-          >
-            <h3>{exercise.name}</h3>
-            <p className="text-sm opacity-90 mt-1">{exercise.duration} min</p>
-            <span className={`inline-block px-2 py-1 text-xs mt-2 ${
-              selectedExercise.id === exercise.id
-                ? 'bg-black/15'
-                : 'bg-brand/10 text-brand'
-            }`}>
-              {exercise.difficulty}
-            </span>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {breathingData.exercises.map(e => (
+          <button key={e.id} type="button" aria-pressed={e.id === exercise.id} onClick={() => { setExercise(e); setMinutes(e.minutes); reset(); }}
+            className={`p-4 text-left ${e.id === exercise.id ? 'bg-brand text-black' : 'bg-raised text-ink hover:text-brand'}`}>
+            <span className="block text-lg font-extrabold">{e.name}</span>
+            <span className={`block text-sm ${e.id === exercise.id ? '' : 'text-muted'}`}>{e.description}</span>
           </button>
         ))}
       </div>
 
-      {/* Breathing Circle */}
-      <div className="bg-surface p-8">
-        <div className="flex flex-col items-center space-y-6">
-          {/* Circle Animation */}
-          <div className="relative w-64 h-64 flex items-center justify-center">
-            <div
-              className={`absolute inset-0 rounded-full bg-brand ${
-                isActive ? 'scale-100 opacity-100' : 'scale-75 opacity-50'
-              }`}
-              style={{
-                transform: phase === 'inhale' ? 'scale(1.2)' : phase === 'exhale' ? 'scale(0.8)' : 'scale(1)',
-                transition: 'transform 2.5s ease-in-out, opacity 0.6s'
-              }}
-            />
-            <div className="relative z-10 text-center text-black">
-              <div className="font-display text-7xl">{countdown}</div>
-              <div className="text-xl mt-2">{getPhaseText()}</div>
-            </div>
-          </div>
-
-          {/* Controls */}
-          <div className="flex items-center space-x-4">
-            {!isActive ? (
-              <button
-                onClick={startExercise}
-                className="px-8 py-3 bg-brand text-black font-semibold flex items-center space-x-2 transition-all"
-              >
-                <Play size={20} />
-                <span>Start</span>
-              </button>
-            ) : (
-              <button
-                onClick={pauseExercise}
-                className="px-8 py-3 bg-brand text-black font-semibold flex items-center space-x-2 transition-all"
-              >
-                <Pause size={20} />
-                <span>Pause</span>
-              </button>
-            )}
-            <button
-              onClick={resetExercise}
-              className="px-8 py-3 bg-raised text-ink font-semibold flex items-center space-x-2 hover:bg-line transition-colors"
-            >
-              <RotateCcw size={20} />
-              <span>Reset</span>
-            </button>
-          </div>
-
-          {/* Stats */}
-          <div className="text-center">
-            <p className="text-muted">
-              Cycles Completed: <span className="font-bold text-ink">{cyclesCompleted}</span>
-            </p>
+      <div className="flex flex-col items-center gap-6 py-4">
+        <div className="relative flex h-64 w-64 items-center justify-center">
+          {/* The circle grows and shrinks exactly as long as the breath takes */}
+          <div className="absolute inset-0 rounded-full bg-brand ease-in-out"
+            style={{ transform: `scale(${big ? 1 : 0.66})`, transitionProperty: 'transform', transitionDuration: running ? `${exercise.pattern[breath.phase] || 1}s` : '0.6s' }} />
+          <div className="relative z-10 text-center text-black">
+            <p aria-live="polite" className="font-display text-3xl uppercase">{label}</p>
+            {begun && !breath.done && <p aria-hidden="true" className="font-display text-6xl leading-none">{breath.left}</p>}
+            {alternate && begun && !breath.done && <p className="text-sm font-extrabold">{nostril(breath.phase, breath.round)}</p>}
           </div>
         </div>
-      </div>
 
-      {/* Exercise Info */}
-      <div className="bg-brand/10 p-6">
-        <h3 className="text-ink mb-2">
-          {selectedExercise.name}
-        </h3>
-        <p className="text-muted mb-4">
-          {selectedExercise.description}
-        </p>
-        
-        <div className="space-y-3">
-          <div>
-            <p className="font-semibold text-ink mb-1">Benefits:</p>
-            <div className="flex flex-wrap gap-2">
-              {selectedExercise.benefits.map((benefit, idx) => (
-                <span
-                  key={idx}
-                  className="px-3 py-1 bg-brand/10 text-brand text-sm"
-                >
-                  {benefit}
-                </span>
-              ))}
-            </div>
-          </div>
+        <p className="text-sm font-bold text-muted">{breath.done ? `You did all ${rounds} rounds` : begun ? `Round ${breath.round} of ${rounds}` : `${rounds} ${rounds === 1 ? 'round' : 'rounds'}`}</p>
 
-          <div>
-            <p className="font-semibold text-ink mb-1">Best for:</p>
-            <div className="flex flex-wrap gap-2">
-              {selectedExercise.useCases.map((useCase, idx) => (
-                <span
-                  key={idx}
-                  className="px-3 py-1 bg-green-500/10 text-green-400 text-sm"
-                >
-                  {useCase}
-                </span>
-              ))}
-            </div>
-          </div>
+        <div className="flex gap-3">
+          <button type="button" onClick={running ? pause : start} className="btn-primary gap-2 px-9 py-3.5">
+            {running ? <><Pause size={18} /> Pause</> : <><Play size={18} fill="currentColor" /> {breath.done ? 'Again' : begun ? 'Continue' : 'Start'}</>}
+          </button>
+          {begun && <button type="button" onClick={reset} className="flex items-center gap-2 bg-raised px-5 font-extrabold text-ink hover:text-brand"><RotateCcw size={17} /> Reset</button>}
         </div>
+
+        {!begun && (
+          <div role="group" aria-label="How long" className="flex gap-2">
+            {LENGTHS.map(m => (
+              <button key={m} type="button" aria-pressed={m === minutes} onClick={() => setMinutes(m)} className={`px-4 py-2 text-sm font-extrabold ${m === minutes ? 'bg-brand text-black' : 'bg-raised text-muted hover:text-ink'}`}>{m} min</button>
+            ))}
+          </div>
+        )}
       </div>
+
+      <div className="bg-raised p-5">
+        <h3 className="text-xl text-ink">How to do it</h3>
+        <p className="mt-1 text-muted">{alternate
+          ? 'Close your right nostril with your thumb and breathe in on the left. Close the left with your ring finger and breathe out on the right. Then breathe in on the right and out on the left.'
+          : exercise.how}</p>
+        <p className="mt-3 text-sm font-bold text-muted">Good for: <span className="text-ink">{exercise.goodFor.join(', ').toLowerCase()}</span></p>
+      </div>
+      <p className="border-l-4 border-l-brand bg-raised px-4 py-3 text-sm text-muted">
+        If you feel dizzy or short of breath, stop and breathe normally. With a heart or lung condition, or if you are pregnant, ask your doctor before you hold your breath.
+      </p>
     </div>
   );
 }

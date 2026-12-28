@@ -18,6 +18,7 @@ Built with Next.js 16, TypeScript, Tailwind CSS and Supabase (PostgreSQL).
 - **Plan and look up food:** search Open Food Facts, plan the week's meals and get allergen warnings.
 - **Use it like an app:** install it on your phone, move around with your thumb, and get reminders that stay quiet once you are done.
 - **Track your lifts:** sets, reps and weight next to what you did last time, with personal bests and progress charts.
+- **Calm down:** guided breathing, and CBT exercises that ask one question at a time.
 - **Exercise with care:** exercises that don't suit your listed health conditions are blocked.
 - **Follow a plan:** three workout programs and four meditation courses that remember where you are.
 - **Wind down:** sleep sounds made in the browser, with a timer.
@@ -65,7 +66,7 @@ npm test
 npm run lint
 ```
 
-The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup, the food diary, water, the check-in, habit links, safety notes, data export, exercise safety, strength workouts, workout programs, fasting, meditations and sound.
+The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup, the food diary, water, the check-in, habit links, safety notes, data export, exercise safety, strength workouts, breathing, CBT exercises, workout programs, fasting, meditations and sound.
 
 ## Project layout
 

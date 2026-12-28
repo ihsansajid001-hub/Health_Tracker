@@ -77,3 +77,18 @@ GRANT EXECUTE ON FUNCTION delete_my_account() TO authenticated;
 
 -- Sets, reps and weights: [{ name, sets: [{ kg, reps }] }]
 ALTER TABLE workout_logs ADD COLUMN IF NOT EXISTS lifts JSONB NOT NULL DEFAULT '[]';
+
+-- Guided CBT exercises: private, and only saved when someone chooses to
+CREATE TABLE IF NOT EXISTS cbt_entries (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  date DATE NOT NULL,
+  technique VARCHAR(40) NOT NULL,
+  answers TEXT[] NOT NULL,
+  before_score INTEGER CHECK (before_score BETWEEN 1 AND 10),
+  after_score INTEGER CHECK (after_score BETWEEN 1 AND 10),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+ALTER TABLE cbt_entries ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can manage own CBT entries" ON cbt_entries;
+CREATE POLICY "Users can manage own CBT entries" ON cbt_entries FOR ALL TO authenticated USING (auth.uid() = user_id);

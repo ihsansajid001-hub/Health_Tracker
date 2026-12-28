@@ -1,363 +1,176 @@
 'use client';
 
-import { useState } from 'react';
-import { Brain, CheckCircle, ArrowRight, Lightbulb, Target } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Clock, Trash2 } from 'lucide-react';
+import { useToast } from '@/components/ui/Toast';
+import { TECHNIQUES, ratingChange, type CbtEntry, type Technique } from '@/lib/cbt';
+import { supabase } from '@/lib/supabase/client';
+import { formatDate } from '@/lib/utils/calculations';
 
-interface CBTTechnique {
-  id: string;
-  name: string;
-  category: 'thought-challenging' | 'behavioral' | 'mindfulness' | 'problem-solving';
-  description: string;
-  steps: string[];
-  example?: string;
-  duration: string;
-  difficulty: 'beginner' | 'intermediate' | 'advanced';
-  benefits: string[];
-}
-
-const cbtTechniques: CBTTechnique[] = [
-  {
-    id: 'thought-record',
-    name: 'Thought Record',
-    category: 'thought-challenging',
-    description: 'Identify and challenge negative thought patterns by examining evidence.',
-    steps: [
-      'Identify the triggering situation',
-      'Notice your automatic thoughts',
-      'Rate your emotional intensity (1-10)',
-      'Examine evidence for and against the thought',
-      'Create a balanced, realistic thought',
-      'Re-rate your emotional intensity'
-    ],
-    example: 'Situation: Failed a test. Thought: "I\'m stupid." Balanced: "I didn\'t prepare enough this time, but I can improve."',
-    duration: '10-15 minutes',
-    difficulty: 'beginner',
-    benefits: ['Reduces negative thinking', 'Improves emotional regulation', 'Increases self-awareness']
-  },
-  {
-    id: 'behavioral-activation',
-    name: 'Behavioral Activation',
-    category: 'behavioral',
-    description: 'Schedule pleasant and meaningful activities to improve mood and motivation.',
-    steps: [
-      'List activities you used to enjoy',
-      'Rate each activity for pleasure (1-10)',
-      'Rate each activity for mastery/accomplishment (1-10)',
-      'Schedule 2-3 activities for this week',
-      'Start with small, achievable goals',
-      'Track your mood before and after activities'
-    ],
-    duration: '20-30 minutes planning',
-    difficulty: 'beginner',
-    benefits: ['Increases motivation', 'Improves mood', 'Builds sense of accomplishment']
-  },
-  {
-    id: 'grounding-5-4-3-2-1',
-    name: '5-4-3-2-1 Grounding',
-    category: 'mindfulness',
-    description: 'Use your senses to ground yourself in the present moment during anxiety.',
-    steps: [
-      'Name 5 things you can see',
-      'Name 4 things you can touch',
-      'Name 3 things you can hear',
-      'Name 2 things you can smell',
-      'Name 1 thing you can taste'
-    ],
-    duration: '3-5 minutes',
-    difficulty: 'beginner',
-    benefits: ['Reduces anxiety', 'Increases present-moment awareness', 'Calms nervous system']
-  },
-  {
-    id: 'problem-solving',
-    name: 'Structured Problem Solving',
-    category: 'problem-solving',
-    description: 'Break down overwhelming problems into manageable steps.',
-    steps: [
-      'Define the problem clearly and specifically',
-      'Brainstorm all possible solutions (no judgment)',
-      'Evaluate pros and cons of each solution',
-      'Choose the best solution to try first',
-      'Create an action plan with specific steps',
-      'Implement and evaluate the results'
-    ],
-    duration: '15-25 minutes',
-    difficulty: 'intermediate',
-    benefits: ['Reduces overwhelm', 'Improves decision-making', 'Increases sense of control']
-  },
-  {
-    id: 'cognitive-defusion',
-    name: 'Cognitive Defusion',
-    category: 'mindfulness',
-    description: 'Create distance from unhelpful thoughts by changing how you relate to them.',
-    steps: [
-      'Notice the unhelpful thought',
-      'Say "I\'m having the thought that..."',
-      'Sing the thought to a silly tune',
-      'Imagine the thought in a cartoon character\'s voice',
-      'Thank your mind for the thought',
-      'Choose whether to engage with it or let it pass'
-    ],
-    duration: '5-10 minutes',
-    difficulty: 'intermediate',
-    benefits: ['Reduces thought fusion', 'Increases psychological flexibility', 'Decreases rumination']
-  },
-  {
-    id: 'values-clarification',
-    name: 'Values Clarification',
-    category: 'behavioral',
-    description: 'Identify your core values to guide meaningful action and decision-making.',
-    steps: [
-      'Review a list of common values (family, creativity, health, etc.)',
-      'Choose your top 10 values',
-      'Narrow down to your top 5 core values',
-      'For each value, write why it\'s important to you',
-      'Identify one action you can take this week for each value',
-      'Schedule these value-based actions'
-    ],
-    duration: '20-30 minutes',
-    difficulty: 'advanced',
-    benefits: ['Increases life satisfaction', 'Improves decision-making', 'Enhances motivation']
-  }
-];
-
+/** Guided exercises: one question at a time, saved privately when you want that. */
 export default function CBTTechniques() {
-  const [selectedTechnique, setSelectedTechnique] = useState<CBTTechnique | null>(null);
-  const [currentStep, setCurrentStep] = useState(0);
-  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [userId, setUserId] = useState('');
+  const [entries, setEntries] = useState<CbtEntry[]>([]);
+  const [technique, setTechnique] = useState<Technique | null>(null);
+  const { toast, say, complain } = useToast();
 
-  const categories = [
-    { id: 'all', name: 'All Techniques', icon: '🧠' },
-    { id: 'thought-challenging', name: 'Thought Challenging', icon: '💭' },
-    { id: 'behavioral', name: 'Behavioral', icon: '🎯' },
-    { id: 'mindfulness', name: 'Mindfulness', icon: '🧘‍♀️' },
-    { id: 'problem-solving', name: 'Problem Solving', icon: '🔍' }
-  ];
+  useEffect(() => {
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
+      if (!user) return;
+      setUserId(user.id);
+      const { data, error } = await supabase.from('cbt_entries').select('id, date, technique, answers, before_score, after_score')
+        .eq('user_id', user.id).order('created_at', { ascending: false }).limit(50);
+      if (error) complain('Your earlier exercises could not be loaded');
+      else setEntries(data);
+    });
+  }, [complain]);
 
-  const filteredTechniques = selectedCategory === 'all' 
-    ? cbtTechniques 
-    : cbtTechniques.filter(t => t.category === selectedCategory);
-
-  const handleStepComplete = (stepIndex: number) => {
-    if (!completedSteps.includes(stepIndex)) {
-      setCompletedSteps([...completedSteps, stepIndex]);
-    }
+  const save = async (entry: CbtEntry): Promise<boolean> => {
+    const { error } = await supabase.from('cbt_entries').insert({ ...entry, user_id: userId });
+    if (error) { complain('Not saved. Your words are still here, please try again.'); return false; }
+    setEntries(prev => [entry, ...prev].sort((a, b) => b.date.localeCompare(a.date)));
+    return true;
   };
 
-  const resetProgress = () => {
-    setCurrentStep(0);
-    setCompletedSteps([]);
+  const remove = async (entry: CbtEntry) => {
+    const { error } = await supabase.from('cbt_entries').delete().eq('id', entry.id);
+    if (error) { complain('Not deleted. Please try again.'); return; }
+    setEntries(prev => prev.filter(e => e.id !== entry.id));
+    say('Deleted', () => save(entry));
   };
 
-  const getDifficultyColor = (difficulty: string) => {
-    switch (difficulty) {
-      case 'beginner': return 'text-green-400 bg-green-500/10';
-      case 'intermediate': return 'text-warn bg-warn/10';
-      case 'advanced': return 'text-red-400 bg-red-500/10';
-      default: return 'text-muted bg-raised';
-    }
-  };
-
-  if (selectedTechnique) {
-    return (
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <button
-            onClick={() => {
-              setSelectedTechnique(null);
-              resetProgress();
-            }}
-            className="text-brand hover:text-white font-medium"
-          >
-            ← Back to Techniques
-          </button>
-          <button
-            onClick={resetProgress}
-            className="px-4 py-2 bg-raised hover:bg-line text-white font-medium transition-colors"
-          >
-            Reset Progress
-          </button>
-        </div>
-
-        <div className="bg-surface p-8">
-          <div className="flex items-center space-x-3 mb-6">
-            <div className="w-12 h-12 bg-brand flex items-center justify-center">
-              <Brain size={24} className="text-white" />
-            </div>
-            <div>
-              <h2 className="text-2xl text-ink">
-                {selectedTechnique.name}
-              </h2>
-              <p className="text-muted">
-                {selectedTechnique.description}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-            <div className="text-center">
-              <div className="text-lg font-semibold text-ink">
-                {selectedTechnique.duration}
-              </div>
-              <div className="text-sm text-muted">Duration</div>
-            </div>
-            <div className="text-center">
-              <div className={`inline-block px-3 py-1 text-sm font-medium ${getDifficultyColor(selectedTechnique.difficulty)}`}>
-                {selectedTechnique.difficulty}
-              </div>
-              <div className="text-sm text-muted mt-1">Difficulty</div>
-            </div>
-            <div className="text-center">
-              <div className="text-lg font-semibold text-ink">
-                {completedSteps.length}/{selectedTechnique.steps.length}
-              </div>
-              <div className="text-sm text-muted">Steps Complete</div>
-            </div>
-          </div>
-
-          {/* Steps */}
-          <div className="space-y-4 mb-8">
-            <h3 className="text-lg text-ink">
-              Steps to Follow:
-            </h3>
-            {selectedTechnique.steps.map((step, index) => (
-              <div
-                key={index}
-                className={`flex items-start space-x-4 p-4 border transition-colors ${
-                  completedSteps.includes(index)
-                    ? 'bg-green-500/10 border-green-500/40'
-                    : 'bg-raised border-line'
-                }`}
-              >
-                <button
-                  onClick={() => handleStepComplete(index)}
-                  className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
-                    completedSteps.includes(index)
-                      ? 'bg-green-600 text-white'
-                      : 'bg-raised text-muted hover:bg-green-600 hover:text-white'
-                  }`}
-                >
-                  {completedSteps.includes(index) ? (
-                    <CheckCircle size={16} />
-                  ) : (
-                    <span className="text-sm font-medium">{index + 1}</span>
-                  )}
-                </button>
-                <div className="flex-1">
-                  <p className="text-ink">{step}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Example */}
-          {selectedTechnique.example && (
-            <div className="bg-brand/10 p-6 mb-8">
-              <div className="flex items-center space-x-2 mb-3">
-                <Lightbulb size={20} className="text-brand" />
-                <h4 className="font-semibold text-ink">Example:</h4>
-              </div>
-              <p className="text-ink">{selectedTechnique.example}</p>
-            </div>
-          )}
-
-          {/* Benefits */}
-          <div className="bg-brand/10 p-6">
-            <div className="flex items-center space-x-2 mb-3">
-              <Target size={20} className="text-brand" />
-              <h4 className="font-semibold text-brand">Benefits:</h4>
-            </div>
-            <ul className="space-y-2">
-              {selectedTechnique.benefits.map((benefit, index) => (
-                <li key={index} className="flex items-center space-x-2 text-brand">
-                  <ArrowRight size={16} />
-                  <span>{benefit}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (technique) return (
+    <>
+      <Guide key={technique.id} technique={technique} draftKey={`cbt_${userId}_${technique.id}`} canSave={userId !== ''}
+        onLeave={() => setTechnique(null)}
+        onSave={async entry => { if (!(await save(entry))) return false; setTechnique(null); say('Saved. Only you can read it'); return true; }} />
+      {toast}
+    </>
+  );
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl text-ink mb-4">
-          CBT Techniques
-        </h2>
-        <p className="text-muted">
-          Evidence-based cognitive behavioral therapy techniques to improve mental health and well-being.
-        </p>
-      </div>
+    <div className="space-y-8">
+      <p className="max-w-2xl text-muted">Short exercises from cognitive behavioural therapy. They can help with everyday worries, but they don’t replace a therapist. If you think about hurting yourself, please <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" className="font-bold text-brand underline">talk to someone now</a>.</p>
 
-      {/* Category Filter */}
-      <div className="flex flex-wrap gap-2">
-        {categories.map((category) => (
-          <button
-            key={category.id}
-            onClick={() => setSelectedCategory(category.id)}
-            className={`px-4 py-2 font-medium transition-colors flex items-center space-x-2 ${
-              selectedCategory === category.id
-                ? 'bg-brand text-black'
-                : 'bg-raised text-ink hover:bg-brand/10'
-            }`}
-          >
-            <span>{category.icon}</span>
-            <span>{category.name}</span>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {TECHNIQUES.map(t => (
+          <button key={t.id} type="button" onClick={() => setTechnique(t)} className="group flex flex-col bg-raised p-5 text-left hover:bg-line">
+            <span className="flex w-full items-baseline justify-between gap-3">
+              <span className="font-display text-2xl uppercase text-ink group-hover:text-brand">{t.name}</span>
+              <span className="flex flex-shrink-0 items-center gap-1 text-xs font-bold text-muted"><Clock size={13} /> {t.minutes} min</span>
+            </span>
+            <span className="mt-1 text-sm text-muted">{t.description}</span>
+            <span className="mt-3 text-sm font-extrabold text-brand">{t.goodFor}</span>
           </button>
         ))}
       </div>
 
-      {/* Techniques Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredTechniques.map((technique) => (
-          <div
-            key={technique.id}
-            className="bg-surface p-6 transition cursor-pointer"
-            onClick={() => setSelectedTechnique(technique)}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg text-ink">
-                {technique.name}
-              </h3>
-              <div className={`px-2 py-1 text-xs font-medium ${getDifficultyColor(technique.difficulty)}`}>
-                {technique.difficulty}
-              </div>
-            </div>
-            
-            <p className="text-muted mb-4 text-sm">
-              {technique.description}
-            </p>
-            
-            <div className="flex items-center justify-between text-sm text-muted mb-4">
-              <span>{technique.duration}</span>
-              <span>{technique.steps.length} steps</span>
-            </div>
-            
-            <div className="flex flex-wrap gap-1 mb-4">
-              {technique.benefits.slice(0, 2).map((benefit, index) => (
-                <span
-                  key={index}
-                  className="px-2 py-1 bg-raised text-muted text-xs"
-                >
-                  {benefit}
-                </span>
-              ))}
-              {technique.benefits.length > 2 && (
-                <span className="px-2 py-1 bg-raised text-muted text-xs">
-                  +{technique.benefits.length - 2} more
-                </span>
-              )}
-            </div>
-            
-            <button className="w-full py-2 bg-brand hover:bg-brand-dark text-black font-medium transition-colors">
-              Start Technique
-            </button>
+      {entries.length > 0 && (
+        <section>
+          <h3 className="mb-3 text-2xl text-ink">What you wrote</h3>
+          <div className="space-y-2">
+            {entries.map(e => {
+              const t = TECHNIQUES.find(x => x.id === e.technique);
+              return (
+                <details key={e.id} className="bg-raised">
+                  <summary className="cursor-pointer px-5 py-4 font-extrabold text-ink hover:text-brand">
+                    {t?.name ?? 'Exercise'} <span className="ml-2 text-sm font-bold text-muted">{new Date(`${e.date}T00:00:00`).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</span>
+                  </summary>
+                  <div className="space-y-3 px-5 pb-5">
+                    {e.answers.map((answer, i) => answer && (
+                      <div key={i}>
+                        <p className="text-sm font-bold text-muted">{t?.steps[i]?.title}</p>
+                        <p className="whitespace-pre-wrap break-words text-ink">{answer}</p>
+                      </div>
+                    ))}
+                    <p className="text-sm font-bold text-brand">{ratingChange(e.before_score, e.after_score)}</p>
+                    <button type="button" onClick={() => remove(e)} className="flex items-center gap-2 text-sm font-bold text-muted hover:text-red-400"><Trash2 size={15} /> Delete</button>
+                  </div>
+                </details>
+              );
+            })}
           </div>
-        ))}
+        </section>
+      )}
+      {toast}
+    </div>
+  );
+}
+
+interface GuideProps { technique: Technique; draftKey: string; canSave: boolean; onLeave: () => void; onSave: (entry: CbtEntry) => Promise<boolean> }
+interface Draft { step: number; answers: string[]; before: number | null; after: number | null }
+
+function Guide({ technique: t, draftKey, canSave, onLeave, onSave }: GuideProps) {
+  // Kept until the tab is closed, so a reload does not throw away what someone wrote
+  const [draft, setDraft] = useState<Draft>(() => {
+    try { const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null'); if (saved) return saved; } catch {}
+    return { step: 0, answers: t.steps.map(() => ''), before: null, after: null };
+  });
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { sessionStorage.setItem(draftKey, JSON.stringify(draft)); }, [draft, draftKey]);
+
+  const { step, answers, before, after } = draft;
+  const last = step === t.steps.length; // the page after the questions
+  const written = answers.some(a => a.trim() !== '');
+  const clear = () => sessionStorage.removeItem(draftKey);
+
+  const save = async () => {
+    setSaving(true);
+    const saved = await onSave({ id: crypto.randomUUID(), date: formatDate(new Date()), technique: t.id, answers: answers.map(a => a.trim()), before_score: before, after_score: after });
+    if (saved) clear();
+    else setSaving(false);
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <button type="button" onClick={onLeave} className="mb-5 flex items-center gap-2 text-sm font-bold text-muted hover:text-ink"><ArrowLeft size={16} /> All exercises</button>
+      <div className="mb-6 flex gap-1.5" role="img" aria-label={last ? 'Last page' : `Step ${step + 1} of ${t.steps.length}`}>
+        {[...t.steps, null].map((_, i) => <span key={i} className={`h-1.5 flex-1 transition-colors duration-500 ${i <= step ? 'bg-brand' : 'bg-line'}`} />)}
+      </div>
+
+      <div key={step} className="animate-fade-up space-y-5">
+        {!last ? (
+          <>
+            <p className="text-sm font-extrabold text-brand">{t.name}</p>
+            <label className="block">
+              <span className="block font-display text-3xl uppercase text-ink">{t.steps[step].title}</span>
+              <span className="mb-4 mt-1 block text-muted">{t.steps[step].help}</span>
+              <textarea rows={4} maxLength={2000} value={answers[step]} placeholder="Write here, or just think about it"
+                onChange={e => setDraft({ ...draft, answers: answers.map((a, i) => (i === step ? e.target.value : a)) })}
+                className="w-full resize-none border border-line bg-raised p-4 text-base text-ink placeholder:text-faint focus:border-brand focus:outline-none" />
+            </label>
+            {step === 0 && t.rate && <Rating label={`${t.rate} (right now)`} value={before} onChange={v => setDraft({ ...draft, before: v })} />}
+          </>
+        ) : (
+          <>
+            <h3 className="text-3xl text-ink">You did it</h3>
+            {t.rate && <Rating label={`${t.rate} (now)`} value={after} onChange={v => setDraft({ ...draft, after: v })} />}
+            <p aria-live="polite" className="font-bold text-brand">{ratingChange(before, after)}</p>
+            <p className="text-sm text-muted">{written ? 'You can keep what you wrote. Only your account can read it.' : 'You wrote nothing down, so there is nothing to save.'}</p>
+          </>
+        )}
+
+        <div className="flex gap-3 pt-2">
+          {step > 0 && <button type="button" onClick={() => setDraft({ ...draft, step: step - 1 })} className="bg-raised px-6 py-3 font-extrabold text-ink hover:text-brand">Back</button>}
+          {!last && <button type="button" onClick={() => setDraft({ ...draft, step: step + 1 })} className="btn-primary flex-1 justify-center gap-2 py-3">Next <ArrowRight size={17} /></button>}
+          {last && written && <button type="button" disabled={saving || !canSave} onClick={save} className="btn-primary flex-1 justify-center gap-2 py-3 disabled:opacity-50"><Check size={18} /> {saving ? 'Saving…' : 'Save'}</button>}
+          {last && <button type="button" onClick={() => { clear(); onLeave(); }} className={written ? 'bg-raised px-6 py-3 font-extrabold text-ink hover:text-brand' : 'btn-primary flex-1 justify-center py-3'}>{written ? 'Don’t save' : 'Finish'}</button>}
+        </div>
       </div>
     </div>
+  );
+}
+
+function Rating({ label, value, onChange }: { label: string; value: number | null; onChange: (value: number) => void }) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-bold text-muted">{label}</legend>
+      <div className="grid grid-cols-10 gap-1">
+        {Array.from({ length: 10 }, (_, i) => i + 1).map(n => (
+          <button key={n} type="button" aria-pressed={value === n} onClick={() => onChange(n)} className={`py-2.5 font-extrabold active:scale-90 ${value === n ? 'bg-brand text-black' : 'bg-raised text-muted hover:text-ink'}`}>{n}</button>
+        ))}
+      </div>
+      <p className="mt-1 flex justify-between text-xs font-bold text-muted"><span>A little</span><span>Very much</span></p>
+    </fieldset>
   );
 }

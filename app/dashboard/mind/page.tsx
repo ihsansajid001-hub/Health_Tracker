@@ -299,7 +299,7 @@ export default function MindPage() {
       breathing: 'Breathing Exercises',
       mood: 'Mood Tracker',
       journal: 'Journal',
-      cbt: 'CBT Techniques',
+      cbt: 'CBT exercises',
       courses: 'Meditation Courses',
     };
 
@@ -315,8 +315,8 @@ export default function MindPage() {
             Back to Mind Dashboard
           </button>
 
-          <div className="bg-surface border border-line p-8">
-            <h2 className="text-xl text-ink mb-6">{detailTitles[detailView]}</h2>
+          <div className="bg-surface border border-line p-5 md:p-8">
+            <h2 className="mb-6 text-3xl text-ink">{detailTitles[detailView]}</h2>
             {detailView === 'meditations' && <MeditationLibrary />}
             {detailView === 'breathing' && <BreathingExercise />}
             {detailView === 'courses' && <MeditationCourses />}
@@ -406,7 +406,7 @@ export default function MindPage() {
                   { label: 'Meditation Courses',  view: 'courses'     as DetailView, icon: '🎓' },
                   { label: 'All Meditations',     view: 'meditations' as DetailView, icon: '🧘' },
                   { label: 'Breathing Exercises', view: 'breathing'   as DetailView, icon: '💨' },
-                  { label: 'CBT Techniques',      view: 'cbt'         as DetailView, icon: '💡' },
+                  { label: 'CBT Exercises',       view: 'cbt'         as DetailView, icon: '💡' },
                   { label: 'Journal',             view: 'journal'     as DetailView, icon: '📓' },
                 ].map((item) => (
                   <button

@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 /** Everything a person logged. Deleting "all logs" empties these and keeps the profile, goals and settings. */
 export const LOG_TABLES = [
-  'sleep_logs', 'workout_logs', 'food_entries', 'hydration_logs', 'mood_logs', 'daily_activities', 'journal_entries',
+  'sleep_logs', 'workout_logs', 'food_entries', 'hydration_logs', 'mood_logs', 'daily_activities', 'journal_entries', 'cbt_entries',
   'meal_plans', 'health_metrics', 'challenge_members',
 ];
 const OTHER_TABLES = [

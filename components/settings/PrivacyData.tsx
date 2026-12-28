@@ -12,7 +12,7 @@ type Danger = 'logs' | 'account';
 interface Block { id: string; blocked_name: string | null }
 
 const DANGERS: Record<Danger, { button: string; text: string }> = {
-  logs: { button: 'Delete all my logs', text: 'This deletes your sleep, workouts, food, water, moods, check-ins, journal, meal plans and challenges. Your account, profile, settings and posts stay.' },
+  logs: { button: 'Delete all my logs', text: 'This deletes your sleep, workouts, food, water, moods, check-ins, journal, CBT exercises, meal plans and challenges. Your account, profile, settings and posts stay.' },
   account: { button: 'Delete my account', text: 'This deletes your account and everything in it: your logs, profile, settings, posts and likes. You will be logged out.' },
 };
 
