@@ -88,7 +88,8 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 ### Community
 - [x] Posts and likes
 - [x] Challenges that follow your own logs
-- [x] Report a post or block a person. After three reports a post is hidden from everyone. There is no page for a moderator yet
+- [x] Report a post or block a person. After three reports a post is hidden from everyone
+- [x] Moderators see the reported posts and keep them or take them down. They never see who reported a post
 - [ ] Comments, friends, groups and leaderboards
 
 ### Account
@@ -123,8 +124,7 @@ They were sorted by keywords, so the shares are rough. We also looked at the sto
 
 ## What to build next
 
-1. Add a page where a moderator can see reported posts.
-2. Save sugar, sodium and caffeine with each food, then show their limits.
+1. Save sugar, sodium and caffeine with each food, then show their limits.
 
 ## How goals are calculated
 
@@ -204,6 +204,11 @@ The basic steps are in the [README](README.md).
 ### Database
 - **New project:** run `supabase/complete_schema.sql` in the Supabase SQL Editor.
 - **Older project:** if the database already has the other tables, run `supabase/add_community_and_planner.sql` if it has no `community_posts` table, then `supabase/add_new_features.sql`.
+- **Make someone a moderator:** nobody can do this from the app. Run this in the SQL Editor with their email. They then see a Reports tab on the Community page.
+
+  ```sql
+  INSERT INTO moderators (user_id) SELECT id FROM auth.users WHERE email = 'you@example.com';
+  ```
 
 ### Google login
 1. In [Google Cloud Console](https://console.cloud.google.com/), create an OAuth client ID for a web app.

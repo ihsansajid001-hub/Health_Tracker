@@ -81,7 +81,6 @@ tests/        Automated tests
 
 ## Not finished yet
 
-- Reported posts are hidden after three reports, but there is no page for a moderator yet.
 - Reminders only appear while the app is open or in the background. Reaching a closed app needs a push server.
 - Logging needs an internet connection.
 - The full feature list, with what is and isn't built, is in [PLAN.md](PLAN.md).

@@ -6,7 +6,7 @@ import Dialog from '@/components/ui/Dialog';
 import { useToast } from '@/components/ui/Toast';
 import { supabase } from '@/lib/supabase/client';
 
-interface Post { id: string; user_id: string; username: string | null; content: string; created_at: string }
+interface Post { id: string; user_id: string; username: string | null; content: string; created_at: string; removed_at: string | null }
 interface Like { post_id: string; user_id: string }
 
 const REASONS = [
@@ -35,7 +35,7 @@ export default function Feed() {
     setUserId(user.id);
 
     const { data, error: postsError } = await supabase.from('community_posts')
-      .select('id, user_id, username, content, created_at').order('created_at', { ascending: false }).limit(PAGE_SIZE);
+      .select('id, user_id, username, content, created_at, removed_at').order('created_at', { ascending: false }).limit(PAGE_SIZE);
     if (postsError) { setError('Could not load the posts. Please refresh the page.'); return; }
 
     const { data: likeRows } = data.length
@@ -148,6 +148,7 @@ export default function Feed() {
                 <button onClick={() => deletePost(post.id)} aria-label="Delete post" className="p-2 text-muted hover:text-red-400 transition-colors"><Trash2 size={16} /></button>
               )}
             </div>
+            {post.removed_at && <p className="mb-3 border-l-4 border-l-warn bg-raised px-4 py-2.5 text-sm font-bold text-ink">A moderator took this post down. Only you can see it.</p>}
             <p className="text-ink text-sm leading-relaxed whitespace-pre-wrap break-words">{post.content}</p>
             <button onClick={() => toggleLike(post.id)} aria-pressed={liked} aria-label={liked ? 'Remove like' : 'Like'}
               className={`mt-4 flex items-center gap-1.5 text-sm transition-colors ${liked ? 'text-red-400' : 'text-muted hover:text-red-400'}`}>

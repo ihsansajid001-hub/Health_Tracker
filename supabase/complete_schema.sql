@@ -475,6 +475,7 @@ CREATE TABLE community_posts (
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
   username VARCHAR(30), -- filled in by the trigger below
   content TEXT NOT NULL CHECK (char_length(btrim(content)) BETWEEN 1 AND 500),
+  removed_at TIMESTAMP WITH TIME ZONE, -- taken down by a moderator
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 CREATE INDEX idx_community_posts_created ON community_posts(created_at DESC);
@@ -488,6 +489,7 @@ RETURNS TRIGGER AS $$
 BEGIN
   SELECT username INTO NEW.username FROM public.user_profiles WHERE user_id = NEW.user_id;
   NEW.created_at = NOW();
+  NEW.removed_at = NULL; -- only a moderator can set this
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -512,6 +514,7 @@ CREATE TABLE community_reports (
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
   post_id UUID REFERENCES community_posts(id) ON DELETE CASCADE NOT NULL,
   reason VARCHAR(20) NOT NULL CHECK (reason IN ('unkind', 'spam', 'unsafe', 'other')),
+  reviewed BOOLEAN NOT NULL DEFAULT FALSE, -- a moderator has looked at it
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   UNIQUE(post_id, user_id)
 );
@@ -530,10 +533,13 @@ CREATE TABLE community_blocks (
 ALTER TABLE community_blocks ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Users can manage own blocks" ON community_blocks FOR ALL TO authenticated USING (auth.uid() = user_id);
 
--- A post is hidden from everyone after three different people reported it
+-- A post is hidden from everyone after three open reports, or when a moderator took it down
 CREATE OR REPLACE FUNCTION post_is_hidden(post UUID) RETURNS BOOLEAN
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
-AS $$ SELECT count(*) >= 3 FROM public.community_reports WHERE post_id = post $$;
+AS $$
+  SELECT (SELECT count(*) >= 3 FROM public.community_reports WHERE post_id = post AND NOT reviewed)
+    OR EXISTS (SELECT 1 FROM public.community_posts WHERE id = post AND removed_at IS NOT NULL)
+$$;
 
 -- You always see your own posts. You don't see posts you reported, people you blocked, or hidden posts
 CREATE POLICY "Logged-in users can read posts" ON community_posts FOR SELECT TO authenticated USING (
@@ -564,3 +570,43 @@ CREATE TABLE cbt_entries (
 );
 ALTER TABLE cbt_entries ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Users can manage own CBT entries" ON cbt_entries FOR ALL TO authenticated USING (auth.uid() = user_id);
+
+-- Moderators. Nobody can add themselves: the owner does it in the SQL Editor (see PLAN.md)
+CREATE TABLE moderators (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+ALTER TABLE moderators ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can see if they are a moderator" ON moderators FOR SELECT TO authenticated USING (auth.uid() = user_id);
+
+-- The posts waiting for a decision, without the names of the people who reported them
+CREATE OR REPLACE FUNCTION reported_posts()
+RETURNS TABLE (post_id UUID, username VARCHAR, content TEXT, created_at TIMESTAMP WITH TIME ZONE, reports INTEGER, reasons TEXT[], hidden BOOLEAN)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT p.id, p.username, p.content, p.created_at, count(*)::int, array_agg(r.reason::text), public.post_is_hidden(p.id)
+  FROM public.community_posts p JOIN public.community_reports r ON r.post_id = p.id AND NOT r.reviewed
+  WHERE EXISTS (SELECT 1 FROM public.moderators m WHERE m.user_id = auth.uid())
+  GROUP BY p.id
+  ORDER BY count(*) DESC, p.created_at
+$$;
+
+-- keep: the post stays. remove: only its author still sees it. reopen: undo the last decision
+CREATE OR REPLACE FUNCTION moderate_post(post UUID, decision TEXT) RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.moderators m WHERE m.user_id = auth.uid()) THEN
+    RAISE EXCEPTION 'Only for moderators';
+  END IF;
+  IF decision NOT IN ('keep', 'remove', 'reopen') THEN
+    RAISE EXCEPTION 'Unknown decision';
+  END IF;
+  UPDATE public.community_posts SET removed_at = CASE WHEN decision = 'remove' THEN NOW() END WHERE id = post;
+  UPDATE public.community_reports SET reviewed = (decision <> 'reopen') WHERE post_id = post;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION reported_posts() FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION moderate_post(UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION reported_posts() TO authenticated;
+GRANT EXECUTE ON FUNCTION moderate_post(UUID, TEXT) TO authenticated;
