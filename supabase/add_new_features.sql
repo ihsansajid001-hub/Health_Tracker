@@ -166,3 +166,16 @@ UPDATE user_profiles SET
   medical_conditions = array_append(COALESCE(medical_conditions, '{}'), CASE pregnancy_status WHEN 'pregnant' THEN 'pregnancy' ELSE 'breastfeeding' END),
   pregnancy_status = NULL
 WHERE pregnancy_status IN ('pregnant', 'breastfeeding');
+
+-- Where someone is in a workout program, their meditation courses and a fast, the same on every device
+CREATE TABLE IF NOT EXISTS user_progress (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  kind VARCHAR(20) NOT NULL CHECK (kind IN ('program', 'courses', 'fasting')),
+  value JSONB, -- empty when a fast was ended
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(user_id, kind)
+);
+ALTER TABLE user_progress ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can manage own progress" ON user_progress;
+CREATE POLICY "Users can manage own progress" ON user_progress FOR ALL TO authenticated USING (auth.uid() = user_id);

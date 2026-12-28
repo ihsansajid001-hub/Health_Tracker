@@ -98,7 +98,7 @@ Everything runs on free services: Supabase, Open Food Facts, Groq and features b
 - [x] Settings for profile, goals, health conditions and allergies
 - [~] A longer 13-step setup exists at `/onboarding/complete`, but nothing links to it
 - [x] Download your data (one line per day, or everything), delete all logs, or delete the account
-- [ ] Course, program and fasting progress on every device (today it is kept in one browser)
+- [x] Course, program and fasting progress on every device
 - [ ] Imperial units
 
 ### Later ideas
@@ -124,7 +124,9 @@ They were sorted by keywords, so the shares are rough. We also looked at the sto
 
 ## What to build next
 
-1. Keep course, program and fasting progress on every device.
+1. Log without a connection, and send it later.
+2. Reminders that also reach a closed app (this needs a push server).
+3. Imperial units.
 
 ## How goals are calculated
 

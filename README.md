@@ -16,11 +16,12 @@ Built with Next.js 16, TypeScript, Tailwind CSS and Supabase (PostgreSQL).
 - **Fix anything:** edit, move, delete or undo any food or drink, on any past day.
 - **Log fast:** your usual foods and cups in one tap, or copy the day before.
 - **Plan and look up food:** search Open Food Facts, plan the week's meals and get allergen warnings.
+- **Know your sugar, sodium and caffeine:** next to daily limits that follow your health conditions.
 - **Use it like an app:** install it on your phone, move around with your thumb, and get reminders that stay quiet once you are done.
 - **Track your lifts:** sets, reps and weight next to what you did last time, with personal bests and progress charts.
 - **Calm down:** guided breathing, and CBT exercises that ask one question at a time.
 - **Exercise with care:** exercises that don't suit your listed health conditions are blocked.
-- **Follow a plan:** three workout programs and four meditation courses that remember where you are.
+- **Follow a plan:** three workout programs and four meditation courses that remember where you are, on every device.
 - **Wind down:** sleep sounds made in the browser, with a timer.
 - **Join the community:** share posts and take on challenges that follow your own logs.
 - **Get a weekly report:** written by AI when a Groq key is set, or by simple rules when it is not.
@@ -46,6 +47,7 @@ Areas with no logs are left out, and the other weights are scaled up to fill the
 - Every request to the app's API must carry the user's login token.
 - The API reads the database as that user, never with an admin key.
 - Row level security in PostgreSQL limits each user to their own rows. Community posts and likes are the exception: any logged-in user can read them.
+- Moderators see reported posts, but never who reported them. Nobody can make themselves a moderator.
 - Creating an AI report sends scores, the streak, average sleep and workout minutes to Groq. Names, notes and journal entries are never sent.
 
 ## Run it yourself
@@ -66,7 +68,7 @@ npm test
 npm run lint
 ```
 
-The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup, the food diary, water, the check-in, habit links, safety notes, data export, exercise safety, strength workouts, breathing, CBT exercises, workout programs, fasting, meditations and sound.
+The tests cover scoring, streaks, missing data, dates, challenges, reminders, food lookup, the food diary, water, the check-in, habit links, safety notes, data export, exercise safety, strength workouts, breathing, CBT exercises, workout programs, progress on two devices, fasting, meditations and sound.
 
 ## Project layout
 

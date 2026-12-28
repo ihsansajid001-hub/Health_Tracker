@@ -1,17 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Play, Clock, Target, Trophy, CheckCircle, ChevronRight, Dumbbell, Calendar, Zap, ShieldAlert } from 'lucide-react';
+import Dialog from '@/components/ui/Dialog';
+import { finishedWorkout, joinProgram, type ProgramProgress } from '@/lib/progress';
 import { supabase } from '@/lib/supabase/client';
+import { useProgress } from '@/lib/useProgress';
 import { formatDate } from '@/lib/utils/calculations';
 import { PROGRAMS, isProgramUnsuitable, nextWorkout, totalWorkouts, type WorkoutProgram } from '@/services/workoutPrograms';
-
-interface Progress {
-  program_id: string;
-  completed_workouts: number;
-  start_date: string;
-  last_workout_date?: string;
-}
 
 const DIFFICULTY = {
   beginner:     { pill: 'bg-green-500/10 text-green-400 border border-green-500/40', bar: 'bg-emerald-400' },
@@ -25,62 +21,48 @@ const averageMinutes = (program: WorkoutProgram) => {
 };
 
 export default function WorkoutPrograms({ userConditions = [] }: { userConditions?: string[] }) {
-  const [userId, setUserId] = useState<string | null>(null);
-  const [progress, setProgress] = useState<Progress | null>(null);
-  const [view, setView] = useState<'list' | 'current' | 'workout'>('list');
+  // Finished workouts are also saved to the workout log.
+  const { value: progress, status, load, save } = useProgress<ProgramProgress>('program', joinProgram);
+  const [chosenView, setView] = useState<'list' | 'current' | 'workout' | null>(null);
+  const [logId, setLogId] = useState(''); // one per workout, so trying again never logs it twice
+  const [switchTo, setSwitchTo] = useState<WorkoutProgram | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  // Progress is kept on this device. Finished workouts are also saved to the workout log.
-  useEffect(() => {
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      setUserId(user.id);
-      try {
-        const saved: Progress | null = JSON.parse(localStorage.getItem(`wp_${user.id}`) ?? 'null');
-        if (saved && PROGRAMS.some(p => p.id === saved.program_id)) {
-          setProgress(saved);
-          setView('current');
-        }
-      } catch {}
-    })();
-  }, []);
-
   const program = PROGRAMS.find(p => p.id === progress?.program_id);
+  const view = chosenView ?? (program ? 'current' : 'list');
   const total = program ? totalWorkouts(program) : 0;
   const done = Math.min(progress?.completed_workouts ?? 0, total);
   const workout = program ? nextWorkout(program, done, userConditions) : null;
   const unsuitable = program ? isProgramUnsuitable(program, userConditions) : false;
   const doneToday = progress?.last_workout_date === formatDate(new Date());
 
-  const save = (next: Progress) => {
-    localStorage.setItem(`wp_${userId}`, JSON.stringify(next));
-    setProgress(next);
+  const startProgram = async (next: WorkoutProgram) => {
+    setSaving(true);
+    setError('');
+    const saved = await save(() => ({ program_id: next.id, completed_workouts: 0, start_date: formatDate(new Date()) }));
+    setSaving(false);
+    setSwitchTo(null);
+    if (saved) setView('current');
+    else setError('The program was not started. Please try again.');
   };
 
-  const startProgram = (next: WorkoutProgram) => {
-    if (program && done > 0 && done < total && !window.confirm(`Switch to ${next.name}? Your place in ${program.name} will be lost.`)) return;
-    save({ program_id: next.id, completed_workouts: 0, start_date: formatDate(new Date()) });
-    setView('current');
-  };
+  const chooseProgram = (next: WorkoutProgram) => (program && done > 0 && done < total ? setSwitchTo(next) : startProgram(next));
 
   const finishWorkout = async () => {
-    if (!progress || !program || !workout) return;
+    if (!program || !workout) return;
     setSaving(true);
     setError('');
     const today = formatDate(new Date());
-    const { error: failed } = await supabase.from('workout_logs').insert({
-      user_id: userId, date: today, workout_type: 'program', program_name: program.name,
+    const { data: { user } } = await supabase.auth.getUser();
+    const { error: failed } = await supabase.from('workout_logs').upsert({
+      id: logId, user_id: user?.id, date: today, workout_type: 'program', program_name: program.name,
       workout_name: workout.name, duration_minutes: workout.minutes, exercises_completed: workout.exercises.length,
     });
+    const saved = !failed && await save(current => finishedWorkout(current, program.id, done + 1, today));
     setSaving(false);
-    if (failed) {
-      setError('Your workout was not saved. Please try again.');
-      return;
-    }
-    save({ ...progress, completed_workouts: done + 1, last_workout_date: today });
-    setView('current');
+    if (saved) setView('current');
+    else setError('Your workout was not saved. Please try again.');
   };
 
   // ── Workout detail view ──────────────────────────────────────────────────────
@@ -157,8 +139,8 @@ export default function WorkoutPrograms({ userConditions = [] }: { userCondition
             <span className="text-[11px] font-black uppercase text-muted">Progress</span>
             <span className="text-[11px] font-black text-ink">{percent}%</span>
           </div>
-          <div className="w-full h-2 bg-raised overflow-hidden">
-            <div className="h-full bg-raised transition-all duration-500" style={{ width: `${percent}%` }} />
+          <div className="w-full h-2 bg-line overflow-hidden">
+            <div className="h-full bg-brand transition-all duration-500" style={{ width: `${percent}%` }} />
           </div>
         </div>
 
@@ -187,7 +169,7 @@ export default function WorkoutPrograms({ userConditions = [] }: { userCondition
                   <span className="flex items-center gap-1"><Target size={11} />{workout.exercises.length} exercises</span>
                 </div>
               </div>
-              <button onClick={() => { setError(''); setView('workout'); }}
+              <button onClick={() => { setError(''); setLogId(crypto.randomUUID()); setView('workout'); }}
                 className={`flex items-center gap-1.5 px-4 py-2 text-[12px] font-black transition-colors ${
                   doneToday ? 'bg-raised text-muted hover:bg-line' : 'bg-brand text-black hover:bg-brand-dark'
                 }`}>
@@ -213,6 +195,18 @@ export default function WorkoutPrograms({ userConditions = [] }: { userCondition
           </button>
         )}
       </div>
+
+      {status === 'failed' && <p role="alert" className="text-sm font-bold text-red-400">Your progress could not be loaded. <button type="button" onClick={load} className="underline">Try again</button></p>}
+      {error && <p role="alert" className="text-sm font-bold text-red-400">{error}</p>}
+      {switchTo && program && (
+        <Dialog title="Switch program?" onClose={() => setSwitchTo(null)}>
+          <p className="text-muted">You finished {done} of {total} workouts in {program.name}. If you start {switchTo.name}, your place there is lost. Your logged workouts stay.</p>
+          <div className="mt-6 flex gap-3">
+            <button type="button" onClick={() => setSwitchTo(null)} className="flex-1 bg-raised py-3 font-extrabold text-ink hover:bg-line">Stay</button>
+            <button type="button" disabled={saving} onClick={() => startProgram(switchTo)} className="flex-1 bg-brand py-3 font-extrabold text-black disabled:opacity-50">Switch</button>
+          </div>
+        </Dialog>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {PROGRAMS.map(prog => {
@@ -261,7 +255,7 @@ export default function WorkoutPrograms({ userConditions = [] }: { userCondition
                     <ShieldAlert size={13} /> Not suitable for you
                   </p>
                 ) : (
-                  <button onClick={() => startProgram(prog)} disabled={!userId || active}
+                  <button onClick={() => chooseProgram(prog)} disabled={status !== 'ready' || saving || active}
                     className={`w-full py-2.5 text-[12px] font-black flex items-center justify-center gap-2 transition-all ${
                       active ? 'bg-green-500/10 text-green-400 border border-green-500/40 cursor-default' : 'bg-brand text-black hover:bg-brand-dark'
                     }`}>

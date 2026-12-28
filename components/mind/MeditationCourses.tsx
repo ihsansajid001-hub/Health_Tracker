@@ -1,45 +1,38 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ArrowLeft, Calendar, CheckCircle, Clock, Lock, Play } from 'lucide-react';
-import { supabase } from '@/lib/supabase/client';
 import { COURSES, type Course } from '@/lib/meditation';
+import { joinCourses, type CourseProgress } from '@/lib/progress';
+import { useProgress } from '@/lib/useProgress';
 import MeditationPlayer from './MeditationPlayer';
 
 const ICONS: Record<Course['category'], string> = { stress: '😌', sleep: '😴', focus: '🎯', anxiety: '💚' };
 
-type Progress = Record<string, number>; // course id -> finished days
-
 export default function MeditationCourses() {
-  const [progress, setProgress] = useState<Progress>({});
-  const [storageKey, setStorageKey] = useState<string | null>(null);
+  const { value, status, load, save } = useProgress<CourseProgress>('courses', joinCourses);
+  const progress = value ?? {};
+  const [unsaved, setUnsaved] = useState<{ course: Course; index: number } | null>(null);
   const [courseId, setCourseId] = useState<string | null>(null);
   const [lessonIndex, setLessonIndex] = useState<number | null>(null);
-
-  // Progress is kept on this device, separately for each account.
-  useEffect(() => {
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const key = `meditation_courses_${user.id}`;
-      try { setProgress(JSON.parse(localStorage.getItem(key) ?? '{}')); } catch {}
-      setStorageKey(key);
-    })();
-  }, []);
 
   const course = COURSES.find(c => c.id === courseId);
   const finished = (c: Course) => Math.min(progress[c.id] ?? 0, c.lessons.length);
 
-  const finishLesson = (c: Course, index: number) => {
-    if (index < finished(c)) return; // repeating an earlier day
-    const next = { ...progress, [c.id]: index + 1 };
-    setProgress(next);
-    if (storageKey) localStorage.setItem(storageKey, JSON.stringify(next));
+  const finishLesson = async (c: Course, index: number) => {
+    const saved = await save(current => joinCourses(current, { [c.id]: index + 1 })); // repeating an earlier day changes nothing
+    setUnsaved(saved ? null : { course: c, index });
   };
+
+  const problem = unsaved
+    ? <p role="alert" className="mb-4 text-sm font-bold text-red-400">Day {unsaved.index + 1} was not saved. <button type="button" onClick={() => finishLesson(unsaved.course, unsaved.index)} className="underline">Try again</button></p>
+    : status === 'failed' && <p role="alert" className="mb-4 text-sm font-bold text-red-400">Your progress could not be loaded. <button type="button" onClick={load} className="underline">Try again</button></p>;
 
   if (course && lessonIndex !== null) {
     const lesson = course.lessons[lessonIndex];
     return (
+      <>
+      {problem}
       <MeditationPlayer
         title={`Day ${lessonIndex + 1}: ${lesson.title}`}
         description={lesson.description}
@@ -49,6 +42,7 @@ export default function MeditationCourses() {
         onBack={() => setLessonIndex(null)}
         onFinish={() => finishLesson(course, lessonIndex)}
       />
+      </>
     );
   }
 
@@ -59,6 +53,7 @@ export default function MeditationCourses() {
         <button onClick={() => setCourseId(null)} className="flex items-center gap-2 text-sm font-semibold text-brand hover:text-white">
           <ArrowLeft size={16} /> All courses
         </button>
+        {problem}
         <div>
           <h3 className="text-xl text-ink">{ICONS[course.category]} {course.title}</h3>
           <p className="text-sm text-muted mt-1">{course.description}</p>
@@ -87,12 +82,14 @@ export default function MeditationCourses() {
             );
           })}
         </ol>
-        <p className="text-xs text-muted">Finish a day to open the next one. Your progress is saved on this device.</p>
+        <p className="text-xs text-muted">Finish a day to open the next one. Your progress is the same on all your devices.</p>
       </div>
     );
   }
 
   return (
+    <>
+    {problem}
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {COURSES.map(c => {
         const done = finished(c);
@@ -113,6 +110,7 @@ export default function MeditationCourses() {
         );
       })}
     </div>
+    </>
   );
 }
 

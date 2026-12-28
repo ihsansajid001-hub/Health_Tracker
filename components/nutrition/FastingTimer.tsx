@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { Play, Square, ShieldAlert } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { FASTING_PLANS, fastingSafety, fastingStatus } from '@/lib/fasting';
+import { joinFast, type Fast } from '@/lib/progress';
+import { useProgress } from '@/lib/useProgress';
 
 const difficultyStyle = {
   beginner: 'bg-green-500/10 text-green-400',
@@ -22,33 +24,29 @@ const formatTime = (seconds: number) =>
   [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
 
 export default function FastingTimer() {
-  const [planId, setPlanId] = useState('14-10');
-  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const { value: saved, status: loading, load, save } = useProgress<Fast>('fasting', joinFast);
+  const [chosenPlan, setChosenPlan] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const [now, setNow] = useState(() => Date.now());
-  const [storageKey, setStorageKey] = useState<string | null>(null);
   const [profile, setProfile] = useState<{ conditions: string[]; age: number | null } | null>(null);
   const [failed, setFailed] = useState(false);
 
-  // The fast is kept on this device, so it carries on when the page is closed.
   useEffect(() => {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return setFailed(true);
-      const key = `fasting_${user.id}`;
-      try {
-        const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
-        if (saved && FASTING_PLANS.some(p => p.id === saved.planId)) {
-          setPlanId(saved.planId);
-          setStartedAt(saved.startedAt);
-          setNow(Date.now());
-        }
-      } catch {}
-      setStorageKey(key);
       const { data, error } = await supabase.from('user_profiles').select('age, medical_conditions').eq('user_id', user.id).maybeSingle();
       if (error) setFailed(true);
       else setProfile({ conditions: data?.medical_conditions ?? [], age: data?.age ?? null });
     })();
   }, []);
+
+  // Only the start time is saved, so the timer carries on when the page is closed and shows on every device.
+  const savedPlan = FASTING_PLANS.find(p => p.id === saved?.planId);
+  const running = !!saved && !!savedPlan && fastingStatus(savedPlan, saved.startedAt, now).phase !== 'complete';
+  const plan = (running ? savedPlan : FASTING_PLANS.find(p => p.id === chosenPlan) ?? savedPlan) ?? FASTING_PLANS[0];
+  const startedAt = saved && savedPlan && (running || !chosenPlan) ? saved.startedAt : null;
 
   useEffect(() => {
     if (startedAt === null) return;
@@ -56,22 +54,17 @@ export default function FastingTimer() {
     return () => clearInterval(id);
   }, [startedAt]);
 
-  const plan = FASTING_PLANS.find(p => p.id === planId)!;
   const status = startedAt === null ? null : fastingStatus(plan, startedAt, now);
-  const running = status !== null && status.phase !== 'complete';
   const safety = profile ? fastingSafety(profile.conditions, profile.age) : null;
 
-  const start = () => {
-    if (!storageKey) return;
+  /** Starts a fast with this plan, or ends the fast when there is none. */
+  const change = async (planId: string | null) => {
     const time = Date.now();
-    localStorage.setItem(storageKey, JSON.stringify({ planId, startedAt: time }));
-    setNow(time);
-    setStartedAt(time);
-  };
-
-  const stop = () => {
-    if (storageKey) localStorage.removeItem(storageKey);
-    setStartedAt(null);
+    setBusy(true);
+    setError('');
+    if (await save(() => (planId ? { planId, startedAt: time } : null))) setNow(Date.now());
+    else setError(`The fast was not ${planId ? 'started' : 'ended'}. Please try again.`);
+    setBusy(false);
   };
 
   return (
@@ -95,9 +88,9 @@ export default function FastingTimer() {
       {!safety?.blocked && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {FASTING_PLANS.map(p => (
-            <button key={p.id} onClick={() => { stop(); setPlanId(p.id); }} disabled={running} aria-pressed={p.id === planId}
+            <button key={p.id} onClick={() => setChosenPlan(p.id)} disabled={running} aria-pressed={p.id === plan.id}
               className={`text-left p-4 border-2 transition-all disabled:cursor-not-allowed ${
-                p.id === planId ? 'border-brand bg-brand/10' : 'border-line bg-surface hover:border-brand/40 disabled:opacity-50'
+                p.id === plan.id ? 'border-brand bg-brand/10' : 'border-line bg-surface hover:border-brand/40 disabled:opacity-50'
               }`}>
               <span className="flex items-center justify-between mb-2">
                 <span className="font-black text-ink">{p.name}</span>
@@ -127,16 +120,18 @@ export default function FastingTimer() {
             </p>
           )}
           {running ? (
-            <button onClick={stop} className="inline-flex items-center gap-2 px-7 py-3 bg-raised hover:bg-line text-ink font-black text-sm transition-colors">
+            <button onClick={() => change(null)} disabled={busy} className="inline-flex items-center gap-2 px-7 py-3 bg-raised hover:bg-line text-ink font-black text-sm transition-colors">
               <Square size={16} /> End fast
             </button>
           ) : (
-            <button onClick={start} disabled={!storageKey || (!profile && !failed)}
+            <button onClick={() => change(plan.id)} disabled={loading !== 'ready' || busy || (!profile && !failed)}
               className="inline-flex items-center gap-2 px-7 py-3 bg-brand hover:bg-brand-dark disabled:opacity-50 text-black font-black text-sm transition-colors">
               <Play size={16} /> {status ? 'Start again' : 'Start fast'}
             </button>
           )}
-          <p className="text-xs text-muted mt-4">You can close this page. The timer carries on.</p>
+          {error && <p role="alert" className="mt-4 text-sm font-bold text-red-400">{error}</p>}
+          {loading === 'failed' && <p role="alert" className="mt-4 text-sm font-bold text-red-400">Your fast could not be loaded. <button type="button" onClick={load} className="underline">Try again</button></p>}
+          <p className="text-xs text-muted mt-4">You can close this page. The timer carries on, also on your other devices.</p>
         </div>
       )}
 

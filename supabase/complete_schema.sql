@@ -613,3 +613,15 @@ REVOKE EXECUTE ON FUNCTION reported_posts() FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION moderate_post(UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION reported_posts() TO authenticated;
 GRANT EXECUTE ON FUNCTION moderate_post(UUID, TEXT) TO authenticated;
+
+-- Where someone is in a workout program, their meditation courses and a fast, the same on every device
+CREATE TABLE user_progress (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+  kind VARCHAR(20) NOT NULL CHECK (kind IN ('program', 'courses', 'fasting')),
+  value JSONB, -- empty when a fast was ended
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(user_id, kind)
+);
+ALTER TABLE user_progress ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users can manage own progress" ON user_progress FOR ALL TO authenticated USING (auth.uid() = user_id);

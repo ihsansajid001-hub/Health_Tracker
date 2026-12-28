@@ -5,6 +5,7 @@ import { Download, FileSpreadsheet, Trash2, UserX } from 'lucide-react';
 import Dialog from '@/components/ui/Dialog';
 import { useToast } from '@/components/ui/Toast';
 import { dailyCsv, deleteMyLogs, loadMyData } from '@/lib/myData';
+import { oldKey } from '@/lib/progress';
 import { supabase } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils/calculations';
 
@@ -12,7 +13,7 @@ type Danger = 'logs' | 'account';
 interface Block { id: string; blocked_name: string | null }
 
 const DANGERS: Record<Danger, { button: string; text: string }> = {
-  logs: { button: 'Delete all my logs', text: 'This deletes your sleep, workouts, food, water, moods, check-ins, journal, CBT exercises, meal plans and challenges. Your account, profile, settings and posts stay.' },
+  logs: { button: 'Delete all my logs', text: 'This deletes your sleep, workouts, food, water, moods, check-ins, journal, CBT exercises, meal plans, challenges, and your place in courses and programs. Your account, profile, settings and posts stay.' },
   account: { button: 'Delete my account', text: 'This deletes your account and everything in it: your logs, profile, settings, posts and likes. You will be logged out.' },
 };
 
@@ -59,7 +60,9 @@ export default function PrivacyData() {
     setBusy(true);
     try {
       if (danger === 'logs') {
-        await deleteMyLogs(supabase, await myId());
+        const id = await myId();
+        await deleteMyLogs(supabase, id);
+        for (const kind of ['program', 'courses', 'fasting'] as const) localStorage.removeItem(oldKey(kind, id));
         setDanger(null);
         say('All your logs are deleted');
       } else {
